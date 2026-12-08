@@ -231,6 +231,26 @@
         "cardType": "Generic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP371.width-450.png",
         "onHitDesc": "On-Hit: Draw a card!"
+      },
+      {
+        "name": "Razor Reflex (Red)",
+        "cost": 1,
+        "attack": 0,
+        "reactBonus": 3,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "grantsGoAgainOnHit": true,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "slash_red",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
+        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
       }
     ]
   },
@@ -448,6 +468,25 @@
         "cardType": "Guardian Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR029.width-450.png",
         "text": "Dominate."
+      },
+      {
+        "name": "Pummel (Red)",
+        "cost": 2,
+        "attack": 0,
+        "reactBonus": 4,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "crush_heavy",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
+        "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
       }
     ]
   },
@@ -665,6 +704,25 @@
         "cardType": "Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP039.width-450.png",
         "text": "Discard a random card."
+      },
+      {
+        "name": "Pummel (Red)",
+        "cost": 2,
+        "attack": 0,
+        "reactBonus": 4,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "crush_heavy",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
+        "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
       }
     ]
   },
@@ -979,7 +1037,9 @@
         "rarity": "C",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP162.width-450.png",
-        "text": "Reprise — Target weapon attack gains +3 Power!"
+        "text": "Reprise — Target weapon attack gains +3 Power!",
+        "isAttackReaction": true,
+        "reactBonus": 3
       },
       {
         "name": "Stroke of Foresight (Red)",
@@ -996,7 +1056,9 @@
         "rarity": "C",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP168.width-450.png",
-        "onHitDesc": "Reprise: Draw a card & put a card on bottom!"
+        "onHitDesc": "Reprise: Draw a card & put a card on bottom!",
+        "isAttackReaction": true,
+        "reactBonus": 3
       },
       {
         "name": "Out for Blood (Red)",
@@ -1013,7 +1075,9 @@
         "rarity": "C",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP165.width-450.png",
-        "text": "Target weapon attack gains +3 Power."
+        "text": "Target weapon attack gains +3 Power.",
+        "isAttackReaction": true,
+        "reactBonus": 3
       },
       {
         "name": "Overpower (Red)",
@@ -1030,7 +1094,9 @@
         "rarity": "R",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP153.width-450.png",
-        "text": "Reprise — Target weapon gains +4 Power & Dominate!"
+        "text": "Reprise — Target weapon gains +4 Power & Dominate!",
+        "isAttackReaction": true,
+        "reactBonus": 4
       },
       {
         "name": "Sharpen Steel (Yellow)",
@@ -1848,6 +1914,26 @@
         "cardType": "Draconic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2025-HNT/EN/HNT157.png",
         "text": "If you played another red card this turn, Go again."
+      },
+      {
+        "name": "Razor Reflex (Red)",
+        "cost": 1,
+        "attack": 0,
+        "reactBonus": 3,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "grantsGoAgainOnHit": true,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "slash_red",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
+        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
       }
     ]
   },
@@ -2231,6 +2317,26 @@
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2025-HNT/EN/HNT049.png",
         "text": "Stealth. Go again."
+      },
+      {
+        "name": "Razor Reflex (Red)",
+        "cost": 1,
+        "attack": 0,
+        "reactBonus": 3,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "grantsGoAgainOnHit": true,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "slash_red",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
+        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
       }
     ]
   },
@@ -2780,6 +2886,25 @@
         "cardType": "Guardian Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP078.width-450.png",
         "onHitDesc": "Crush (4+ dmg): Next attack gets -2 Power!"
+      },
+      {
+        "name": "Pummel (Red)",
+        "cost": 2,
+        "attack": 0,
+        "reactBonus": 4,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "crush_heavy",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
+        "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
       }
     ]
   },
@@ -2963,6 +3088,25 @@
         "cardType": "Shadow Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/LEV021.width-450.png",
         "text": "Blood Debt. Go again."
+      },
+      {
+        "name": "Pummel (Red)",
+        "cost": 2,
+        "attack": 0,
+        "reactBonus": 4,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isAttackReaction": true,
+        "art": "crush_heavy",
+        "rarity": "C",
+        "cardType": "Generic Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
+        "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
       }
     ]
   },

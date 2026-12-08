@@ -21,13 +21,18 @@ import {
   adjustPlayerBlockInput,
   adjustPlayerDefReact,
   adjustPlayerStat,
+  closePeekDeckModal,
   closePlayerCombatChain,
   confirmNewMatch,
   declarePlayerAttack,
   endPlayerTurn,
+  openPeekAIDeck,
+  proceedToAIReactionStep,
   rematch,
   resetPlayerAtkReact,
+  resetPlayerDefReact,
   resolveAIAttackAgainstPlayer,
+  resolvePeekAIDeck,
   resolvePlayerAttackChainLink,
   setAttackPower,
   setPlayerBlockInput,
@@ -122,6 +127,9 @@ Object.assign(window, {
   toggleAttackKeyword,
   toggleAttackOnHitToken,
   adjustAIToken,
+  openPeekAIDeck,
+  resolvePeekAIDeck,
+  closePeekDeckModal,
   declarePlayerAttack,
   adjustPlayerAtkReact,
   resetPlayerAtkReact,
@@ -132,7 +140,9 @@ Object.assign(window, {
   endPlayerTurn,
   setPlayerBlockInput,
   adjustPlayerBlockInput,
+  proceedToAIReactionStep,
   adjustPlayerDefReact,
+  resetPlayerDefReact,
   resolveAIAttackAgainstPlayer,
   openCardInspectByKey,
   inspectHeroCard,
@@ -143,4 +153,15 @@ Object.assign(window, {
 });
 
 setupDialogBackdropDismiss();
+
+const peekDlg = document.getElementById('peekDeckModal');
+if (peekDlg) {
+  peekDlg.addEventListener('click', (e) => {
+    const inner = peekDlg.querySelector('.fab-dialog-inner');
+    if (!inner || !inner.contains(e.target)) {
+      closePeekDeckModal();
+    }
+  });
+}
+
 renderSetupArchetypes();

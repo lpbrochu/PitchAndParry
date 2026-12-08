@@ -1,5 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
 import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER } from './data/tokens.js';
+import { renderFabCard } from './cards.js';
 import {
   addLog,
   clearHistory,
@@ -151,6 +152,9 @@ export function startMatch() {
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
       awaitingPlayerConfirm: false,
+      aiAttackPhase: 'defend',
+      aiAtkReactCards: [],
+      aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
@@ -251,6 +255,104 @@ export function toggleAttackOnHitToken(tokenKey) {
     state.attackForm.onHit = true;
   }
   renderChainArea();
+}
+
+export function closePeekDeckModal() {
+  const dlg = document.getElementById('peekDeckModal');
+  if (!dlg) return;
+  try {
+    if (typeof dlg.close === 'function' && dlg.open) {
+      dlg.close();
+    } else {
+      dlg.removeAttribute('open');
+    }
+  } catch {
+    dlg.removeAttribute('open');
+  }
+}
+
+export function openPeekAIDeck() {
+  if (!state) return;
+  const dlg = document.getElementById('peekDeckModal');
+  const slot = document.getElementById('peekDeckCardSlot');
+  const actions = document.getElementById('peekDeckActions');
+  const countBadge = document.getElementById('peekDeckCountBadge');
+  if (!dlg || !slot || !actions) return;
+
+  const deckLen = state.ai.deck.length;
+  if (countBadge) {
+    countBadge.textContent = `${deckLen} card${deckLen === 1 ? '' : 's'} in AI deck`;
+  }
+
+  if (deckLen === 0) {
+    slot.innerHTML = `
+      <div class="py-8 px-4 text-center rounded-xl bg-obsidian/70 border border-dashed border-slate-700 text-xs text-slate-400">
+        ${state.ai.name}'s deck is currently empty.
+      </div>
+    `;
+    actions.innerHTML = `
+      <button type="button" onclick="closePeekDeckModal()"
+        class="col-span-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 transition cursor-pointer">
+        Close
+      </button>
+    `;
+  } else {
+    const topCard = state.ai.deck[deckLen - 1];
+    slot.innerHTML = renderFabCard(topCard, 'full', {
+      badgeText: 'TOP OF AI DECK',
+      badgeColor: 'bg-sky-400 text-slate-950',
+    });
+    actions.innerHTML = `
+      <button type="button" onclick="resolvePeekAIDeck(false)"
+        class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 transition cursor-pointer">
+        ⬆️ Keep on Top
+      </button>
+      <button type="button" onclick="resolvePeekAIDeck(true)"
+        class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg transition cursor-pointer">
+        ⬇️ Put on Bottom
+      </button>
+    `;
+  }
+
+  try {
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
+  } catch {
+    dlg.setAttribute('open', '');
+  }
+}
+
+export function resolvePeekAIDeck(putOnBottom) {
+  if (!state || state.ai.deck.length === 0) {
+    closePeekDeckModal();
+    return;
+  }
+
+  const topCard = state.ai.deck[state.ai.deck.length - 1];
+  if (putOnBottom) {
+    saveUndoSnapshot();
+    const moved = state.ai.deck.pop();
+    state.ai.deck.unshift(moved);
+    addLog(
+      state,
+      `👁️ Peeked at top of ${state.ai.name}'s deck (${moved.name}) and put it on the bottom.`,
+      'player',
+      moved,
+    );
+  } else {
+    addLog(
+      state,
+      `👁️ Peeked at top of ${state.ai.name}'s deck (${topCard.name}) and left it on top.`,
+      'player',
+      topCard,
+    );
+  }
+
+  closePeekDeckModal();
+  renderAll();
 }
 
 export function adjustAIToken(tokenKey, delta) {
@@ -613,9 +715,11 @@ export function executeNextAIStep(st) {
 
   const candidates = [];
   st.ai.hand.forEach((card, idx) => {
-    candidates.push({ source: 'hand', index: idx, card });
+    if (!card.isAttackReaction) {
+      candidates.push({ source: 'hand', index: idx, card });
+    }
   });
-  if (st.ai.arsenal) {
+  if (st.ai.arsenal && !st.ai.arsenal.isAttackReaction) {
     candidates.push({ source: 'arsenal', index: -1, card: st.ai.arsenal });
   }
 
@@ -695,6 +799,9 @@ export function executeNextAIStep(st) {
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
       awaitingPlayerConfirm: false,
+      aiAttackPhase: 'defend',
+      aiAtkReactCards: [],
+      aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
@@ -769,6 +876,9 @@ export function executeNextAIStep(st) {
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
       awaitingPlayerConfirm: false,
+      aiAttackPhase: 'defend',
+      aiAtkReactCards: [],
+      aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
@@ -799,6 +909,116 @@ export function adjustPlayerBlockInput(delta) {
 export function adjustPlayerDefReact(delta) {
   state.chain.playerDefReactInput = Math.max(0, state.chain.playerDefReactInput + delta);
   renderChainArea();
+}
+
+export function resetPlayerDefReact() {
+  state.chain.playerDefReactInput = 0;
+  renderChainArea();
+}
+
+function evaluateAIAttackReactions(st) {
+  if (!st.chain.active || st.chain.attacker !== 'ai' || st.chain.arcane) return;
+
+  const reactCandidates = [];
+  st.ai.hand.forEach((card, idx) => {
+    if (card.isAttackReaction) {
+      reactCandidates.push({ source: 'hand', index: idx, card });
+    }
+  });
+  if (st.ai.arsenal && st.ai.arsenal.isAttackReaction) {
+    reactCandidates.push({ source: 'arsenal', index: -1, card: st.ai.arsenal });
+  }
+
+  if (reactCandidates.length === 0) {
+    addLog(st, `Reaction Step: ${st.ai.name} passes Attack Reaction.`, 'system');
+    return;
+  }
+
+  // Prefer highest reactBonus first
+  reactCandidates.sort((a, b) => (b.card.reactBonus || 3) - (a.card.reactBonus || 3));
+
+  let chosen = null;
+  for (const cand of reactCandidates) {
+    const otherHandCards = st.ai.hand.filter((_, i) => !(cand.source === 'hand' && i === cand.index));
+    const maxAvailPitch = st.ai.floatingPitch + otherHandCards.reduce((sum, c) => sum + c.pitch, 0);
+    const bonus = cand.card.reactBonus || 3;
+    const wouldDealDamage = (st.chain.attackPower + bonus) > st.chain.playerBlockInput;
+    if (maxAvailPitch >= cand.card.cost && wouldDealDamage) {
+      chosen = cand;
+      break;
+    }
+  }
+
+  if (!chosen) {
+    addLog(st, `Reaction Step: ${st.ai.name} passes Attack Reaction.`, 'system');
+    return;
+  }
+
+  if (chosen.source === 'hand') {
+    st.ai.hand.splice(chosen.index, 1);
+  } else {
+    st.ai.arsenal = null;
+  }
+
+  const pitchedNames = [];
+  while (st.ai.floatingPitch < chosen.card.cost && st.ai.hand.length > 0) {
+    st.ai.hand.sort((a, b) => b.pitch - a.pitch);
+    const toPitch = st.ai.hand.shift();
+    st.ai.floatingPitch += toPitch.pitch;
+    st.ai.pitchZone.push(toPitch);
+    pitchedNames.push(`${toPitch.name} (+${toPitch.pitch})`);
+    st.ai.revealedCards.push({
+      card: toPitch,
+      role: `PITCHED (+${toPitch.pitch})`,
+      badgeColor: 'bg-amber-500 text-slate-950',
+    });
+  }
+
+  st.ai.floatingPitch = Math.max(0, st.ai.floatingPitch - chosen.card.cost);
+
+  if (pitchedNames.length > 0) {
+    addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')} for Attack Reaction.`, 'ai');
+  }
+
+  const bonus = chosen.card.reactBonus || 3;
+  st.chain.attackPower += bonus;
+  st.chain.aiAtkReactBonus = (st.chain.aiAtkReactBonus || 0) + bonus;
+  if (!st.chain.aiAtkReactCards) st.chain.aiAtkReactCards = [];
+  st.chain.aiAtkReactCards.push(chosen.card);
+
+  if (chosen.card.dominate) st.chain.dominate = true;
+  if (chosen.card.grantsGoAgainOnHit) st.chain.goAgainOnHit = true;
+  if (chosen.card.onHit) {
+    st.chain.onHit = true;
+    if (chosen.card.onHitDesc) {
+      st.chain.onHitDesc = st.chain.onHitDesc
+        ? `${st.chain.onHitDesc} | ${chosen.card.onHitDesc}`
+        : chosen.card.onHitDesc;
+    }
+  }
+
+  st.ai.revealedCards.push({
+    card: chosen.card,
+    role: `LINK #${st.chain.linkNumber} ATK REACT (+${bonus})`,
+    badgeColor: 'bg-amber-500 text-slate-950',
+  });
+
+  addLog(
+    st,
+    `⚡ Reaction Step: ${st.ai.name} plays ${chosen.card.name} (+${bonus} Power → ${st.chain.attackPower} total)!`,
+    'ai',
+    chosen.card,
+  );
+}
+
+export function proceedToAIReactionStep() {
+  if (!state?.chain?.active || state.chain.attacker !== 'ai' || state.chain.aiAttackPhase === 'reaction') return;
+  saveUndoSnapshot();
+
+  addLog(state, `Defend Step: You declare ${state.chain.playerBlockInput} Block. Moving to Reaction Step.`, 'player');
+  state.chain.aiAttackPhase = 'reaction';
+  evaluateAIAttackReactions(state);
+  renderAll();
 }
 
 export function resolveAIAttackAgainstPlayer() {

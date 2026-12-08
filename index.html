@@ -233,6 +233,11 @@
               <span>☣️</span> Opponent Disease Tokens (Click Token to Zoom)
             </span>
             <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openPeekAIDeck()"
+                class="px-2 py-1 rounded-lg bg-sky-950/60 border border-sky-500/50 hover:border-sky-400 text-[10px] font-bold text-sky-200 transition cursor-pointer"
+                title="Look at the top card of opponent's deck and optionally put it on the bottom">
+                👁️ Peek Top of Deck
+              </button>
               <button type="button" onclick="adjustAIToken('bloodrot', 1)"
                 class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-rose-500/70 text-[10px] font-bold text-rose-300 transition cursor-pointer">
                 + 🩸 Bloodrot
@@ -358,6 +363,31 @@
       </div>
     </aside>
   </main>
+
+  <!-- ==================== PEEK TOP OF AI DECK MODAL (NATIVE DIALOG) ==================== -->
+  <dialog id="peekDeckModal" aria-label="Peek Top of Opponent Deck" class="fab-dialog">
+    <div class="fab-dialog-inner w-full max-w-[420px] flex flex-col items-center gap-3 my-auto">
+      <div class="w-full bg-slateforge border border-sky-500/40 rounded-2xl p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+            <span>👁️</span> Top Card of Opponent's Deck
+          </div>
+          <span id="peekDeckCountBadge" class="text-[10px] font-mono text-slate-400"></span>
+        </div>
+        <div id="peekDeckCardSlot" class="w-full"></div>
+        <div id="peekDeckActions" class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="resolvePeekAIDeck(false)"
+            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 transition cursor-pointer">
+            ⬆️ Keep on Top
+          </button>
+          <button type="button" onclick="resolvePeekAIDeck(true)"
+            class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg transition cursor-pointer">
+            ⬇️ Put on Bottom
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- ==================== FULL CARD INSPECTOR MODAL (NATIVE DIALOG) ==================== -->
   <dialog id="cardInspectModal" aria-label="Card Inspector" class="fab-dialog">

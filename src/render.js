@@ -216,16 +216,37 @@ export function renderChainArea() {
     linkBadge.textContent = state.chain.linkNumber > 0 ? `(${state.chain.linkNumber} Links Open)` : '(Ready)';
   }
 
-  // CASE 1: AI IS ATTACKING PLAYER
+  // CASE 1: AI IS ATTACKING PLAYER (STEP 1: DEFEND -> STEP 2: REACTIONS)
   if (state.chain.active && state.chain.attacker === 'ai') {
+    const isReactionStep = !state.chain.arcane && state.chain.aiAttackPhase === 'reaction';
     const totalDef = state.chain.playerBlockInput + state.chain.playerDefReactInput;
     const incomingDmg = Math.max(0, state.chain.attackPower - totalDef);
     const atkCardKey = state.chain.cardObj
       ? registerInspectableCard(state.chain.cardObj, `LINK #${state.chain.linkNumber}`, 'bg-red-500 text-white')
       : '';
+    const aiReacts = state.chain.aiAtkReactCards || [];
+    const aiReactBonus = state.chain.aiAtkReactBonus || 0;
 
     content.innerHTML = `
       <div class="bg-red-950/30 border border-red-700/50 rounded-xl p-4 space-y-4">
+        ${!state.chain.arcane ? `
+          <div class="flex items-center gap-2 text-[11px] font-bold">
+            <span class="px-2.5 py-1 rounded-full border ${
+              !isReactionStep
+                ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                : 'bg-obsidian/70 border-slate-700 text-slate-400'
+            }">1. Defend Step${isReactionStep ? ` (${state.chain.playerBlockInput} Locked)` : ''}</span>
+            <span class="text-slate-600">→</span>
+            <span class="px-2.5 py-1 rounded-full border ${
+              isReactionStep
+                ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                : 'bg-obsidian/70 border-slate-800 text-slate-500'
+            }">2. Reaction Step</span>
+            <span class="text-slate-600">→</span>
+            <span class="px-2.5 py-1 rounded-full border bg-obsidian/70 border-slate-800 text-slate-500">3. Damage</span>
+          </div>
+        ` : ''}
+
         <div class="flex flex-col sm:flex-row items-start justify-between gap-3">
           <div class="flex items-start gap-3">
             ${state.chain.cardObj ? `
@@ -239,7 +260,9 @@ export function renderChainArea() {
             ` : ''}
             <div>
               <div class="text-xs font-bold uppercase tracking-wider text-red-400">Incoming AI Attack</div>
-              <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">${state.chain.cardName}</h4>
+              <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
+                ${state.chain.cardName}${aiReactBonus > 0 ? ` <span class="text-amber-400 font-mono text-base">(+${aiReactBonus} React)</span>` : ''}
+              </h4>
               <div class="flex flex-wrap gap-1.5 mt-1.5">
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold ${state.chain.arcane ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40' : 'bg-red-500/25 text-red-300 border border-red-500/40'}">
                   ${state.chain.arcane ? '✨ Arcane Damage' : '⚔️ Physical Attack'}
@@ -270,40 +293,94 @@ export function renderChainArea() {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-red-900/40">
-          <div class="bg-obsidian/90 p-3 rounded-xl border border-slate-800">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-300">${state.chain.arcane ? 'Arcane Barrier Prevented' : 'Hand / Armor Block'}</span>
-              <span class="font-mono text-sm font-bold text-sky-400">${state.chain.playerBlockInput}</span>
+        ${!isReactionStep ? `
+          <!-- STEP 1: DEFEND STEP (HAND / ARMOR BLOCK OR ARCANE BARRIER) -->
+          <div class="bg-obsidian/90 p-3.5 rounded-xl border border-sky-500/35 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">
+                🛡️ ${state.chain.arcane ? 'Arcane Barrier Prevented' : 'Step 1: Declare Hand / Equipment Block'}
+              </span>
+              <span class="font-mono text-sm font-extrabold text-sky-400">${state.chain.playerBlockInput} Def</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${[0, 2, 3, 4, 6, 7].map((val) => `
-                <button type="button" onclick="setPlayerBlockInput(${val})" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition ${
+                <button type="button" onclick="setPlayerBlockInput(${val})" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer ${
                   state.chain.playerBlockInput === val
                     ? 'bg-sky-500/25 border-sky-400 text-sky-200'
                     : 'bg-slateforge border-slate-700 text-slate-300 hover:border-slate-500'
                 }">${val}</button>
               `).join('')}
-              <button type="button" onclick="adjustPlayerBlockInput(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white">+1</button>
+              <button type="button" onclick="adjustPlayerBlockInput(-1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">-1</button>
+              <button type="button" onclick="adjustPlayerBlockInput(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">+1</button>
             </div>
           </div>
 
-          <div class="bg-obsidian/90 p-3 rounded-xl border border-slate-800 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-300">Defense Reaction Bonus</span>
-              <span class="font-mono text-sm font-bold text-amber-400">+${state.chain.playerDefReactInput}</span>
+          ${state.chain.arcane ? `
+            <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+              CONFIRM ARCANE BARRIER &amp; RESOLVE (${incomingDmg > 0 ? `Take ${incomingDmg} Damage` : 'No Damage'})
+            </button>
+          ` : `
+            <button type="button" onclick="proceedToAIReactionStep()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+              LOCK IN BLOCKS (${state.chain.playerBlockInput} DEF) → MOVE TO REACTION STEP
+            </button>
+          `}
+        ` : `
+          <!-- STEP 2: REACTION STEP (AI ATTACK REACTION -> PLAYER DEFENSE REACTION) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-red-900/40">
+            <!-- AI Attack Reaction Result -->
+            <div class="bg-obsidian/90 p-3 rounded-xl border ${aiReacts.length > 0 ? 'border-amber-500/60' : 'border-slate-800'} space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider ${aiReacts.length > 0 ? 'text-amber-300' : 'text-slate-400'}">
+                  ⚡ Opponent Attack Reaction
+                </span>
+                ${aiReactBonus > 0 ? `<span class="font-mono text-xs font-extrabold text-amber-400">+${aiReactBonus} Atk</span>` : ''}
+              </div>
+              ${aiReacts.length > 0 ? `
+                <div class="flex flex-wrap gap-2">
+                  ${aiReacts.map((rc) => {
+                    const rKey = registerInspectableCard(rc, `ATK REACT (+${rc.reactBonus || 3})`, 'bg-amber-500 text-slate-950');
+                    return `
+                      <button type="button" onclick="openCardInspectByKey('${rKey}')"
+                        class="flex items-center gap-2 p-1.5 pr-2.5 rounded-lg bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-left cursor-zoom-in transition">
+                        ${rc.img ? `<img src="${escapeAttr(rc.img)}" alt="${escapeAttr(rc.name)}" width="450" height="628" class="w-8 h-11 rounded object-cover shrink-0" onerror="this.style.display='none';" />` : ''}
+                        <div>
+                          <div class="text-xs font-bold text-amber-200">${rc.name}</div>
+                          <div class="text-[10px] text-amber-300/90">+${rc.reactBonus || 3} Power • Click to zoom</div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <p class="text-xs text-slate-400 italic">${state.ai.name} passed Attack Reaction.</p>
+              `}
             </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="adjustPlayerDefReact(-1)" class="flex-1 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">-1</button>
-              <button type="button" onclick="adjustPlayerDefReact(3)" class="flex-1 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">+3 (Sink/Fate)</button>
-              <button type="button" onclick="adjustPlayerDefReact(4)" class="flex-1 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">+4</button>
+
+            <!-- Player Defense Reaction Window -->
+            <div class="bg-obsidian/90 p-3 rounded-xl border border-amber-500/35 flex flex-col justify-between space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-300">🛡️ Your Defense Reaction</span>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-sm font-extrabold text-amber-400">+${state.chain.playerDefReactInput}</span>
+                  ${state.chain.playerDefReactInput > 0 ? `<button type="button" onclick="resetPlayerDefReact()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>` : ''}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="adjustPlayerDefReact(-1)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 cursor-pointer">-1</button>
+                <button type="button" onclick="adjustPlayerDefReact(1)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 cursor-pointer">+1</button>
+                <button type="button" onclick="adjustPlayerDefReact(3)" class="flex-1 py-1.5 px-2 rounded-lg bg-slateforge hover:bg-slate-800 border border-amber-500/40 text-xs font-bold text-amber-300 cursor-pointer">+3 (Sink / Fate)</button>
+                <button type="button" onclick="adjustPlayerDefReact(4)" class="px-3 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-amber-500/40 text-xs font-bold text-amber-300 cursor-pointer">+4</button>
+              </div>
+              <div class="text-[10px] text-slate-400">
+                Locked Block: <strong class="text-sky-300">${state.chain.playerBlockInput}</strong> + Defense Reaction: <strong class="text-amber-300">${state.chain.playerDefReactInput}</strong> = <strong class="text-white">${totalDef} Total Def</strong>
+              </div>
             </div>
           </div>
-        </div>
 
-        <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
-          CONFIRM BLOCKS &amp; RESOLVE (${incomingDmg > 0 ? `Take ${incomingDmg} Damage` : 'No Damage'})
-        </button>
+          <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-500 hover:to-red-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+            RESOLVE DAMAGE (${incomingDmg > 0 ? `Take ${incomingDmg} Damage` : 'Blocked — No Damage'})
+          </button>
+        `}
       </div>
     `;
     return;
@@ -360,6 +437,10 @@ export function renderChainArea() {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-amber-300">⚡ Attack Reaction Step (Add Power / Effects)</span>
             <div class="flex items-center gap-2">
+              <button type="button" onclick="openPeekAIDeck()"
+                class="px-2 py-1 rounded-lg bg-sky-950/60 border border-sky-500/50 hover:border-sky-400 text-[10px] font-bold text-sky-200 transition cursor-pointer">
+                👁️ Peek Top of Deck
+              </button>
               <span class="font-mono text-xs font-extrabold text-amber-400">+${reactBonus} Power</span>
               ${reactBonus > 0 ? `<button type="button" onclick="resetPlayerAtkReact()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>` : ''}
             </div>
@@ -646,9 +727,11 @@ export function renderAll() {
       ? 'Inspect the AI’s revealed blocking cards above, apply any Attack Reactions on your physical cards, then click Resolve Chain Link.'
       : 'Play actions or attacks from your physical hand. Use the Attack Builder to declare each attack against the AI, or click End Your Turn when done.';
   } else {
-    banner.textContent = `${state.ai.name.toUpperCase()}'S TURN — Defend!`;
+    banner.textContent = `${state.ai.name.toUpperCase()}'S TURN — ${state.chain.aiAttackPhase === 'reaction' ? 'Reaction Step!' : 'Defend!'}`;
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40';
-    tipText.textContent = 'Inspect the AI’s played attack card on the table! Place blocking cards from your physical hand/equipment on your playmat, enter your total Defense below, and resolve.';
+    tipText.textContent = state.chain.aiAttackPhase === 'reaction'
+      ? 'Reaction Step: Review whether the AI played an Attack Reaction, play any Defense Reactions from your hand or Arsenal, then click Resolve Damage.'
+      : 'Defend Step: Place blocking cards from your physical hand/equipment on your playmat, enter your block total, and lock in blocks to move to the Reaction Step.';
   }
 
   renderChainArea();
