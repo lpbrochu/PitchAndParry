@@ -1,5 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
 import { ART_LIBRARY } from './data/fallbackArt.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -133,6 +134,48 @@ export function toggleRulesModal(show) {
   else modal.classList.add('hidden');
 }
 
+export function renderAIDiseaseTokens() {
+  const bar = document.getElementById('aiDiseaseTokensBar');
+  if (!bar) return;
+
+  const tokens = state.ai.tokens || { bloodrot: 0, frailty: 0, inertia: 0 };
+  const activeKeys = DISEASE_TOKEN_ORDER.filter((k) => (tokens[k] || 0) > 0);
+
+  if (activeKeys.length === 0) {
+    bar.innerHTML = '<span class="text-xs text-slate-500 italic">No active disease tokens on opponent.</span>';
+    return;
+  }
+
+  bar.innerHTML = activeKeys.map((k) => {
+    const tok = DISEASE_TOKENS[k];
+    const count = tokens[k];
+    const key = registerInspectableCard(tok, `ACTIVE ×${count}`, 'bg-rose-500 text-white');
+    return `
+      <div class="flex items-center gap-2 p-1.5 pr-2 rounded-xl border ${tok.badgeClass}">
+        <button type="button" onclick="openCardInspectByKey('${key}')" title="Click to zoom ${escapeAttr(tok.name)}"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(tok.img)}" alt="${escapeAttr(tok.name)}" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-white/25 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">${tok.icon} ${tok.name}</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${count}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">${tok.shortEffect}</div>
+          </div>
+        </button>
+        <div class="flex flex-col gap-0.5 ml-1">
+          <button type="button" onclick="adjustAIToken('${k}', 1)" title="Add ${escapeAttr(tok.name)}"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-white flex items-center justify-center cursor-pointer">+</button>
+          <button type="button" onclick="adjustAIToken('${k}', -1)" title="Remove ${escapeAttr(tok.name)}"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-slate-300 flex items-center justify-center cursor-pointer">-</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 export function renderAIRevealedCardStage() {
   const stage = document.getElementById('aiCardStage');
   const caption = document.getElementById('aiStageCaption');
@@ -203,6 +246,7 @@ export function renderChainArea() {
                 </span>
                 ${state.chain.goAgain ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ Go Again</span>` : ''}
                 ${state.chain.dominate ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
+                ${state.chain.frailtyPenalty > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/50">🦴 -${state.chain.frailtyPenalty} Frailty</span>` : ''}
               </div>
               ${state.chain.onHitDesc ? `<p class="text-xs text-amber-300 mt-2 font-medium">⚠️ ${state.chain.onHitDesc}</p>` : ''}
             </div>
@@ -265,15 +309,24 @@ export function renderChainArea() {
     return;
   }
 
-  // CASE 2: PLAYER ATTACKED AI
+  // CASE 2: PLAYER ATTACKED AI (ATTACK REACTION STEP -> RESOLVE)
   if (state.chain.active && state.chain.attacker === 'player') {
-    const netDmg = Math.max(0, state.chain.attackPower - state.chain.aiBlockedTotal);
+    const reactBonus = state.chain.playerAtkReactBonus || 0;
+    const totalAtk = state.chain.attackPower + reactBonus;
+    const netDmg = Math.max(0, totalAtk - state.chain.aiBlockedTotal);
+    const aiDidBlock = state.chain.aiBlockedTotal > 0;
+
     content.innerHTML = `
       <div class="bg-emerald-950/25 border border-emerald-700/50 rounded-xl p-4 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Your Attack on the Chain</div>
-            <h4 class="font-display text-xl font-bold text-white mt-0.5">${state.chain.cardName}</h4>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Reaction Step — Your Attack on the Chain</span>
+              ${aiDidBlock ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold text-amber-300">Reprise Active</span>' : ''}
+            </div>
+            <h4 class="font-display text-xl font-bold text-white mt-0.5">
+              ${state.chain.cardName}${reactBonus > 0 ? ` <span class="text-amber-400 font-mono text-base">(+${reactBonus} React)</span>` : ''}
+            </h4>
             <div class="mt-2 space-y-1">
               <div class="text-xs font-semibold text-slate-300">AI Defense Response (Revealed on Table Above):</div>
               ${state.chain.aiBlockBreakdown.map((item) => `
@@ -287,7 +340,7 @@ export function renderChainArea() {
           <div class="flex items-center gap-2 bg-obsidian p-2.5 rounded-xl border border-slate-800">
             <div class="text-center px-2">
               <div class="text-[10px] text-slate-400 uppercase font-bold">Your Atk</div>
-              <div class="font-mono text-2xl font-extrabold text-emerald-400">${state.chain.attackPower}</div>
+              <div class="font-mono text-2xl font-extrabold text-emerald-400">${totalAtk}</div>
             </div>
             <div class="text-slate-600 font-bold">-</div>
             <div class="text-center px-2">
@@ -299,6 +352,48 @@ export function renderChainArea() {
               <div class="text-[10px] text-slate-400 uppercase font-bold">Net Hit</div>
               <div class="font-mono text-2xl font-extrabold ${netDmg > 0 ? 'text-red-400' : 'text-slate-400'}">${netDmg}</div>
             </div>
+          </div>
+        </div>
+
+        <!-- Attack Reaction Phase Controls -->
+        <div class="bg-obsidian/90 border border-amber-500/35 rounded-xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">⚡ Attack Reaction Step (Add Power / Effects)</span>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-extrabold text-amber-400">+${reactBonus} Power</span>
+              ${reactBonus > 0 ? `<button type="button" onclick="resetPlayerAtkReact()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="adjustPlayerAtkReact(-1)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-300 cursor-pointer">-1</button>
+            <button type="button" onclick="adjustPlayerAtkReact(1)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-amber-300 cursor-pointer">+1</button>
+            <button type="button" onclick="adjustPlayerAtkReact(2)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-amber-300 cursor-pointer">+2</button>
+            <button type="button" onclick="adjustPlayerAtkReact(3)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-amber-500/40 text-xs font-mono font-bold text-amber-300 cursor-pointer">+3 (Razor / Out for Blood)</button>
+            <button type="button" onclick="adjustPlayerAtkReact(4)" class="px-2.5 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-amber-500/40 text-xs font-mono font-bold text-amber-300 cursor-pointer">+4 (Pummel)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Reaction Grants:</span>
+            <button type="button" onclick="toggleChainGoAgain()"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                state.chain.goAgain
+                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                  : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+              }">⚡ Go Again</button>
+            ${DISEASE_TOKEN_ORDER.map((k) => {
+              const tok = DISEASE_TOKENS[k];
+              const active = !!state.chain.onHitTokens?.[k];
+              return `
+                <button type="button" onclick="toggleChainOnHitToken('${k}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 cursor-pointer ${
+                    active ? tok.badgeClass : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+                  }">
+                  <span>${tok.icon}</span>
+                  <span>+${tok.name}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
 
@@ -350,6 +445,29 @@ export function renderChainArea() {
           <button type="button" onclick="toggleAttackKeyword('arcane')" class="py-2 px-2 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1 col-span-2 sm:col-span-1 ${
             af.arcane ? 'bg-purple-500/20 border-purple-500 text-purple-300' : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
           }"><span>✨</span> Arcane</button>
+        </div>
+
+        <div class="pt-1 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">On-Hit Create Disease Token:</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${DISEASE_TOKEN_ORDER.map((k) => {
+                const tok = DISEASE_TOKENS[k];
+                const active = !!af.onHitTokens?.[k];
+                return `
+                  <button type="button" onclick="toggleAttackOnHitToken('${k}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 cursor-pointer ${
+                      active
+                        ? tok.badgeClass
+                        : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+                    }">
+                    <span>${tok.icon}</span>
+                    <span>${tok.name}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
         </div>
 
         <button type="button" onclick="declarePlayerAttack()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-display font-bold text-sm tracking-wider shadow-lg transition cursor-pointer">
@@ -503,6 +621,7 @@ export function renderAll() {
   }).join('');
   eqGrid.innerHTML = weaponCardHTML + armorCardsHTML;
 
+  renderAIDiseaseTokens();
   renderAIRevealedCardStage();
 
   document.getElementById('playerNameDisplay').textContent = state.player.name;

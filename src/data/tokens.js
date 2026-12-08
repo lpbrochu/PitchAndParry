@@ -1,0 +1,43 @@
+export const DISEASE_TOKENS = {
+  bloodrot: {
+    id: 'bloodrot',
+    name: 'Bloodrot Pox',
+    icon: '🩸',
+    shortEffect: 'End Phase: Pay 3 or take 2 dmg',
+    cardType: 'Generic Token • Aura',
+    rarity: 'T',
+    art: 'rune_spell',
+    img: 'https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT234.png',
+    text: 'At the beginning of your end phase, destroy Bloodrot Pox, then it deals 2 damage to you unless you pay 3 resources.',
+    badgeClass: 'bg-rose-950/70 border-rose-500/60 text-rose-200',
+    btnClass: 'hover:border-rose-500/70 hover:text-rose-200',
+  },
+  frailty: {
+    id: 'frailty',
+    name: 'Frailty',
+    icon: '🦴',
+    shortEffect: 'Arsenal & Weapon attacks -1⚔️',
+    cardType: 'Generic Token • Aura',
+    rarity: 'T',
+    art: 'spectral_aura',
+    img: 'https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT235.png',
+    text: 'Your attack action cards played from arsenal and weapon attacks have -1 Power. At the beginning of your end phase, destroy Frailty.',
+    badgeClass: 'bg-amber-950/70 border-amber-500/60 text-amber-200',
+    btnClass: 'hover:border-amber-500/70 hover:text-amber-200',
+  },
+  inertia: {
+    id: 'inertia',
+    name: 'Inertia',
+    icon: '🌀',
+    shortEffect: 'End Phase: Bottom hand & arsenal',
+    cardType: 'Generic Token • Aura',
+    rarity: 'T',
+    art: 'arcane_ice',
+    img: 'https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT236.png',
+    text: 'At the beginning of your end phase, destroy Inertia, then put all cards from your hand and arsenal on the bottom of your deck.',
+    badgeClass: 'bg-violet-950/70 border-violet-500/60 text-violet-200',
+    btnClass: 'hover:border-violet-500/70 hover:text-violet-200',
+  },
+};
+
+export const DISEASE_TOKEN_ORDER = ['bloodrot', 'frailty', 'inertia'];

@@ -1,4 +1,5 @@
 import ARCHETYPES from './data/heroes.json';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER } from './data/tokens.js';
 import {
   addLog,
   clearHistory,
@@ -107,6 +108,11 @@ export function startMatch() {
       weaponUsedThisTurn: false,
       equipment: cloneState(arch.equipment),
       revealedCards: [],
+      tokens: {
+        bloodrot: 0,
+        frailty: 0,
+        inertia: 0,
+      },
     },
     attackForm: {
       power: 4,
@@ -115,6 +121,11 @@ export function startMatch() {
       dominate: false,
       overpower: false,
       onHit: false,
+      onHitTokens: {
+        bloodrot: false,
+        frailty: false,
+        inertia: false,
+      },
     },
     chain: {
       active: false,
@@ -123,6 +134,8 @@ export function startMatch() {
       cardName: '',
       cardObj: null,
       attackPower: 0,
+      frailtyPenalty: 0,
+      fromArsenal: false,
       arcane: false,
       goAgain: false,
       goAgainOnHit: false,
@@ -130,9 +143,15 @@ export function startMatch() {
       overpower: false,
       onHit: false,
       onHitDesc: '',
+      onHitTokens: {
+        bloodrot: false,
+        frailty: false,
+        inertia: false,
+      },
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
       awaitingPlayerConfirm: false,
+      playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
     },
@@ -223,11 +242,59 @@ export function toggleAttackKeyword(key) {
   renderChainArea();
 }
 
+export function toggleAttackOnHitToken(tokenKey) {
+  if (!state.attackForm.onHitTokens) {
+    state.attackForm.onHitTokens = { bloodrot: false, frailty: false, inertia: false };
+  }
+  state.attackForm.onHitTokens[tokenKey] = !state.attackForm.onHitTokens[tokenKey];
+  if (state.attackForm.onHitTokens[tokenKey]) {
+    state.attackForm.onHit = true;
+  }
+  renderChainArea();
+}
+
+export function adjustAIToken(tokenKey, delta) {
+  if (!state || !DISEASE_TOKENS[tokenKey]) return;
+  saveUndoSnapshot();
+  if (!state.ai.tokens) {
+    state.ai.tokens = { bloodrot: 0, frailty: 0, inertia: 0 };
+  }
+  const prev = state.ai.tokens[tokenKey] || 0;
+  const next = Math.max(0, prev + delta);
+  state.ai.tokens[tokenKey] = next;
+
+  const token = DISEASE_TOKENS[tokenKey];
+  if (next > prev) {
+    addLog(
+      state,
+      `${token.icon} Created ${token.name} under ${state.ai.name}'s control (${next} active).`,
+      'player',
+      token,
+    );
+  } else if (next < prev) {
+    addLog(
+      state,
+      `Removed ${token.name} from ${state.ai.name} (${next} remaining).`,
+      'system',
+    );
+  }
+  renderAll();
+}
+
 export function declarePlayerAttack() {
   if (state.activeTurn !== 'player' || state.gameOver) return;
   saveUndoSnapshot();
 
   const { power, arcane, goAgain, dominate, overpower, onHit } = state.attackForm;
+  const onHitTokens = {
+    bloodrot: !!state.attackForm.onHitTokens?.bloodrot,
+    frailty: !!state.attackForm.onHitTokens?.frailty,
+    inertia: !!state.attackForm.onHitTokens?.inertia,
+  };
+  const activeTokenNames = DISEASE_TOKEN_ORDER
+    .filter((k) => onHitTokens[k])
+    .map((k) => DISEASE_TOKENS[k].name);
+  const effectiveOnHit = onHit || activeTokenNames.length > 0;
   const nextLink = state.chain.linkNumber + 1;
 
   if (state.player.ap > 0) {
@@ -235,7 +302,7 @@ export function declarePlayerAttack() {
   }
 
   state.ai.revealedCards = [];
-  const blockResult = computeAIBlocks(state, { power, arcane, goAgain, dominate, overpower, onHit });
+  const blockResult = computeAIBlocks(state, { power, arcane, goAgain, dominate, overpower, onHit: effectiveOnHit });
 
   state.chain = {
     active: true,
@@ -244,26 +311,35 @@ export function declarePlayerAttack() {
     cardName: arcane ? `Arcane Spell (${power})` : `Physical Attack (${power})`,
     cardObj: null,
     attackPower: power,
+    frailtyPenalty: 0,
+    fromArsenal: false,
     arcane,
     goAgain,
     goAgainOnHit: false,
     dominate,
     overpower,
-    onHit,
-    onHitDesc: onHit ? 'Dangerous On-Hit Trigger' : '',
+    onHit: effectiveOnHit,
+    onHitDesc: activeTokenNames.length > 0
+      ? `On-Hit: Create ${activeTokenNames.join(', ')}`
+      : (effectiveOnHit ? 'Dangerous On-Hit Trigger' : ''),
+    onHitTokens,
     aiBlockedTotal: blockResult.totalBlock,
     aiBlockBreakdown: blockResult.breakdown,
     awaitingPlayerConfirm: true,
+    playerAtkReactBonus: 0,
     playerBlockInput: 0,
     playerDefReactInput: 0,
   };
+
+  // Reset per-attack on-hit token toggles for the next chain link
+  state.attackForm.onHitTokens = { bloodrot: false, frailty: false, inertia: false };
 
   const tags = [
     arcane ? 'Arcane' : null,
     goAgain ? 'Go Again' : null,
     dominate ? 'Dominate' : null,
     overpower ? 'Overpower' : null,
-    onHit ? 'On-Hit' : null,
+    effectiveOnHit ? (activeTokenNames.length > 0 ? `On-Hit: ${activeTokenNames.join(' + ')}` : 'On-Hit') : null,
   ].filter(Boolean).join(', ');
 
   addLog(
@@ -407,20 +483,69 @@ export function computeAIBlocks(st, attack) {
   return { totalBlock, breakdown, firstRevealedCard };
 }
 
+export function adjustPlayerAtkReact(delta) {
+  if (!state?.chain?.active || state.chain.attacker !== 'player') return;
+  state.chain.playerAtkReactBonus = Math.max(0, (state.chain.playerAtkReactBonus || 0) + delta);
+  renderChainArea();
+}
+
+export function resetPlayerAtkReact() {
+  if (!state?.chain?.active || state.chain.attacker !== 'player') return;
+  state.chain.playerAtkReactBonus = 0;
+  renderChainArea();
+}
+
+export function toggleChainGoAgain() {
+  if (!state?.chain?.active || state.chain.attacker !== 'player') return;
+  state.chain.goAgain = !state.chain.goAgain;
+  renderChainArea();
+}
+
+export function toggleChainOnHitToken(tokenKey) {
+  if (!state?.chain?.active || state.chain.attacker !== 'player') return;
+  if (!state.chain.onHitTokens) {
+    state.chain.onHitTokens = { bloodrot: false, frailty: false, inertia: false };
+  }
+  state.chain.onHitTokens[tokenKey] = !state.chain.onHitTokens[tokenKey];
+  if (state.chain.onHitTokens[tokenKey]) {
+    state.chain.onHit = true;
+  }
+  renderChainArea();
+}
+
 export function resolvePlayerAttackChainLink() {
   if (!state.chain.active || state.chain.attacker !== 'player') return;
   saveUndoSnapshot();
 
-  const netDamage = Math.max(0, state.chain.attackPower - state.chain.aiBlockedTotal);
+  const reactBonus = state.chain.playerAtkReactBonus || 0;
+  const totalAtk = state.chain.attackPower + reactBonus;
+  const netDamage = Math.max(0, totalAtk - state.chain.aiBlockedTotal);
+  const reactNote = reactBonus > 0 ? `Attack Reaction (+${reactBonus}) → ${totalAtk} Atk vs ${state.chain.aiBlockedTotal} Block. ` : '';
+
   if (netDamage > 0) {
     state.ai.life = Math.max(0, state.ai.life - netDamage);
     addLog(
       state,
-      `Hit! ${state.ai.name} takes ${netDamage} damage (${state.ai.life} HP left).${state.chain.onHit ? ' Resolve your On-Hit effect!' : ''}`,
+      `${reactNote}Hit! ${state.ai.name} takes ${netDamage} damage (${state.ai.life} HP left).${state.chain.onHit ? ' Resolve your On-Hit effect!' : ''}`,
       'player',
     );
+    if (state.chain.onHitTokens) {
+      if (!state.ai.tokens) state.ai.tokens = { bloodrot: 0, frailty: 0, inertia: 0 };
+      for (const tokenKey of DISEASE_TOKEN_ORDER) {
+        if (state.chain.onHitTokens[tokenKey]) {
+          state.ai.tokens[tokenKey] = (state.ai.tokens[tokenKey] || 0) + 1;
+          const token = DISEASE_TOKENS[tokenKey];
+          addLog(
+            state,
+            `${token.icon} On-Hit: Created ${token.name} under ${state.ai.name}'s control (${state.ai.tokens[tokenKey]} active)!`,
+            'player',
+            token,
+          );
+        }
+      }
+    }
   } else {
-    addLog(state, `${state.ai.name} fully blocked your attack (0 damage).`, 'system');
+    addLog(state, `${reactNote}${state.ai.name} fully blocked your attack (0 damage).`, 'system');
   }
 
   if (state.chain.goAgain) {
@@ -539,9 +664,14 @@ export function executeNextAIStep(st) {
     }
 
     const nextLink = st.chain.linkNumber + 1;
+    const fromArsenal = chosen.source === 'arsenal';
+    const frailtyCount = (!chosen.card.arcane && fromArsenal) ? (st.ai.tokens?.frailty || 0) : 0;
+    const effectivePower = Math.max(0, chosen.card.attack - frailtyCount);
+    const actualPenalty = chosen.card.attack - effectivePower;
+
     st.ai.revealedCards.push({
       card: chosen.card,
-      role: `LINK #${nextLink} ATTACK`,
+      role: fromArsenal ? `LINK #${nextLink} ARSENAL` : `LINK #${nextLink} ATTACK`,
       badgeColor: 'bg-red-500 text-white',
     });
 
@@ -551,7 +681,9 @@ export function executeNextAIStep(st) {
       attacker: 'ai',
       cardName: chosen.card.name,
       cardObj: chosen.card,
-      attackPower: chosen.card.attack,
+      attackPower: effectivePower,
+      frailtyPenalty: actualPenalty,
+      fromArsenal,
       arcane: !!chosen.card.arcane,
       goAgain: !!chosen.card.goAgain,
       goAgainOnHit: !!chosen.card.goAgainOnHit,
@@ -559,16 +691,18 @@ export function executeNextAIStep(st) {
       overpower: !!chosen.card.overpower,
       onHit: !!chosen.card.onHit,
       onHitDesc: chosen.card.onHitDesc || chosen.card.text || '',
+      onHitTokens: { bloodrot: false, frailty: false, inertia: false },
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
       awaitingPlayerConfirm: false,
+      playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
     };
 
     addLog(
       st,
-      `Chain Link ${nextLink}: ${st.ai.name} plays ${chosen.card.name} for ${chosen.card.attack} ${chosen.card.arcane ? 'Arcane' : 'Attack'}!`,
+      `Chain Link ${nextLink}: ${st.ai.name} plays ${chosen.card.name}${fromArsenal ? ' from Arsenal' : ''} for ${effectivePower} ${chosen.card.arcane ? 'Arcane' : 'Attack'}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}!`,
       'ai',
       chosen.card,
     );
@@ -605,6 +739,10 @@ export function executeNextAIStep(st) {
     }
 
     const nextLink = st.chain.linkNumber + 1;
+    const frailtyCount = !weapon.arcane ? (st.ai.tokens?.frailty || 0) : 0;
+    const effectiveWeaponPower = Math.max(0, weapon.attack - frailtyCount);
+    const actualPenalty = weapon.attack - effectiveWeaponPower;
+
     st.ai.revealedCards.push({
       card: weapon,
       role: `LINK #${nextLink} WEAPON`,
@@ -617,7 +755,9 @@ export function executeNextAIStep(st) {
       attacker: 'ai',
       cardName: weapon.name,
       cardObj: weapon,
-      attackPower: weapon.attack,
+      attackPower: effectiveWeaponPower,
+      frailtyPenalty: actualPenalty,
+      fromArsenal: false,
       arcane: !!weapon.arcane,
       goAgain: !!weapon.goAgain,
       goAgainOnHit: false,
@@ -625,14 +765,21 @@ export function executeNextAIStep(st) {
       overpower: false,
       onHit: !!weapon.onHit,
       onHitDesc: weapon.text,
+      onHitTokens: { bloodrot: false, frailty: false, inertia: false },
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
       awaitingPlayerConfirm: false,
+      playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
     };
 
-    addLog(st, `Chain Link ${nextLink}: ${st.ai.name} attacks with ${weapon.name} for ${weapon.attack}!`, 'ai', weapon);
+    addLog(
+      st,
+      `Chain Link ${nextLink}: ${st.ai.name} attacks with ${weapon.name} for ${effectiveWeaponPower}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}!`,
+      'ai',
+      weapon,
+    );
     return;
   }
 
@@ -693,6 +840,95 @@ export function finishAITurn(st) {
   st.chain.active = false;
   st.chain.linkNumber = 0;
 
+  // Beginning of AI End Phase: Resolve Disease Tokens (Bloodrot Pox -> Inertia -> Frailty)
+  if (!st.ai.tokens) st.ai.tokens = { bloodrot: 0, frailty: 0, inertia: 0 };
+
+  // 1. Bloodrot Pox: Destroy, then deal 2 damage unless AI pays 3 resources
+  const bloodrotCount = st.ai.tokens.bloodrot || 0;
+  if (bloodrotCount > 0) {
+    st.ai.tokens.bloodrot = 0;
+    for (let i = 0; i < bloodrotCount; i++) {
+      const availPitch = st.ai.floatingPitch + st.ai.hand.reduce((sum, c) => sum + c.pitch, 0);
+      const hasInertia = (st.ai.tokens.inertia || 0) > 0;
+      const hasEasyBlue = st.ai.hand.some((c) => c.pitch >= 3);
+      const shouldPay = availPitch >= 3 && (st.ai.floatingPitch >= 3 || hasInertia || st.ai.life <= 8 || hasEasyBlue);
+
+      if (shouldPay) {
+        const pitchedNames = [];
+        while (st.ai.floatingPitch < 3 && st.ai.hand.length > 0) {
+          st.ai.hand.sort((a, b) => b.pitch - a.pitch);
+          const toPitch = st.ai.hand.shift();
+          st.ai.floatingPitch += toPitch.pitch;
+          st.ai.pitchZone.push(toPitch);
+          pitchedNames.push(`${toPitch.name} (+${toPitch.pitch})`);
+          st.ai.revealedCards.push({
+            card: toPitch,
+            role: `BLOODROT (+${toPitch.pitch})`,
+            badgeColor: 'bg-rose-500 text-white',
+          });
+        }
+        st.ai.floatingPitch = Math.max(0, st.ai.floatingPitch - 3);
+        addLog(
+          st,
+          `🩸 Bloodrot Pox destroyed — ${st.ai.name} pays 3 resources${pitchedNames.length ? ` (pitched ${pitchedNames.join(', ')})` : ''} to prevent 2 damage.`,
+          'ai',
+          DISEASE_TOKENS.bloodrot,
+        );
+      } else {
+        st.ai.life = Math.max(0, st.ai.life - 2);
+        addLog(
+          st,
+          `🩸 Bloodrot Pox triggers! Destroyed — ${st.ai.name} cannot/does not pay 3 and takes 2 damage (${st.ai.life} HP left)!`,
+          'player',
+          DISEASE_TOKENS.bloodrot,
+        );
+        checkVictoryCondition();
+        if (st.gameOver) return;
+      }
+    }
+  }
+
+  // 2. Inertia: Destroy, then put all cards from hand and arsenal on bottom of deck
+  const inertiaCount = st.ai.tokens.inertia || 0;
+  if (inertiaCount > 0) {
+    st.ai.tokens.inertia = 0;
+    const handCount = st.ai.hand.length;
+    const hadArsenal = !!st.ai.arsenal;
+    while (st.ai.hand.length > 0) {
+      st.ai.deck.unshift(st.ai.hand.pop());
+    }
+    if (st.ai.arsenal) {
+      st.ai.deck.unshift(st.ai.arsenal);
+      st.ai.arsenal = null;
+    }
+    const movedParts = [];
+    if (handCount > 0) movedParts.push(`${handCount} hand card${handCount > 1 ? 's' : ''}`);
+    if (hadArsenal) movedParts.push('Arsenal card');
+    addLog(
+      st,
+      `🌀 Inertia triggers! Destroyed — ${
+        movedParts.length > 0
+          ? `${st.ai.name} puts ${movedParts.join(' & ')} on the bottom of their deck.`
+          : `${st.ai.name} had no cards in hand or Arsenal.`
+      }`,
+      'player',
+      DISEASE_TOKENS.inertia,
+    );
+  }
+
+  // 3. Frailty: Destroy at beginning of end phase
+  const frailtyCount = st.ai.tokens.frailty || 0;
+  if (frailtyCount > 0) {
+    st.ai.tokens.frailty = 0;
+    addLog(
+      st,
+      `🦴 ${frailtyCount > 1 ? `${frailtyCount}× ` : ''}Frailty destroyed at end of ${st.ai.name}'s turn.`,
+      'system',
+      DISEASE_TOKENS.frailty,
+    );
+  }
+
+  // Arsenal step (skipped automatically if Inertia emptied AI's hand)
   if (!st.ai.arsenal && st.ai.hand.length > 0) {
     st.ai.arsenal = st.ai.hand.pop();
     addLog(st, `${st.ai.name} places a card face-down into Arsenal.`, 'ai');

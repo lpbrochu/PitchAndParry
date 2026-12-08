@@ -226,6 +226,30 @@
           </div>
         </div>
 
+        <!-- AI DISEASE TOKENS / AFFLICTIONS BAR -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[10px] uppercase tracking-wider text-rose-400 font-bold flex items-center gap-1.5">
+              <span>☣️</span> Opponent Disease Tokens (Click Token to Zoom)
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="adjustAIToken('bloodrot', 1)"
+                class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-rose-500/70 text-[10px] font-bold text-rose-300 transition cursor-pointer">
+                + 🩸 Bloodrot
+              </button>
+              <button type="button" onclick="adjustAIToken('frailty', 1)"
+                class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-amber-500/70 text-[10px] font-bold text-amber-300 transition cursor-pointer">
+                + 🦴 Frailty
+              </button>
+              <button type="button" onclick="adjustAIToken('inertia', 1)"
+                class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-violet-500/70 text-[10px] font-bold text-violet-300 transition cursor-pointer">
+                + 🌀 Inertia
+              </button>
+            </div>
+          </div>
+          <div id="aiDiseaseTokensBar" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
         <!-- AI REVEALED CARDS / ACTIVE TABLETOP STAGE -->
         <div class="mt-3 pt-3 border-t border-slate-800/80">
           <div class="flex items-center justify-between mb-2">
@@ -393,6 +417,14 @@
             <li><strong>Dominate:</strong> Defending hero cannot defend the attack with more than 1 card from their hand.</li>
             <li><strong>Overpower:</strong> Defending hero cannot defend the attack with more than 1 Action card.</li>
             <li><strong>Armor Types:</strong> <em>Blade Break</em> destroys equipment after defending; <em>Temper</em> puts a -1 defense counter and destroys at 0; <em>Battleworn</em> puts a -1 defense counter without destroying at 0.</li>
+          </ul>
+        </div>
+        <div class="bg-obsidian/80 p-3.5 rounded-xl border border-rose-500/30">
+          <h4 class="font-bold text-rose-300 mb-1">5. Disease Tokens (Afflictions)</h4>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Bloodrot Pox:</strong> At the start of the controller's end phase, destroy it and deal 2 damage unless they pay 3 resources.</li>
+            <li><strong>Frailty:</strong> Attack action cards played from Arsenal and weapon attacks have -1 Power. Destroyed at the start of the controller's end phase.</li>
+            <li><strong>Inertia:</strong> At the start of the controller's end phase, destroy it and put all cards from hand and Arsenal on the bottom of their deck.</li>
           </ul>
         </div>
       </div>
