@@ -1,0 +1,134 @@
+import './style.css';
+import { filters, setupConfig } from './state.js';
+import {
+  closeCardInspectModal,
+  inspectHeroCard,
+  inspectSetupHeroCard,
+  openCardInspectByKey,
+  setupDialogBackdropDismiss,
+} from './cards.js';
+import {
+  closeGameOverModal,
+  renderSetupArchetypes,
+  toggleRulesModal,
+  updateHeaderFormatBadge,
+} from './render.js';
+import {
+  adjustAttackPower,
+  adjustLife,
+  adjustPlayerBlockInput,
+  adjustPlayerDefReact,
+  adjustPlayerStat,
+  closePlayerCombatChain,
+  confirmNewMatch,
+  declarePlayerAttack,
+  endPlayerTurn,
+  rematch,
+  resolveAIAttackAgainstPlayer,
+  resolvePlayerAttackChainLink,
+  setAttackPower,
+  setPlayerBlockInput,
+  startMatch,
+  toggleAttackKeyword,
+  togglePlayerArsenal,
+  undoAction,
+} from './engine.js';
+
+function onHeroSearchInput(val) {
+  filters.heroQuery = (val || '').trim().toLowerCase();
+  renderSetupArchetypes();
+}
+
+function selectHeroClassFilter(cls) {
+  filters.heroClass = cls;
+  renderSetupArchetypes();
+}
+
+function selectArchetype(id) {
+  setupConfig.archetypeId = id;
+  renderSetupArchetypes();
+}
+
+function selectFormatPreset(format, life) {
+  setupConfig.format = format;
+  setupConfig.startingLife = life;
+  document.getElementById('customLifeInput').value = life;
+
+  document.getElementById('presetSage').className = `py-2 px-3 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center leading-tight ${
+    format === 'sage' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-obsidian border-slate-700 text-slate-300 hover:border-slate-500'
+  }`;
+  document.getElementById('presetCC').className = `py-2 px-3 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center leading-tight ${
+    format === 'cc' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-obsidian border-slate-700 text-slate-300 hover:border-slate-500'
+  }`;
+
+  const note = document.getElementById('formatDetailNote');
+  if (note) {
+    note.textContent = format === 'sage'
+      ? 'Silver Age (SAGE): Young Hero • 20 HP • Common, Rare & Basic'
+      : 'Classic Constructed (CC): Adult Hero • 40 HP • Full Tournament Pool';
+  }
+  updateHeaderFormatBadge();
+  renderSetupArchetypes();
+}
+
+function onCustomLifeChange(val) {
+  const parsed = Math.max(1, Math.min(99, parseInt(val, 10) || 20));
+  setupConfig.format = parsed <= 25 ? 'sage' : 'cc';
+  setupConfig.startingLife = parsed;
+  document.getElementById('presetSage').className = 'py-2 px-3 rounded-xl border text-xs font-bold transition bg-obsidian border-slate-700 text-slate-300 flex flex-col items-center justify-center leading-tight';
+  document.getElementById('presetCC').className = 'py-2 px-3 rounded-xl border text-xs font-bold transition bg-obsidian border-slate-700 text-slate-300 flex flex-col items-center justify-center leading-tight';
+  updateHeaderFormatBadge();
+  renderSetupArchetypes();
+}
+
+function setFirstPlayer(who) {
+  setupConfig.firstPlayer = who;
+  document.getElementById('firstPlayerBtn').className = `px-4 py-2 rounded-lg text-xs font-bold border transition ${
+    who === 'player' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slateforge border-slate-700 text-slate-300'
+  }`;
+  document.getElementById('firstAiBtn').className = `px-4 py-2 rounded-lg text-xs font-bold border transition ${
+    who === 'ai' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slateforge border-slate-700 text-slate-300'
+  }`;
+}
+
+function flipCoinFirst() {
+  setFirstPlayer(Math.random() < 0.5 ? 'player' : 'ai');
+}
+
+// Expose UI handlers for HTML event bindings
+Object.assign(window, {
+  onHeroSearchInput,
+  selectHeroClassFilter,
+  selectArchetype,
+  selectFormatPreset,
+  onCustomLifeChange,
+  setFirstPlayer,
+  flipCoinFirst,
+  startMatch,
+  confirmNewMatch,
+  rematch,
+  undoAction,
+  adjustLife,
+  adjustPlayerStat,
+  togglePlayerArsenal,
+  setAttackPower,
+  adjustAttackPower,
+  toggleAttackKeyword,
+  declarePlayerAttack,
+  resolvePlayerAttackChainLink,
+  closePlayerCombatChain,
+  endPlayerTurn,
+  setPlayerBlockInput,
+  adjustPlayerBlockInput,
+  adjustPlayerDefReact,
+  resolveAIAttackAgainstPlayer,
+  openCardInspectByKey,
+  inspectHeroCard,
+  inspectSetupHeroCard,
+  closeCardInspectModal,
+  closeGameOverModal,
+  toggleRulesModal,
+});
+
+setupDialogBackdropDismiss();
+renderSetupArchetypes();

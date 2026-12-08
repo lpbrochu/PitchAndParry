@@ -1,0 +1,537 @@
+import ARCHETYPES from './data/heroes.json';
+import { ART_LIBRARY } from './data/fallbackArt.js';
+import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
+import {
+  clearInspectCache,
+  filters,
+  historyStack,
+  registerInspectableCard,
+  setupConfig,
+  state,
+} from './state.js';
+
+export function updateUndoButton() {
+  const btn = document.getElementById('undoBtn');
+  if (btn) btn.disabled = historyStack.length === 0;
+}
+
+export function updateHeaderFormatBadge() {
+  const badge = document.getElementById('headerFormatBadge');
+  if (!badge) return;
+  badge.textContent = setupConfig.format === 'sage'
+    ? `SILVER AGE • ${setupConfig.startingLife} HP`
+    : `CLASSIC CONSTRUCTED • ${setupConfig.startingLife} HP`;
+}
+
+export function renderHeroClassFilters() {
+  const container = document.getElementById('heroClassFilters');
+  if (!container) return;
+  const classes = ['All', ...new Set(Object.values(ARCHETYPES).map((a) => a.classGroup || a.classLabel))];
+  container.innerHTML = classes.map((cls) => {
+    const active = filters.heroClass === cls;
+    return `
+      <button type="button" onclick="selectHeroClassFilter('${cls}')"
+        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border whitespace-nowrap transition cursor-pointer ${
+          active
+            ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+            : 'bg-obsidian border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+        }">${cls}</button>
+    `;
+  }).join('');
+}
+
+export function renderSetupArchetypes() {
+  const grid = document.getElementById('archetypeGrid');
+  const isSage = setupConfig.format === 'sage';
+  renderHeroClassFilters();
+
+  const allHeroes = Object.values(ARCHETYPES);
+  const filtered = allHeroes.filter((arch) => {
+    if (filters.heroClass !== 'All' && (arch.classGroup || arch.classLabel) !== filters.heroClass) return false;
+    if (filters.heroQuery) {
+      const hay = `${arch.youngName} ${arch.adultName} ${arch.classLabel} ${arch.shortName} ${arch.subtitle} ${arch.weapon.name}`.toLowerCase();
+      if (!hay.includes(filters.heroQuery)) return false;
+    }
+    return true;
+  });
+
+  const countEl = document.getElementById('heroCountLabel');
+  if (countEl) {
+    countEl.textContent = filtered.length === allHeroes.length
+      ? `${allHeroes.length}`
+      : `${filtered.length} of ${allHeroes.length}`;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full py-8 text-center text-xs text-slate-400 bg-obsidian/60 rounded-xl border border-dashed border-slate-800">
+        No heroes match "<strong>${escapeAttr(filters.heroQuery)}</strong>". Try clearing your search or selecting <strong>All</strong>.
+      </div>
+    `;
+  } else {
+    grid.innerHTML = filtered.map((arch, idx) => {
+      const selected = setupConfig.archetypeId === arch.id;
+      const displayName = isSage ? arch.youngName : arch.adultName;
+      const imgUrl = isSage ? arch.youngImg : arch.adultImg;
+      const artSvg = ART_LIBRARY[arch.heroArt] || ART_LIBRARY.ninja_hero;
+
+      return `
+        <div onclick="selectArchetype('${arch.id}')" role="button" tabindex="0"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectArchetype('${arch.id}');}"
+          class="text-left p-2.5 rounded-xl border transition flex items-center gap-3 cursor-pointer ${
+            selected
+              ? 'bg-red-950/45 border-amber-500 shadow-lg shadow-amber-950/30'
+              : 'bg-obsidian/85 border-slate-800 hover:border-slate-600'
+          }">
+          <button type="button" onclick="event.stopPropagation(); selectArchetype('${arch.id}'); inspectSetupHeroCard('${arch.id}');"
+            title="Click to zoom ${escapeAttr(displayName)}"
+            class="group w-14 h-[78px] rounded-lg overflow-hidden border border-amber-500/50 hover:border-amber-400 shrink-0 relative bg-slate-950 cursor-zoom-in transition">
+            <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628" loading="lazy" decoding="async"
+              class="w-full h-full object-cover object-top"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <div class="hidden w-full h-full">${artSvg}</div>
+            <span class="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/80 text-[9px] font-mono font-bold text-amber-300">#${idx + 1}</span>
+            <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-sm" aria-hidden="true">🔍</span>
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-display font-bold text-sm text-white truncate">${displayName}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700 shrink-0">${arch.shortName}</span>
+            </div>
+            <div class="text-[10px] text-amber-400/90 font-semibold mt-0.5 truncate">
+              ${arch.classLabel} • Weapon: ${arch.weapon.name}
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-2 leading-snug">${arch.subtitle}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const previewSlot = document.getElementById('setupHeroPreviewSlot');
+  if (previewSlot) {
+    previewSlot.innerHTML = renderHeroCard(ARCHETYPES[setupConfig.archetypeId], setupConfig.format, 'compact');
+  }
+}
+
+export function showGameOverModal(playerWon) {
+  document.getElementById('gameOverIcon').textContent = playerWon ? '🏆' : '⚔️';
+  document.getElementById('gameOverTitle').textContent = playerWon ? 'VICTORY IN THE ARENA!' : 'DEFEAT IN THE ARENA';
+  document.getElementById('gameOverSubtitle').textContent = playerWon
+    ? `You defeated ${state.ai.name} with ${state.player.life} HP remaining.`
+    : `${state.ai.name} outlasted your defenses with ${state.ai.life} HP left.`;
+  document.getElementById('gameOverModal').classList.remove('hidden');
+}
+
+export function closeGameOverModal() {
+  document.getElementById('gameOverModal').classList.add('hidden');
+}
+
+export function toggleRulesModal(show) {
+  const modal = document.getElementById('rulesModal');
+  if (show) modal.classList.remove('hidden');
+  else modal.classList.add('hidden');
+}
+
+export function renderAIRevealedCardStage() {
+  const stage = document.getElementById('aiCardStage');
+  const caption = document.getElementById('aiStageCaption');
+  if (!stage) return;
+
+  const cards = state.ai.revealedCards || [];
+  if (cards.length === 0) {
+    caption.textContent = 'No cards revealed yet this exchange';
+    stage.innerHTML = `
+      <div class="w-full rounded-xl border border-dashed border-slate-800 bg-obsidian/45 flex items-center justify-center py-7 px-4 text-center">
+        <p class="text-xs text-slate-400">When <strong class="text-amber-300">${state.ai.name}</strong> pitches, attacks, or defends with cards, their official Flesh &amp; Blood card faces appear here.</p>
+      </div>
+    `;
+    return;
+  }
+
+  caption.textContent = `${cards.length} card${cards.length > 1 ? 's' : ''} on table`;
+  stage.innerHTML = cards.map((item) => {
+    const key = registerInspectableCard(item.card, item.role, item.badgeColor);
+    return renderFabCard(item.card, 'compact', {
+      badgeText: item.role,
+      badgeColor: item.badgeColor,
+      onClickAttr: `onclick="openCardInspectByKey('${key}')"`,
+    });
+  }).join('');
+}
+
+export function renderChainArea() {
+  const box = document.getElementById('combatChainBox');
+  const linkBadge = document.getElementById('chainLinkBadge');
+  const content = document.getElementById('chainContent');
+
+  if (state.chain.active) {
+    box.classList.add('chain-active', 'border-amber-500/50');
+    linkBadge.textContent = `(Link #${state.chain.linkNumber})`;
+  } else {
+    box.classList.remove('chain-active', 'border-amber-500/50');
+    linkBadge.textContent = state.chain.linkNumber > 0 ? `(${state.chain.linkNumber} Links Open)` : '(Ready)';
+  }
+
+  // CASE 1: AI IS ATTACKING PLAYER
+  if (state.chain.active && state.chain.attacker === 'ai') {
+    const totalDef = state.chain.playerBlockInput + state.chain.playerDefReactInput;
+    const incomingDmg = Math.max(0, state.chain.attackPower - totalDef);
+    const atkCardKey = state.chain.cardObj
+      ? registerInspectableCard(state.chain.cardObj, `LINK #${state.chain.linkNumber}`, 'bg-red-500 text-white')
+      : '';
+
+    content.innerHTML = `
+      <div class="bg-red-950/30 border border-red-700/50 rounded-xl p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            ${state.chain.cardObj ? `
+              <div class="shrink-0">
+                ${renderFabCard(state.chain.cardObj, 'compact', {
+                  badgeText: `LINK #${state.chain.linkNumber}`,
+                  badgeColor: 'bg-red-500 text-white',
+                  onClickAttr: `onclick="openCardInspectByKey('${atkCardKey}')"`,
+                })}
+              </div>
+            ` : ''}
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-red-400">Incoming AI Attack</div>
+              <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">${state.chain.cardName}</h4>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${state.chain.arcane ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40' : 'bg-red-500/25 text-red-300 border border-red-500/40'}">
+                  ${state.chain.arcane ? '✨ Arcane Damage' : '⚔️ Physical Attack'}
+                </span>
+                ${state.chain.goAgain ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ Go Again</span>` : ''}
+                ${state.chain.dominate ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
+              </div>
+              ${state.chain.onHitDesc ? `<p class="text-xs text-amber-300 mt-2 font-medium">⚠️ ${state.chain.onHitDesc}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-obsidian p-2.5 rounded-xl border border-slate-800 self-stretch sm:self-start justify-center">
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Attack</div>
+              <div class="font-mono text-2xl font-extrabold text-red-400">${state.chain.attackPower}</div>
+            </div>
+            <div class="text-slate-600 font-bold">-</div>
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Your Block</div>
+              <div class="font-mono text-2xl font-extrabold text-sky-400">${totalDef}</div>
+            </div>
+            <div class="text-slate-600 font-bold">=</div>
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Damage</div>
+              <div class="font-mono text-2xl font-extrabold ${incomingDmg > 0 ? 'text-amber-400' : 'text-emerald-400'}">${incomingDmg}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-red-900/40">
+          <div class="bg-obsidian/90 p-3 rounded-xl border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300">${state.chain.arcane ? 'Arcane Barrier Prevented' : 'Hand / Armor Block'}</span>
+              <span class="font-mono text-sm font-bold text-sky-400">${state.chain.playerBlockInput}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[0, 2, 3, 4, 6, 7].map((val) => `
+                <button type="button" onclick="setPlayerBlockInput(${val})" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition ${
+                  state.chain.playerBlockInput === val
+                    ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                    : 'bg-slateforge border-slate-700 text-slate-300 hover:border-slate-500'
+                }">${val}</button>
+              `).join('')}
+              <button type="button" onclick="adjustPlayerBlockInput(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white">+1</button>
+            </div>
+          </div>
+
+          <div class="bg-obsidian/90 p-3 rounded-xl border border-slate-800 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300">Defense Reaction Bonus</span>
+              <span class="font-mono text-sm font-bold text-amber-400">+${state.chain.playerDefReactInput}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="adjustPlayerDefReact(-1)" class="flex-1 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">-1</button>
+              <button type="button" onclick="adjustPlayerDefReact(3)" class="flex-1 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">+3 (Sink/Fate)</button>
+              <button type="button" onclick="adjustPlayerDefReact(4)" class="flex-1 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">+4</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+          CONFIRM BLOCKS &amp; RESOLVE (${incomingDmg > 0 ? `Take ${incomingDmg} Damage` : 'No Damage'})
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // CASE 2: PLAYER ATTACKED AI
+  if (state.chain.active && state.chain.attacker === 'player') {
+    const netDmg = Math.max(0, state.chain.attackPower - state.chain.aiBlockedTotal);
+    content.innerHTML = `
+      <div class="bg-emerald-950/25 border border-emerald-700/50 rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Your Attack on the Chain</div>
+            <h4 class="font-display text-xl font-bold text-white mt-0.5">${state.chain.cardName}</h4>
+            <div class="mt-2 space-y-1">
+              <div class="text-xs font-semibold text-slate-300">AI Defense Response (Revealed on Table Above):</div>
+              ${state.chain.aiBlockBreakdown.map((item) => `
+                <div class="text-xs text-sky-300 flex items-center gap-1.5">
+                  <span>🛡️</span> <span>${item}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-obsidian p-2.5 rounded-xl border border-slate-800">
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Your Atk</div>
+              <div class="font-mono text-2xl font-extrabold text-emerald-400">${state.chain.attackPower}</div>
+            </div>
+            <div class="text-slate-600 font-bold">-</div>
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">AI Block</div>
+              <div class="font-mono text-2xl font-extrabold text-sky-400">${state.chain.aiBlockedTotal}</div>
+            </div>
+            <div class="text-slate-600 font-bold">=</div>
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Net Hit</div>
+              <div class="font-mono text-2xl font-extrabold ${netDmg > 0 ? 'text-red-400' : 'text-slate-400'}">${netDmg}</div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="resolvePlayerAttackChainLink()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+          RESOLVE CHAIN LINK (${netDmg > 0 ? `Deal ${netDmg} Damage to AI` : 'Blocked — 0 Damage'})
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // CASE 3: PLAYER TURN — ATTACK BUILDER & TURN CONTROLS
+  const af = state.attackForm;
+  content.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Declare Physical Card Attack</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="adjustAttackPower(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white">-</button>
+            <span class="font-mono text-xl font-extrabold text-amber-400 px-2">${af.power}</span>
+            <button type="button" onclick="adjustAttackPower(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white">+</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 10].map((p) => `
+            <button type="button" onclick="setAttackPower(${p})" class="py-2 rounded-lg font-mono text-xs font-bold border transition ${
+              af.power === p
+                ? 'bg-amber-500/25 border-amber-500 text-amber-300'
+                : 'bg-slateforge border-slate-800 text-slate-300 hover:border-slate-600'
+            }">${p}</button>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+          <button type="button" onclick="toggleAttackKeyword('goAgain')" class="py-2 px-2 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1 ${
+            af.goAgain ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+          }"><span>⚡</span> Go Again</button>
+          <button type="button" onclick="toggleAttackKeyword('onHit')" class="py-2 px-2 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1 ${
+            af.onHit ? 'bg-red-500/20 border-red-500 text-red-300' : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+          }"><span>🎯</span> On-Hit</button>
+          <button type="button" onclick="toggleAttackKeyword('dominate')" class="py-2 px-2 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1 ${
+            af.dominate ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+          }"><span>👑</span> Dominate</button>
+          <button type="button" onclick="toggleAttackKeyword('overpower')" class="py-2 px-2 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1 ${
+            af.overpower ? 'bg-orange-500/20 border-orange-500 text-orange-300' : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+          }"><span>💥</span> Overpower</button>
+          <button type="button" onclick="toggleAttackKeyword('arcane')" class="py-2 px-2 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1 col-span-2 sm:col-span-1 ${
+            af.arcane ? 'bg-purple-500/20 border-purple-500 text-purple-300' : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+          }"><span>✨</span> Arcane</button>
+        </div>
+
+        <button type="button" onclick="declarePlayerAttack()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-display font-bold text-sm tracking-wider shadow-lg transition cursor-pointer">
+          ⚔️ DECLARE ${af.power} ${af.arcane ? 'ARCANE' : 'ATTACK'}
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        ${state.chain.linkNumber > 0 ? `
+          <button type="button" onclick="closePlayerCombatChain()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition cursor-pointer">
+            Close Combat Chain
+          </button>
+        ` : ''}
+        <button type="button" onclick="endPlayerTurn()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 text-xs font-bold text-indigo-200 border border-indigo-700/60 transition cursor-pointer">
+          End Your Turn (Arsenal &amp; Draw Up) →
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+export function renderCombatLog() {
+  const container = document.getElementById('combatLogContainer');
+  container.innerHTML = state.logs.map((entry) => {
+    let style = 'bg-obsidian/70 border-slate-800/80 text-slate-300';
+    if (entry.type === 'player') style = 'bg-emerald-950/25 border-emerald-800/40 text-emerald-200';
+    if (entry.type === 'ai') style = 'bg-red-950/25 border-red-800/40 text-red-200';
+
+    let cardBadge = '';
+    if (entry.cardObj) {
+      const key = registerInspectableCard(entry.cardObj, 'LOG CARD', 'bg-amber-500 text-slate-950');
+      cardBadge = `
+        <button type="button" onclick="openCardInspectByKey('${key}')"
+          class="mt-1.5 inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-[10px] font-semibold text-amber-300 transition cursor-zoom-in">
+          ${entry.cardObj.img ? `<img src="${escapeAttr(entry.cardObj.img)}" alt="" width="450" height="628" loading="lazy" decoding="async" class="w-4 h-5 rounded-sm object-cover shrink-0" onerror="this.style.display='none';" />` : '<span>🃏</span>'}
+          <span>Inspect ${entry.cardObj.name}</span>
+        </button>
+      `;
+    }
+
+    return `
+      <div class="p-2 rounded-lg border ${style} leading-snug">
+        <div>
+          <span class="font-mono text-[10px] opacity-60 mr-1.5">[T${entry.turn}]</span>
+          <span>${entry.message}</span>
+        </div>
+        ${cardBadge}
+      </div>
+    `;
+  }).join('');
+}
+
+export function renderAll() {
+  if (!state) return;
+  clearInspectCache();
+
+  document.getElementById('turnBadge').textContent = state.isTurnZero
+    ? 'Turn 0 (Opening)'
+    : `Turn ${state.turnNumber}`;
+
+  const arch = ARCHETYPES[state.ai.archetypeId];
+  const heroThumb = document.getElementById('aiHeroCardThumb');
+  if (heroThumb && arch) {
+    const heroImg = state.format === 'sage' ? arch.youngImg : arch.adultImg;
+    const fallbackSvg = ART_LIBRARY[state.ai.heroArt] || ART_LIBRARY.ninja_hero;
+    heroThumb.innerHTML = `
+      <img src="${escapeAttr(heroImg)}" alt="${escapeAttr(state.ai.name)}" width="450" height="628" decoding="async"
+        class="w-full h-full object-cover object-top"
+        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+      <div class="hidden w-full h-full">${fallbackSvg}</div>
+    `;
+  }
+
+  document.getElementById('aiNameDisplay').textContent = state.ai.name;
+  document.getElementById('aiArchetypeTag').textContent = state.ai.shortName;
+  document.getElementById('aiFormatTag').textContent = state.format === 'sage' ? 'SAGE • Young' : 'CC • Adult';
+  document.getElementById('aiSubtitleDisplay').textContent = state.ai.subtitle;
+  document.getElementById('aiLifeDisplay').textContent = state.ai.life;
+  document.getElementById('aiHandCount').textContent = state.ai.hand.length;
+  document.getElementById('aiFloatingPitch').textContent = state.ai.floatingPitch;
+  document.getElementById('deckCountBadge').textContent = `AI Deck: ${state.ai.deck.length}`;
+
+  const handEl = document.getElementById('aiHandVisual');
+  handEl.innerHTML = state.ai.hand.length === 0
+    ? '<span class="text-xs text-slate-500 italic">0 cards</span>'
+    : state.ai.hand.map(() => '<div class="w-6 h-9 rounded border border-amber-500/50 card-back shadow-sm"></div>').join('');
+
+  const aiArsEl = document.getElementById('aiArsenalVisual');
+  aiArsEl.innerHTML = state.ai.arsenal
+    ? '<div class="w-9 h-6 rounded border border-red-500/60 card-back flex items-center justify-center text-[9px] text-amber-300 font-bold shadow" title="Face-down Arsenal Card">ARS</div>'
+    : '<span class="text-xs text-slate-500 italic">Empty</span>';
+
+  const weaponKey = registerInspectableCard(arch.weapon, 'SIGNATURE WEAPON', 'bg-amber-500 text-slate-950');
+  const weaponCardHTML = `
+    <button type="button" onclick="openCardInspectByKey('${weaponKey}')"
+      class="p-1.5 rounded-lg border text-left transition bg-amber-950/35 hover:bg-amber-900/45 border-amber-500/60 cursor-zoom-in flex items-center gap-1.5 min-w-0">
+      ${arch.weapon.img ? `
+        <img src="${escapeAttr(arch.weapon.img)}" alt="${escapeAttr(arch.weapon.name)}" width="450" height="628" loading="lazy" decoding="async"
+          class="w-7 h-10 rounded object-cover border border-amber-400/50 shrink-0"
+          onerror="this.style.display='none';" />
+      ` : ''}
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between text-[9px] text-amber-300">
+          <span class="font-bold">Wpn</span>
+          <span class="font-mono font-extrabold text-red-400">⚔️${arch.weapon.attack}</span>
+        </div>
+        <div class="text-[10px] font-bold text-amber-100 truncate" title="${escapeAttr(arch.weapon.name)}">${arch.weapon.name}</div>
+      </div>
+    </button>
+  `;
+
+  const eqGrid = document.getElementById('aiEquipmentGrid');
+  const armorCardsHTML = state.ai.equipment.map((eq) => {
+    const isBroken = eq.broken || (eq.maxBlock > 0 && eq.block <= 0);
+    const eqCardObj = {
+      name: eq.name,
+      cost: 0,
+      block: eq.block,
+      art: eq.art || 'armor_gear',
+      img: eq.img || '',
+      rarity: eq.rarity || 'R',
+      cardType: `Equipment • ${eq.slot}`,
+      text: eq.text,
+    };
+    const eqKey = registerInspectableCard(
+      eqCardObj,
+      isBroken ? 'DESTROYED' : eq.type.toUpperCase(),
+      isBroken ? 'bg-red-600 text-white' : 'bg-sky-400 text-slate-950',
+    );
+    return `
+      <button type="button" onclick="openCardInspectByKey('${eqKey}')"
+        class="p-1.5 rounded-lg border text-left transition cursor-zoom-in flex items-center gap-1.5 min-w-0 ${
+          isBroken
+            ? 'bg-obsidian/40 border-slate-800/60 opacity-45 line-through'
+            : 'bg-obsidian/95 hover:bg-slate-800/85 border-slate-700/90'
+        }">
+        ${eq.img ? `
+          <img src="${escapeAttr(eq.img)}" alt="${escapeAttr(eq.name)}" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-slate-600/60 shrink-0 ${isBroken ? 'grayscale' : ''}"
+            onerror="this.style.display='none';" />
+        ` : ''}
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between text-[9px] text-slate-400">
+            <span>${eq.slot}</span>
+            <span class="font-mono font-extrabold ${eq.block > 0 ? 'text-sky-400' : 'text-slate-500'}">🛡️${eq.block}</span>
+          </div>
+          <div class="text-[10px] font-semibold text-slate-200 truncate" title="${escapeAttr(eq.name)}">${eq.name}</div>
+        </div>
+      </button>
+    `;
+  }).join('');
+  eqGrid.innerHTML = weaponCardHTML + armorCardsHTML;
+
+  renderAIRevealedCardStage();
+
+  document.getElementById('playerNameDisplay').textContent = state.player.name;
+  document.getElementById('playerLifeDisplay').textContent = state.player.life;
+  document.getElementById('playerApDisplay').textContent = state.player.ap;
+  document.getElementById('playerPitchDisplay').textContent = state.player.pitch;
+
+  const arsBtn = document.getElementById('playerArsenalBtn');
+  arsBtn.textContent = state.player.arsenal ? 'Occupied' : 'Empty';
+  arsBtn.className = `mt-1.5 px-3 py-1 rounded-lg text-xs font-bold border transition ${
+    state.player.arsenal
+      ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+      : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500'
+  }`;
+
+  const banner = document.getElementById('activeTurnBanner');
+  const tipText = document.getElementById('coachTipText');
+  if (state.activeTurn === 'player') {
+    banner.textContent = 'YOUR TURN — Play Physical Cards & Attack';
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+    tipText.textContent = state.chain.active
+      ? 'Inspect the AI’s revealed blocking cards above, apply any Attack Reactions on your physical cards, then click Resolve Chain Link.'
+      : 'Play actions or attacks from your physical hand. Use the Attack Builder to declare each attack against the AI, or click End Your Turn when done.';
+  } else {
+    banner.textContent = `${state.ai.name.toUpperCase()}'S TURN — Defend!`;
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40';
+    tipText.textContent = 'Inspect the AI’s played attack card on the table! Place blocking cards from your physical hand/equipment on your playmat, enter your total Defense below, and resolve.';
+  }
+
+  renderChainArea();
+  renderCombatLog();
+}

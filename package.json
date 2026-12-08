@@ -1,0 +1,17 @@
+{
+  "name": "pitch-and-parry",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pitch & Parry — Solo Flesh and Blood Tabletop AI Companion",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "vite": "^6.3.0"
+  }
+}

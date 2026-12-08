@@ -1,0 +1,61 @@
+export const setupConfig = {
+  playerName: 'Your Hero',
+  format: 'sage',
+  startingLife: 20,
+  archetypeId: 'ninja',
+  firstPlayer: 'player',
+};
+
+export const filters = {
+  heroClass: 'All',
+  heroQuery: '',
+};
+
+export let state = null;
+export let historyStack = [];
+export let inspectedCardsCache = {};
+
+export function setState(newState) {
+  state = newState;
+}
+
+export function clearHistory() {
+  historyStack = [];
+}
+
+export function clearInspectCache() {
+  inspectedCardsCache = {};
+}
+
+export function cloneState(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+export function pushHistory() {
+  if (!state) return;
+  historyStack.push(cloneState(state));
+  if (historyStack.length > 30) historyStack.shift();
+}
+
+export function popHistory() {
+  if (historyStack.length === 0) return false;
+  state = historyStack.pop();
+  return true;
+}
+
+export function registerInspectableCard(cardObj, badgeText = '', badgeColor = '') {
+  const key = 'insp_' + Math.random().toString(36).slice(2, 10);
+  inspectedCardsCache[key] = { card: cardObj, badgeText, badgeColor };
+  return key;
+}
+
+export function addLog(st, message, type = 'system', cardObj = null) {
+  st.logs.unshift({
+    id: Date.now() + Math.random(),
+    turn: st.turnNumber,
+    message,
+    type,
+    cardObj: cardObj ? cloneState(cardObj) : null,
+  });
+  if (st.logs.length > 80) st.logs.pop();
+}

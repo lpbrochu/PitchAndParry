@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pitch &amp; Parry — Solo Flesh and Blood AI Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://legendstory-production-s3-public.s3.amazonaws.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="bg-obsidian text-slate-100 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="bg-slateforge/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-700 via-red-600 to-amber-500 flex items-center justify-center shadow-md border border-amber-300/30 font-display font-extrabold text-white text-lg">
+          ⚔️
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-base sm:text-xl tracking-wider text-amber-400 leading-none">
+              PITCH &amp; PARRY
+            </h1>
+            <span id="headerFormatBadge" class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold">
+              SILVER AGE • 20 HP
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Flesh and Blood Solo Tabletop Engine • Real Cards vs. AI</p>
+        </div>
+      </div>
+
+      <!-- Active Game Controls -->
+      <div id="headerControls" class="hidden flex items-center gap-1.5 sm:gap-2">
+        <span id="turnBadge" class="px-2.5 py-1 rounded-lg bg-obsidian border border-slate-700 font-mono text-xs font-bold text-amber-300">
+          Turn 0
+        </span>
+        <button id="undoBtn" type="button" onclick="undoAction()" disabled
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-semibold text-slate-200 border border-slate-700 transition flex items-center gap-1"
+          title="Undo Last Action">
+          <span>↩️</span> <span class="hidden sm:inline">Undo</span>
+        </button>
+        <button type="button" onclick="toggleRulesModal(true)"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition">
+          📜 Rules
+        </button>
+        <button type="button" onclick="confirmNewMatch()"
+          class="px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900/70 text-xs font-semibold text-red-200 border border-red-800/60 transition">
+          New Match
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MATCH SETUP SCREEN ==================== -->
+  <main id="setupScreen" class="flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-6xl bg-slateforge border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <!-- Setup Banner + Live Selected Hero Card Preview -->
+      <div class="bg-gradient-to-r from-red-950/70 via-slateforge to-amber-950/45 p-5 sm:p-7 border-b border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold">
+            SOLO TABLETOP ENGINE • SILVER AGE (SAGE) &amp; CLASSIC CONSTRUCTED
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-wide">Prepare the Arena</h2>
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            Shuffle your physical deck, place your hero &amp; equipment on the playmat, and choose one of <strong>18 Flesh and Blood challengers</strong> below — complete with official card imagery.
+          </p>
+        </div>
+        <!-- Live Official Hero Card Preview -->
+        <div id="setupHeroPreviewSlot" class="self-center md:self-auto shrink-0"></div>
+      </div>
+
+      <div class="p-5 sm:p-7 space-y-6">
+        <!-- Player Hero & Format Selection -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5">
+            <label for="playerHeroInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Physical Hero Name</label>
+            <input id="playerHeroInput" type="text" value="Dorinthea / Your Hero" placeholder="e.g., Fai, Bravo, Dash, Enigma..."
+              class="w-full bg-obsidian border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500 transition" />
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-slate-400">Format &amp; Starting Life</span>
+              <span id="formatDetailNote" class="text-[11px] text-amber-300 font-semibold">Silver Age (SAGE): Young Hero • 20 HP • Common, Rare &amp; Basic</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="selectFormatPreset('sage', 20)" id="presetSage"
+                class="py-2 px-3 rounded-xl border text-xs font-bold transition bg-amber-500/20 border-amber-500 text-amber-300 flex flex-col items-center justify-center leading-tight">
+                <span>Silver Age (SAGE)</span>
+                <span class="text-[10px] opacity-85 font-mono mt-0.5">20 HP • Young Hero</span>
+              </button>
+              <button type="button" onclick="selectFormatPreset('cc', 40)" id="presetCC"
+                class="py-2 px-3 rounded-xl border text-xs font-bold transition bg-obsidian border-slate-700 text-slate-300 hover:border-slate-500 flex flex-col items-center justify-center leading-tight">
+                <span>Classic Constructed</span>
+                <span class="text-[10px] opacity-85 font-mono mt-0.5">40 HP • Adult Hero</span>
+              </button>
+              <div class="bg-obsidian border border-slate-700 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center">
+                <label for="customLifeInput" class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Custom HP</label>
+                <input id="customLifeInput" type="number" min="1" max="99" value="20" oninput="onCustomLifeChange(this.value)"
+                  class="w-full bg-transparent text-center text-sm font-mono font-extrabold text-white focus:outline-none" title="Custom Starting Life" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 18 Iconic AI Heroes Gallery -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-400">Select Your AI Challenger (<span id="heroCountLabel">18</span> Heroes Available)</span>
+            <span class="text-[11px] text-slate-400">Click any Hero thumbnail to zoom, or click a row to select</span>
+          </div>
+
+          <search class="mb-3 space-y-2 block">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="heroSearchInput" type="search" oninput="onHeroSearchInput(this.value)" placeholder="Filter by hero, class, or weapon (e.g., Uzuri, Prism, Guardian, Bow)..."
+                aria-label="Filter heroes by name, class, or weapon"
+                class="flex-1 bg-obsidian border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition" />
+              <div id="heroClassFilters" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+            </div>
+          </search>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[430px] overflow-y-auto pr-1" id="archetypeGrid"></div>
+        </div>
+
+        <!-- First Turn Selector -->
+        <div class="bg-obsidian/85 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-white">Who goes first? (Turn 0)</div>
+            <div class="text-xs text-slate-400">Flesh &amp; Blood Rule: Both players draw back up to Intellect at the end of Turn 0.</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="setFirstPlayer('player')" id="firstPlayerBtn"
+              class="px-4 py-2 rounded-lg text-xs font-bold border transition bg-amber-500/20 border-amber-500 text-amber-300">
+              You Go First
+            </button>
+            <button type="button" onclick="setFirstPlayer('ai')" id="firstAiBtn"
+              class="px-4 py-2 rounded-lg text-xs font-bold border transition bg-slateforge border-slate-700 text-slate-300 hover:border-slate-500">
+              AI Goes First
+            </button>
+            <button type="button" onclick="flipCoinFirst()"
+              class="px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition" title="Flip a Coin">
+              🪙 Flip Coin
+            </button>
+          </div>
+        </div>
+
+        <!-- Start Match CTA -->
+        <button type="button" onclick="startMatch()"
+          class="w-full py-4 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-display font-extrabold text-lg tracking-wider shadow-xl shadow-red-950/60 border border-amber-300/30 transition transform active:scale-[0.99] cursor-pointer">
+          ENTER THE COMBAT CHAIN
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MAIN GAME ARENA ==================== -->
+  <main id="gameScreen" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT / MAIN COLUMN (8 cols) -->
+    <div class="lg:col-span-8 flex flex-col gap-4">
+
+      <!-- AI OPPONENT HUD & VISUAL CARDS PANEL -->
+      <section class="bg-slateforge border border-slate-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+          <div class="flex items-center gap-3">
+            <!-- Clickable Official Hero Card Thumbnail -->
+            <button type="button" onclick="inspectHeroCard()" id="aiHeroCardThumb" title="Click to inspect full Hero Card"
+              class="w-16 h-[88px] rounded-xl overflow-hidden border-2 border-amber-500/70 shadow-lg shrink-0 relative group cursor-zoom-in bg-obsidian"></button>
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <h2 id="aiNameDisplay" class="font-display font-bold text-lg sm:text-xl text-white">Katsu (Young)</h2>
+                <span id="aiArchetypeTag" class="text-[11px] px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30 font-bold">Combo Aggro</span>
+                <span id="aiFormatTag" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono font-bold">SAGE • Young</span>
+              </div>
+              <p id="aiSubtitleDisplay" class="text-xs text-slate-400 mt-0.5"></p>
+              <button type="button" onclick="inspectHeroCard()" class="mt-1 text-[11px] text-amber-400 hover:text-amber-300 font-semibold inline-flex items-center gap-1 cursor-pointer">
+                <span>🔍 Inspect Hero Card</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- AI Life Counter -->
+          <div class="flex items-center gap-1.5 bg-obsidian px-3 py-2 rounded-xl border border-slate-800">
+            <button type="button" onclick="adjustLife('ai', -5)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-900/60 text-xs font-bold text-red-300 transition">-5</button>
+            <button type="button" onclick="adjustLife('ai', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-900/60 text-sm font-bold text-red-300 transition">-1</button>
+            <div class="px-3 text-center min-w-[64px]">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">AI Life</div>
+              <div id="aiLifeDisplay" class="font-mono text-2xl sm:text-3xl font-extrabold text-red-400 leading-none">20</div>
+            </div>
+            <button type="button" onclick="adjustLife('ai', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-900/60 text-sm font-bold text-emerald-300 transition">+1</button>
+            <button type="button" onclick="adjustLife('ai', 5)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-900/60 text-xs font-bold text-emerald-300 transition">+5</button>
+          </div>
+        </div>
+
+        <!-- AI Hand, Arsenal, Pitch & Equipment Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 items-center">
+          <div class="md:col-span-5 flex items-center justify-between md:justify-start gap-3 bg-obsidian/70 p-2.5 rounded-xl border border-slate-800/80">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">AI Hand (<span id="aiHandCount">4</span>)</div>
+              <div id="aiHandVisual" class="flex items-center gap-1.5 h-10"></div>
+            </div>
+            <div class="h-9 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Arsenal</div>
+              <div id="aiArsenalVisual" class="h-10 flex items-center">
+                <span class="text-xs text-slate-500 italic">Empty</span>
+              </div>
+            </div>
+            <div class="h-9 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Pitch</div>
+              <div class="h-10 flex items-center">
+                <span id="aiFloatingPitch" class="font-mono text-lg font-extrabold text-amber-400">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-7">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">AI Weapon &amp; Equipment (Click Any Card to Zoom)</span>
+            </div>
+            <div id="aiEquipmentGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- AI REVEALED CARDS / ACTIVE TABLETOP STAGE -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1.5">
+              <span>🃏</span> AI Revealed Cards on Table (Click Any Card to Zoom)
+            </span>
+            <span id="aiStageCaption" class="text-[11px] text-slate-400">Waiting for first action...</span>
+          </div>
+          <div id="aiCardStage" class="flex items-stretch gap-2.5 overflow-x-auto pb-1 min-h-[146px]"></div>
+        </div>
+      </section>
+
+      <!-- ACTIVE COMBAT CHAIN & ACTION STAGE -->
+      <section id="combatChainBox" class="bg-slateforge border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-400 text-lg">⛓️</span>
+            <h3 class="font-display font-bold text-base sm:text-lg text-white">Combat Chain &amp; Action Stage</h3>
+            <span id="chainLinkBadge" class="text-xs font-mono text-slate-400">(Ready)</span>
+          </div>
+          <div id="activeTurnBanner" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            YOUR TURN
+          </div>
+        </div>
+
+        <div id="chainContent" class="pt-4"></div>
+      </section>
+
+      <!-- PLAYER PHYSICAL DECK TRACKER & HUD -->
+      <section class="bg-slateforge border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-900 to-slate-900 border border-emerald-500/40 flex items-center justify-center text-2xl shadow-inner">
+              🧙‍♂️
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="playerNameDisplay" class="font-display font-bold text-lg sm:text-xl text-white">Your Hero</h2>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">Physical Deck</span>
+              </div>
+              <p class="text-xs text-slate-400">Play your physical cards on the table &amp; log your attacks/blocks above</p>
+            </div>
+          </div>
+
+          <!-- Player Life Counter -->
+          <div class="flex items-center gap-1.5 bg-obsidian px-3 py-2 rounded-xl border border-slate-800">
+            <button type="button" onclick="adjustLife('player', -5)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-900/60 text-xs font-bold text-red-300 transition">-5</button>
+            <button type="button" onclick="adjustLife('player', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-900/60 text-sm font-bold text-red-300 transition">-1</button>
+            <div class="px-3 text-center min-w-[64px]">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Life</div>
+              <div id="playerLifeDisplay" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-400 leading-none">20</div>
+            </div>
+            <button type="button" onclick="adjustLife('player', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-900/60 text-sm font-bold text-emerald-300 transition">+1</button>
+            <button type="button" onclick="adjustLife('player', 5)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-900/60 text-xs font-bold text-emerald-300 transition">+5</button>
+          </div>
+        </div>
+
+        <!-- Player Action Points, Floating Pitch & Arsenal -->
+        <div class="grid grid-cols-3 gap-2.5 pt-3">
+          <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-2.5 flex flex-col items-center justify-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Action Points</span>
+            <div class="flex items-center gap-2.5 mt-1">
+              <button type="button" onclick="adjustPlayerStat('ap', -1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">-</button>
+              <span id="playerApDisplay" class="font-mono text-xl font-extrabold text-emerald-400">1</span>
+              <button type="button" onclick="adjustPlayerStat('ap', 1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">+</button>
+            </div>
+          </div>
+
+          <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-2.5 flex flex-col items-center justify-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Floating Pitch</span>
+            <div class="flex items-center gap-2.5 mt-1">
+              <button type="button" onclick="adjustPlayerStat('pitch', -1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">-</button>
+              <span id="playerPitchDisplay" class="font-mono text-xl font-extrabold text-amber-400">0</span>
+              <button type="button" onclick="adjustPlayerStat('pitch', 1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">+</button>
+            </div>
+          </div>
+
+          <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-2.5 flex flex-col items-center justify-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Arsenal</span>
+            <button id="playerArsenalBtn" type="button" onclick="togglePlayerArsenal()"
+              class="mt-1.5 px-3 py-1 rounded-lg text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500">
+              Empty
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: COMBAT LOG & TABLETOP COACH (4 cols) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="bg-slateforge border border-amber-500/30 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider mb-1.5">
+          <span>🧭</span> Tabletop Companion Guide
+        </div>
+        <p id="coachTipText" class="text-xs text-slate-300 leading-relaxed">
+          Play actions or attacks from your physical hand. Use the Attack Builder to declare each attack against the AI, or end your turn when done.
+        </p>
+      </div>
+
+      <div class="bg-slateforge border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col min-h-[340px] max-h-[650px]">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-200">Combat Chain Log</h3>
+          <span id="deckCountBadge" class="text-[11px] font-mono text-slate-400">AI Deck: 36</span>
+        </div>
+        <div id="combatLogContainer" class="flex-1 overflow-y-auto space-y-2 pt-3 pr-1 text-xs"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== FULL CARD INSPECTOR MODAL (NATIVE DIALOG) ==================== -->
+  <dialog id="cardInspectModal" aria-label="Card Inspector" class="fab-dialog">
+    <div class="fab-dialog-inner w-full max-w-[420px] flex flex-col items-center gap-3 my-auto">
+      <div id="cardInspectSlot" class="w-full"></div>
+      <button type="button" onclick="closeCardInspectModal()"
+        class="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 border border-slate-600 shadow-lg transition cursor-pointer">
+        Close Card Inspector (Esc)
+      </button>
+    </div>
+  </dialog>
+
+  <!-- ==================== VICTORY / DEFEAT MODAL ==================== -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slateforge border border-amber-500/40 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl space-y-4">
+      <div id="gameOverIcon" class="text-5xl">🏆</div>
+      <h2 id="gameOverTitle" class="font-display text-2xl font-extrabold text-amber-400">VICTORY IN THE ARENA!</h2>
+      <p id="gameOverSubtitle" class="text-sm text-slate-300">You reduced your opponent to 0 life.</p>
+      <div class="pt-2 flex gap-3">
+        <button type="button" onclick="rematch()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 font-bold text-sm text-white shadow-lg">
+          Rematch Same Hero
+        </button>
+        <button type="button" onclick="closeGameOverModal(); confirmNewMatch();" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-slate-200 border border-slate-700">
+          Change Hero
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RULES QUICK-REFERENCE MODAL ==================== -->
+  <div id="rulesModal" onclick="if(event.target === this) toggleRulesModal(false)"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slateforge border border-slate-700 rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-amber-400">Flesh &amp; Blood Solo Quick-Reference</h3>
+        <button type="button" onclick="toggleRulesModal(false)" class="text-slate-400 hover:text-white p-1 text-lg">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="bg-obsidian/80 p-3.5 rounded-xl border border-amber-500/30">
+          <h4 class="font-bold text-amber-300 mb-1">1. Silver Age (SAGE) vs. Classic Constructed (CC)</h4>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Silver Age (SAGE — 20 HP):</strong> Played with <strong>Young Heroes</strong> (20 starting life), a 40-card main deck + up to 15 equipment/weapons, using <strong>Common, Rare &amp; Basic cards only</strong>.</li>
+            <li><strong>Classic Constructed (CC — 40 HP):</strong> Full tournament format played with <strong>Adult Heroes</strong> (40 starting life), 60-card minimum main deck + up to 20 inventory cards, and full rarity pool.</li>
+          </ul>
+        </div>
+        <div class="bg-obsidian/80 p-3.5 rounded-xl border border-slate-800">
+          <h4 class="font-bold text-amber-300 mb-1">2. Turn 0 Draw-Up Rule</h4>
+          <p>At the end of the <strong>very first turn of the game</strong> (Turn 0), <strong>BOTH</strong> players draw back up to their Hero's Intellect (4). On every turn after that, only the active turn player draws up at the end of their turn.</p>
+        </div>
+        <div class="bg-obsidian/80 p-3.5 rounded-xl border border-slate-800">
+          <h4 class="font-bold text-amber-300 mb-1">3. Pitching &amp; Action Points</h4>
+          <p>You start your Action Phase with <strong>1 Action Point (AP)</strong>. Pitch cards from your physical hand (Red = 1, Yellow = 2, Blue = 3 resources) to pay costs. Cards with <strong>Go Again</strong> refund 1 AP when they resolve.</p>
+        </div>
+        <div class="bg-obsidian/80 p-3.5 rounded-xl border border-slate-800">
+          <h4 class="font-bold text-amber-300 mb-1">4. Combat Chain Steps &amp; Keywords</h4>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Dominate:</strong> Defending hero cannot defend the attack with more than 1 card from their hand.</li>
+            <li><strong>Overpower:</strong> Defending hero cannot defend the attack with more than 1 Action card.</li>
+            <li><strong>Armor Types:</strong> <em>Blade Break</em> destroys equipment after defending; <em>Temper</em> puts a -1 defense counter and destroys at 0; <em>Battleworn</em> puts a -1 defense counter without destroying at 0.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
