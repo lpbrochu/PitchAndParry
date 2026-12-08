@@ -270,7 +270,7 @@
     "weapon": {
       "name": "Anothos",
       "cost": 3,
-      "attack": 6,
+      "attack": 4,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -280,7 +280,8 @@
       "rarity": "C",
       "cardType": "Guardian Weapon • Hammer (2H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/1HP045.width-450.png",
-      "text": "Once per Turn Action — 3: Attack. Gets +2 Power if you have 2+ cards with cost 3+ in pitch zone."
+      "text": "Once per Turn Action — 3: Attack. Gets +2 Power if you have 2+ cards with cost 3+ in pitch zone.",
+      "bonusRule": "twoCost3InPitch"
     },
     "equipment": [
       {
@@ -506,7 +507,7 @@
     "weapon": {
       "name": "Romping Club",
       "cost": 2,
-      "attack": 5,
+      "attack": 4,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -742,7 +743,7 @@
     "weapon": {
       "name": "Waning Moon",
       "cost": 2,
-      "attack": 3,
+      "attack": 2,
       "block": 0,
       "goAgain": false,
       "arcane": true,
@@ -942,7 +943,7 @@
     "weapon": {
       "name": "Dawnblade",
       "cost": 1,
-      "attack": 4,
+      "attack": 3,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -2539,7 +2540,7 @@
     "weapon": {
       "name": "Star Fall",
       "cost": 1,
-      "attack": 2,
+      "attack": 1,
       "block": 0,
       "goAgain": true,
       "arcane": false,
@@ -2722,7 +2723,7 @@
     "weapon": {
       "name": "Redwood Hammer",
       "cost": 3,
-      "attack": 4,
+      "attack": 3,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -2732,7 +2733,8 @@
       "rarity": "C",
       "cardType": "Earth Guardian Weapon • Hammer (1H)",
       "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/LGS364-CF.webp",
-      "text": "Once per Turn Action — 3: Attack. Heavy Earth Guardian warhammer."
+      "text": "Once per Turn Action — 3: Attack. Gets +1 Power if you have pitched an Earth card this turn.",
+      "bonusRule": "earthPitch"
     },
     "equipment": [
       {

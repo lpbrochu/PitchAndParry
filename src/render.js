@@ -629,7 +629,10 @@ export function renderAll() {
   document.getElementById('aiLifeDisplay').textContent = state.ai.life;
   document.getElementById('aiHandCount').textContent = state.ai.hand.length;
   document.getElementById('aiFloatingPitch').textContent = state.ai.floatingPitch;
-  document.getElementById('deckCountBadge').textContent = `AI Deck: ${state.ai.deck.length}`;
+  const gyCount = state.ai.graveyard?.length || 0;
+  const banCount = state.ai.banished?.length || 0;
+  document.getElementById('deckCountBadge').textContent =
+    `AI Deck: ${state.ai.deck.length}${gyCount ? ` • GY: ${gyCount}` : ''}${banCount ? ` • Banished: ${banCount}` : ''}`;
 
   const handEl = document.getElementById('aiHandVisual');
   handEl.innerHTML = state.ai.hand.length === 0

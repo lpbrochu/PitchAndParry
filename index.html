@@ -235,8 +235,18 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="openPeekAIDeck()"
                 class="px-2 py-1 rounded-lg bg-sky-950/60 border border-sky-500/50 hover:border-sky-400 text-[10px] font-bold text-sky-200 transition cursor-pointer"
-                title="Look at the top card of opponent's deck and optionally put it on the bottom">
+                title="Look at the top card of opponent's deck (keep, bottom, banish, or graveyard)">
                 👁️ Peek Top of Deck
+              </button>
+              <button type="button" onclick="forceAIHandToArsenal()"
+                class="px-2 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/50 hover:border-indigo-400 text-[10px] font-bold text-indigo-200 transition cursor-pointer"
+                title="AI chooses a card from hand and places it face-down into Arsenal (e.g. Codex of Bloodrot)">
+                📥 Hand → Arsenal
+              </button>
+              <button type="button" onclick="forceAIBanishFromHand()"
+                class="px-2 py-1 rounded-lg bg-orange-950/60 border border-orange-500/50 hover:border-orange-400 text-[10px] font-bold text-orange-200 transition cursor-pointer"
+                title="AI chooses a card from their hand and banishes it face-up">
+                🔥 Banish from Hand
               </button>
               <button type="button" onclick="adjustAIToken('bloodrot', 1)"
                 class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-rose-500/70 text-[10px] font-bold text-rose-300 transition cursor-pointer">
@@ -375,14 +385,22 @@
           <span id="peekDeckCountBadge" class="text-[10px] font-mono text-slate-400"></span>
         </div>
         <div id="peekDeckCardSlot" class="w-full"></div>
-        <div id="peekDeckActions" class="grid grid-cols-2 gap-2.5 pt-1">
-          <button type="button" onclick="resolvePeekAIDeck(false)"
+        <div id="peekDeckActions" class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="resolvePeekAIDeck('top')"
             class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 transition cursor-pointer">
             ⬆️ Keep on Top
           </button>
-          <button type="button" onclick="resolvePeekAIDeck(true)"
-            class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg transition cursor-pointer">
+          <button type="button" onclick="resolvePeekAIDeck('bottom')"
+            class="py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white shadow transition cursor-pointer">
             ⬇️ Put on Bottom
+          </button>
+          <button type="button" onclick="resolvePeekAIDeck('banish')"
+            class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-700 to-orange-600 hover:from-rose-600 hover:to-orange-500 text-xs font-bold text-white shadow transition cursor-pointer">
+            🔥 Banish Card
+          </button>
+          <button type="button" onclick="resolvePeekAIDeck('graveyard')"
+            class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-purple-500/50 text-xs font-bold text-purple-200 transition cursor-pointer">
+            🪦 Put in Graveyard
           </button>
         </div>
       </div>

@@ -103,6 +103,9 @@ export function startMatch() {
       deck: buildAIDeck(arch.id, setupConfig.format),
       hand: [],
       pitchZone: [],
+      pitchedThisTurn: [],
+      graveyard: [],
+      banished: [],
       arsenal: null,
       floatingPitch: 0,
       ap: 1,
@@ -303,13 +306,21 @@ export function openPeekAIDeck() {
       badgeColor: 'bg-sky-400 text-slate-950',
     });
     actions.innerHTML = `
-      <button type="button" onclick="resolvePeekAIDeck(false)"
+      <button type="button" onclick="resolvePeekAIDeck('top')"
         class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 transition cursor-pointer">
         ⬆️ Keep on Top
       </button>
-      <button type="button" onclick="resolvePeekAIDeck(true)"
-        class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg transition cursor-pointer">
+      <button type="button" onclick="resolvePeekAIDeck('bottom')"
+        class="py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white shadow transition cursor-pointer">
         ⬇️ Put on Bottom
+      </button>
+      <button type="button" onclick="resolvePeekAIDeck('banish')"
+        class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-700 to-orange-600 hover:from-rose-600 hover:to-orange-500 text-xs font-bold text-white shadow transition cursor-pointer">
+        🔥 Banish Card
+      </button>
+      <button type="button" onclick="resolvePeekAIDeck('graveyard')"
+        class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-purple-500/50 text-xs font-bold text-purple-200 transition cursor-pointer">
+        🪦 Put in Graveyard
       </button>
     `;
   }
@@ -325,20 +336,45 @@ export function openPeekAIDeck() {
   }
 }
 
-export function resolvePeekAIDeck(putOnBottom) {
+export function resolvePeekAIDeck(action) {
   if (!state || state.ai.deck.length === 0) {
     closePeekDeckModal();
     return;
   }
 
+  // Backward-compatible boolean handling just in case
+  const mode = action === true ? 'bottom' : action === false ? 'top' : action;
   const topCard = state.ai.deck[state.ai.deck.length - 1];
-  if (putOnBottom) {
+
+  if (mode === 'bottom') {
     saveUndoSnapshot();
     const moved = state.ai.deck.pop();
     state.ai.deck.unshift(moved);
     addLog(
       state,
       `👁️ Peeked at top of ${state.ai.name}'s deck (${moved.name}) and put it on the bottom.`,
+      'player',
+      moved,
+    );
+  } else if (mode === 'banish') {
+    saveUndoSnapshot();
+    const moved = state.ai.deck.pop();
+    if (!state.ai.banished) state.ai.banished = [];
+    state.ai.banished.push(moved);
+    addLog(
+      state,
+      `🔥 Banished top card of ${state.ai.name}'s deck: ${moved.name} (${state.ai.banished.length} banished).`,
+      'player',
+      moved,
+    );
+  } else if (mode === 'graveyard') {
+    saveUndoSnapshot();
+    const moved = state.ai.deck.pop();
+    if (!state.ai.graveyard) state.ai.graveyard = [];
+    state.ai.graveyard.push(moved);
+    addLog(
+      state,
+      `🪦 Sent top card of ${state.ai.name}'s deck to graveyard: ${moved.name} (${state.ai.graveyard.length} in GY).`,
       'player',
       moved,
     );
@@ -352,6 +388,76 @@ export function resolvePeekAIDeck(putOnBottom) {
   }
 
   closePeekDeckModal();
+  renderAll();
+}
+
+export function forceAIHandToArsenal() {
+  if (!state) return;
+  if (state.ai.arsenal) {
+    addLog(state, `📥 ${state.ai.name}'s Arsenal is already occupied — cannot put a card from hand into Arsenal.`, 'system');
+    renderAll();
+    return;
+  }
+  if (state.ai.hand.length === 0) {
+    addLog(state, `📥 ${state.ai.name} has no cards in hand to put into Arsenal.`, 'system');
+    renderAll();
+    return;
+  }
+
+  saveUndoSnapshot();
+
+  // AI chooses its best non-blue / highest-impact card to stash face-down in Arsenal
+  let bestIdx = 0;
+  let bestScore = -Infinity;
+  state.ai.hand.forEach((card, idx) => {
+    const score = (card.attack || 0) + (card.reactBonus || 0) + (card.pitch === 1 ? 2 : 0) - (card.pitch === 3 ? 2 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+
+  const [chosen] = state.ai.hand.splice(bestIdx, 1);
+  state.ai.arsenal = chosen;
+  addLog(state, `📥 ${state.ai.name} chooses a card from hand and places it face-down into Arsenal.`, 'ai');
+  renderAll();
+}
+
+export function forceAIBanishFromHand() {
+  if (!state) return;
+  if (state.ai.hand.length === 0) {
+    addLog(state, `🔥 ${state.ai.name} has no cards in hand to banish.`, 'system');
+    renderAll();
+    return;
+  }
+
+  saveUndoSnapshot();
+
+  // AI chooses its least impactful card in hand to banish
+  let worstIdx = 0;
+  let worstScore = Infinity;
+  state.ai.hand.forEach((card, idx) => {
+    const score = (card.attack || 0) + (card.reactBonus || 0) + (card.goAgain ? 2 : 0) + (card.pitch === 3 ? 2 : 0);
+    if (score < worstScore) {
+      worstScore = score;
+      worstIdx = idx;
+    }
+  });
+
+  const [chosen] = state.ai.hand.splice(worstIdx, 1);
+  if (!state.ai.banished) state.ai.banished = [];
+  state.ai.banished.push(chosen);
+  state.ai.revealedCards.push({
+    card: chosen,
+    role: 'BANISHED (HAND)',
+    badgeColor: 'bg-orange-600 text-white',
+  });
+  addLog(
+    state,
+    `🔥 ${state.ai.name} chooses ${chosen.name} from hand and banishes it (${state.ai.banished.length} banished).`,
+    'player',
+    chosen,
+  );
   renderAll();
 }
 
@@ -666,6 +772,7 @@ export function closePlayerCombatChain() {
   saveUndoSnapshot();
   state.chain.active = false;
   state.chain.linkNumber = 0;
+  state.ai.revealedCards = [];
   addLog(state, 'Combat chain closed.', 'system');
   renderAll();
 }
@@ -690,6 +797,7 @@ export function endPlayerTurn() {
   state.turnNumber += 1;
   state.ai.ap = 1;
   state.ai.floatingPitch = 0;
+  state.ai.pitchedThisTurn = [];
   state.ai.weaponUsedThisTurn = false;
   state.ai.revealedCards = [];
 
@@ -751,6 +859,8 @@ export function executeNextAIStep(st) {
       const toPitch = st.ai.hand.shift();
       st.ai.floatingPitch += toPitch.pitch;
       st.ai.pitchZone.push(toPitch);
+      if (!st.ai.pitchedThisTurn) st.ai.pitchedThisTurn = [];
+      st.ai.pitchedThisTurn.push(toPitch);
       pitchedNames.push(`${toPitch.name} (+${toPitch.pitch})`);
 
       st.ai.revealedCards.push({
@@ -828,6 +938,8 @@ export function executeNextAIStep(st) {
       const toPitch = st.ai.hand.shift();
       st.ai.floatingPitch += toPitch.pitch;
       st.ai.pitchZone.push(toPitch);
+      if (!st.ai.pitchedThisTurn) st.ai.pitchedThisTurn = [];
+      st.ai.pitchedThisTurn.push(toPitch);
       pitchedNames.push(`${toPitch.name} (+${toPitch.pitch})`);
 
       st.ai.revealedCards.push({
@@ -846,9 +958,27 @@ export function executeNextAIStep(st) {
     }
 
     const nextLink = st.chain.linkNumber + 1;
+    let weaponBonus = 0;
+    let weaponBonusNote = '';
+    const pitchedTurn = st.ai.pitchedThisTurn || [];
+    if (weapon.bonusRule === 'earthPitch') {
+      const pitchedEarth = pitchedTurn.some((c) => (c.cardType || '').toLowerCase().includes('earth') || c.isEarth);
+      if (pitchedEarth) {
+        weaponBonus = 1;
+        weaponBonusNote = ' (+1 Earth pitch)';
+      }
+    } else if (weapon.bonusRule === 'twoCost3InPitch') {
+      const highCostCount = pitchedTurn.filter((c) => (c.cost || 0) >= 3).length;
+      if (highCostCount >= 2) {
+        weaponBonus = 2;
+        weaponBonusNote = ' (+2 from 2+ cost-3 pitch)';
+      }
+    }
+
+    const basePlusBonus = weapon.attack + weaponBonus;
     const frailtyCount = !weapon.arcane ? (st.ai.tokens?.frailty || 0) : 0;
-    const effectiveWeaponPower = Math.max(0, weapon.attack - frailtyCount);
-    const actualPenalty = weapon.attack - effectiveWeaponPower;
+    const effectiveWeaponPower = Math.max(0, basePlusBonus - frailtyCount);
+    const actualPenalty = basePlusBonus - effectiveWeaponPower;
 
     st.ai.revealedCards.push({
       card: weapon,
@@ -886,7 +1016,7 @@ export function executeNextAIStep(st) {
 
     addLog(
       st,
-      `Chain Link ${nextLink}: ${st.ai.name} attacks with ${weapon.name} for ${effectiveWeaponPower}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}!`,
+      `Chain Link ${nextLink}: ${st.ai.name} attacks with ${weapon.name} for ${effectiveWeaponPower}${weaponBonusNote}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}!`,
       'ai',
       weapon,
     );
@@ -1169,6 +1299,7 @@ export function finishAITurn(st) {
   st.turnNumber += 1;
   st.player.ap = 1;
   st.player.pitch = 0;
+  st.ai.revealedCards = [];
 
   addLog(st, `--- Turn ${st.turnNumber}: Your Turn ---`, 'player');
 }
