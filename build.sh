@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Pitch & Parry — Production Build Script
+# Pitch & Parry — Build & Run Script
 # Usage:
-#   ./build.sh            Build production bundle into dist/
-#   ./build.sh --clean    Remove dist/ and node_modules/, reinstall, then build
-#   ./build.sh --preview  Build and launch local preview server
+#   ./build.sh               Build production bundle and launch app in browser
+#   ./build.sh --clean       Remove dist/ and node_modules/, reinstall, build & run
+#   ./build.sh --build-only  Build production bundle without starting the server
+#   ./build.sh --dev         Start Vite hot-reload dev server directly
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -13,16 +14,20 @@ cd "$SCRIPT_DIR"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 CLEAN=false
-PREVIEW=false
+BUILD_ONLY=false
+DEV_MODE=false
 
 for arg in "$@"; do
   case "$arg" in
-    --clean)   CLEAN=true ;;
-    --preview) PREVIEW=true ;;
+    --clean)      CLEAN=true ;;
+    --build-only) BUILD_ONLY=true ;;
+    --dev)        DEV_MODE=true ;;
     -h|--help)
-      echo "Usage: ./build.sh [--clean] [--preview]"
-      echo "  --clean    Clean dist/ and node_modules/ before installing & building"
-      echo "  --preview  Start Vite preview server after building"
+      echo "Usage: ./build.sh [--clean] [--build-only] [--dev]"
+      echo "  (default)     Build production bundle into dist/ and launch app in browser"
+      echo "  --clean       Clean dist/ and node_modules/ before installing & building"
+      echo "  --build-only  Build production bundle without starting the server"
+      echo "  --dev         Start Vite hot-reload dev server and open browser"
       exit 0
       ;;
     *)
@@ -49,6 +54,11 @@ if [ ! -d "node_modules" ]; then
   npm ci 2>/dev/null || npm install
 fi
 
+if [ "$DEV_MODE" = true ]; then
+  echo "==> Starting Pitch & Parry dev server..."
+  exec npm run dev -- --open
+fi
+
 echo "==> Building Pitch & Parry production bundle..."
 rm -rf dist
 npm run build
@@ -57,11 +67,10 @@ echo ""
 echo "==> Build complete! Output in ./dist:"
 ls -lh dist dist/assets 2>/dev/null || ls -lh dist
 
-if [ "$PREVIEW" = true ]; then
-  echo ""
-  echo "==> Starting preview server..."
-  exec npm run preview
-else
-  echo ""
-  echo "Tip: Run './build.sh --preview' or 'npm run preview' to test the production build locally."
+if [ "$BUILD_ONLY" = true ]; then
+  exit 0
 fi
+
+echo ""
+echo "==> Starting Pitch & Parry server (opening in browser)..."
+exec npm run preview -- --open
