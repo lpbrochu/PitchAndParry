@@ -1189,6 +1189,7 @@ export function computeAIBlocks(st, attack) {
   const breakdown = [];
   let totalBlock = 0;
   let firstRevealedCard = null;
+  const isTurnZero = !!st.isTurnZero;
 
   if (attack.arcane) {
     const equipHasABField = (st.ai.equipment || []).some((eq) => typeof eq.arcaneBarrier === 'number');
@@ -1199,7 +1200,7 @@ export function computeAIBlocks(st, attack) {
         breakdown.push('Takes full Arcane damage (0 active Arcane Barrier)');
         return { totalBlock, breakdown, firstRevealedCard };
       }
-      if (st.ai.life <= attack.power + 3 || attack.onHit) {
+      if (isTurnZero || st.ai.life <= attack.power + 3 || attack.onHit) {
         const wantPrevent = Math.min(attack.power, maxAB);
         const availPitch = st.ai.floatingPitch + st.ai.hand.reduce((s, c) => s + (c.pitch || 0), 0);
         const targetPay = Math.min(wantPrevent, availPitch);
@@ -1241,8 +1242,10 @@ export function computeAIBlocks(st, attack) {
       return { totalBlock, breakdown, firstRevealedCard };
     }
 
-    const pitchCardIdx = st.ai.hand.findIndex((c) => c.pitch >= 2);
-    if (pitchCardIdx !== -1 && (st.ai.life <= attack.power + 3 || attack.onHit)) {
+    const pitchCardIdx = isTurnZero
+      ? st.ai.hand.reduce((best, c, i, arr) => ((c.pitch || 0) > (arr[best]?.pitch || 0) ? i : best), st.ai.hand.length > 0 ? 0 : -1)
+      : st.ai.hand.findIndex((c) => c.pitch >= 2);
+    if (pitchCardIdx !== -1 && (st.ai.hand[pitchCardIdx]?.pitch || 0) > 0 && (isTurnZero || st.ai.life <= attack.power + 3 || attack.onHit)) {
       const pitched = st.ai.hand.splice(pitchCardIdx, 1)[0];
       st.ai.pitchZone.push(pitched);
       const prevented = Math.min(attack.power, pitched.pitch);
@@ -1265,8 +1268,9 @@ export function computeAIBlocks(st, attack) {
   const arch = ARCHETYPES[st.ai.archetypeId];
   const defStyle = (arch && arch.defenseStyle) || 'midrange';
 
+  // On Turn 0, both players draw back up to full Intellect at end of turn, so blocking with hand cards is free!
   let maxHandCardsToBlock = (attack.dominate || attack.overpower) ? 1 : st.ai.hand.length;
-  if (!isLethal && !isLowLife) {
+  if (!isTurnZero && !isLethal && !isLowLife) {
     if (defStyle === 'aggro' || defStyle === 'arcane') {
       maxHandCardsToBlock = attack.onHit ? Math.min(maxHandCardsToBlock, 1) : 0;
     } else if (defStyle === 'bruiser') {
@@ -1278,97 +1282,114 @@ export function computeAIBlocks(st, attack) {
     }
   }
 
-  // 1. Equipment Blocks
-  for (const eq of st.ai.equipment) {
-    if (eq.broken || eq.block <= 0) continue;
-    if (totalBlock >= attack.power) break;
+  const runEquipmentBlocks = () => {
+    for (const eq of st.ai.equipment) {
+      if (eq.broken || eq.block <= 0) continue;
+      if (totalBlock >= attack.power) break;
 
-    const needed = attack.power - totalBlock;
-    const worthUsingArmor =
-      isLethal ||
-      isLowLife ||
-      (attack.onHit && needed <= eq.block) ||
-      (eq.type === 'Temper' && attack.power >= 5 && defStyle === 'control');
+      const needed = attack.power - totalBlock;
+      const worthUsingArmor =
+        isLethal ||
+        isLowLife ||
+        (attack.onHit && needed <= eq.block) ||
+        (!isTurnZero && eq.type === 'Temper' && attack.power >= 5 && defStyle === 'control');
 
-    if (worthUsingArmor) {
-      const usedBlockVal = eq.block;
-      totalBlock += usedBlockVal;
-      breakdown.push(`${eq.name} (${usedBlockVal} def - ${eq.type})`);
+      if (worthUsingArmor) {
+        const usedBlockVal = eq.block;
+        totalBlock += usedBlockVal;
+        breakdown.push(`${eq.name} (${usedBlockVal} def - ${eq.type})`);
 
-      const eqCardSnapshot = {
-        name: eq.name,
-        cost: 0,
-        block: usedBlockVal,
-        art: eq.art || 'armor_gear',
-        img: eq.img || '',
-        rarity: eq.rarity || 'R',
-        cardType: `Equipment • ${eq.slot}`,
-        text: eq.text,
-      };
-      st.ai.revealedCards.push({
-        card: eqCardSnapshot,
-        role: `BLOCK (${usedBlockVal} DEF)`,
-        badgeColor: 'bg-sky-400 text-slate-950',
-      });
-      if (!firstRevealedCard) firstRevealedCard = eqCardSnapshot;
+        const eqCardSnapshot = {
+          name: eq.name,
+          cost: 0,
+          block: usedBlockVal,
+          art: eq.art || 'armor_gear',
+          img: eq.img || '',
+          rarity: eq.rarity || 'R',
+          cardType: `Equipment • ${eq.slot}`,
+          text: eq.text,
+        };
+        st.ai.revealedCards.push({
+          card: eqCardSnapshot,
+          role: `BLOCK (${usedBlockVal} DEF)`,
+          badgeColor: 'bg-sky-400 text-slate-950',
+        });
+        if (!firstRevealedCard) firstRevealedCard = eqCardSnapshot;
 
-      if (eq.type === 'Blade Break') {
-        eq.broken = true;
-        eq.block = 0;
-      } else if (eq.type === 'Temper') {
-        eq.block -= 1;
-        if (eq.block <= 0) eq.broken = true;
-      } else if (eq.type === 'Battleworn') {
-        eq.block -= 1;
+        if (eq.type === 'Blade Break') {
+          eq.broken = true;
+          eq.block = 0;
+        } else if (eq.type === 'Temper') {
+          eq.block -= 1;
+          if (eq.block <= 0) eq.broken = true;
+        } else if (eq.type === 'Battleworn') {
+          eq.block -= 1;
+        }
       }
     }
-  }
+  };
 
-  // 2. Hand Card Blocks
-  if (maxHandCardsToBlock > 0 && st.ai.hand.length > 0 && totalBlock < attack.power) {
+  const runHandBlocks = () => {
+    if (maxHandCardsToBlock <= 0 || st.ai.hand.length === 0 || totalBlock >= attack.power) return;
     const isWizard = st.ai.archetypeId === 'wizard';
-    const sortedIndices = st.ai.hand
-      .map((card, idx) => ({ card, idx }))
-      .sort((a, b) => {
-        if (isWizard) {
-          // Iyslander blocks with Red / non-Blue cards first to preserve Blue Ice cards for Arsenal & Instant pitch!
-          const aBlueIce = isIyslanderArsenalInstant(a.card) ? (isIceCard(a.card) ? 2 : 1) : 0;
-          const bBlueIce = isIyslanderArsenalInstant(b.card) ? (isIceCard(b.card) ? 2 : 1) : 0;
-          if (aBlueIce !== bBlueIce) return aBlueIce - bBlueIce;
+    let cardsUsed = 0;
+
+    while (cardsUsed < maxHandCardsToBlock && st.ai.hand.length > 0 && totalBlock < attack.power) {
+      // On Turn 1+, Iyslander (or non-On-Hit defenders) preserves 1 card in hand unless blocking lethal.
+      // On Turn 0, hand refills to full Intellect at end of turn, so never hold back cards against unblocked damage!
+      if (!isTurnZero && st.ai.hand.length <= 1 && !isLethal && (isWizard || !attack.onHit)) break;
+
+      const needed = attack.power - totalBlock;
+      let bestIdx = -1;
+      let bestScore = -Infinity;
+
+      st.ai.hand.forEach((card, idx) => {
+        const blk = card.block || 0;
+        if (blk <= 0) return;
+
+        let keepPenalty = 0;
+        if (isWizard && isIyslanderArsenalInstant(card)) {
+          keepPenalty = isIceCard(card) ? 8 : 4;
+        } else if (isTurnZero) {
+          // On Turn 0, prefer keeping Mythic/Specialization/Blue cards in hand when another card blocks just as well
+          keepPenalty = (card.rarity === 'M' ? 3 : 0) + (card.pitch === 3 ? 2 : 0);
         }
-        return b.card.block - a.card.block;
+
+        // If a single card cleanly covers the remaining damage, avoid over-blocking with a larger card if a smaller one suffices
+        const exactFitScore = isTurnZero && blk >= needed ? (100 - (blk - needed) * 10) : (blk * 10);
+        const score = exactFitScore - keepPenalty;
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = idx;
+        }
       });
 
-    let cardsUsed = 0;
-    const usedCardNames = [];
-    for (const item of sortedIndices) {
-      if (cardsUsed >= maxHandCardsToBlock) break;
-      if (totalBlock >= attack.power) break;
-      // Iyslander always preserves at least 1 card unless blocking lethal so she can load Arsenal on her turn!
-      if (st.ai.hand.length - cardsUsed <= 1 && !isLethal && (isWizard || !attack.onHit)) break;
-      if (item.card.block <= 0) continue;
+      if (bestIdx === -1) break;
 
-      totalBlock += item.card.block;
-      breakdown.push(`${item.card.name} (${item.card.block} def)`);
-      usedCardNames.push(item.card.name);
+      const [usedCard] = st.ai.hand.splice(bestIdx, 1);
+      if (!st.ai.graveyard) st.ai.graveyard = [];
+      st.ai.graveyard.push(usedCard);
+
+      totalBlock += usedCard.block;
+      breakdown.push(`${usedCard.name} (${usedCard.block} def)`);
       cardsUsed++;
 
       st.ai.revealedCards.push({
-        card: item.card,
-        role: `BLOCK (${item.card.block} DEF)`,
+        card: usedCard,
+        role: `BLOCK (${usedCard.block} DEF)`,
         badgeColor: 'bg-sky-400 text-slate-950',
       });
-      if (!firstRevealedCard) firstRevealedCard = item.card;
+      if (!firstRevealedCard) firstRevealedCard = usedCard;
     }
+  };
 
-    for (const uName of usedCardNames) {
-      const removeIdx = st.ai.hand.findIndex((c) => c.name === uName);
-      if (removeIdx !== -1) {
-        const [removed] = st.ai.hand.splice(removeIdx, 1);
-        if (!st.ai.graveyard) st.ai.graveyard = [];
-        st.ai.graveyard.push(removed);
-      }
-    }
+  if (isTurnZero) {
+    // On Turn 0, spend free hand blocks FIRST before breaking permanent equipment!
+    runHandBlocks();
+    runEquipmentBlocks();
+  } else {
+    runEquipmentBlocks();
+    runHandBlocks();
   }
 
   if (breakdown.length === 0) {
