@@ -41,3 +41,15 @@ export const DISEASE_TOKENS = {
 };
 
 export const DISEASE_TOKEN_ORDER = ['bloodrot', 'frailty', 'inertia'];
+
+export const RUNECHANT_TOKEN = {
+  id: 'runechant',
+  name: 'Runechant',
+  icon: '✨',
+  shortEffect: 'Next attack: Deal 1 Arcane Damage each',
+  cardType: 'Runeblade Token • Aura',
+  rarity: 'T',
+  art: 'rune_spell',
+  img: 'https://storage.googleapis.com/fabmaster/media/images/1HP300.width-450.png',
+  text: 'When you play an attack action card or attack with a weapon, destroy Runechant and deal 1 arcane damage to target opposing hero.',
+};

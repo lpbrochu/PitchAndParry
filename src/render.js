@@ -1,6 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, RUNECHANT_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -140,13 +140,89 @@ export function renderAIDiseaseTokens() {
 
   const tokens = state.ai.tokens || { bloodrot: 0, frailty: 0, inertia: 0 };
   const activeKeys = DISEASE_TOKEN_ORDER.filter((k) => (tokens[k] || 0) > 0);
+  const runechants = state.ai.runechants || 0;
+  const mordredBonus = state.ai.mordredTideBonus || 0;
+  const nextAtkBuff = state.ai.nextAttackBuff;
+  const nextWepBuff = state.ai.nextWeaponBuff;
+  const highOctane = !!state.ai.highOctaneActive;
+  const intimidatedCount = state.ai.intimidated?.length || 0;
 
-  if (activeKeys.length === 0) {
+  const extraBadges = [];
+  if (intimidatedCount > 0) {
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-red-950/70 border-red-500/60 text-red-200 text-xs font-bold">
+        <span>😱 Intimidated</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">×${intimidatedCount} face-down</span>
+        <span class="text-[10px] opacity-80">(returns end of turn)</span>
+      </div>
+    `);
+  }
+  if (runechants > 0) {
+    const rcKey = registerInspectableCard(RUNECHANT_TOKEN, `ACTIVE ×${runechants}`, 'bg-purple-500 text-white');
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border bg-purple-950/70 border-purple-500/60 text-purple-200">
+        <button type="button" onclick="openCardInspectByKey('${rcKey}')" title="Click to zoom Runechant"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(RUNECHANT_TOKEN.img)}" alt="Runechant" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-white/25 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">✨ Runechant</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-purple-300">×${runechants}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">${runechants} Arcane on next attack</div>
+          </div>
+        </button>
+      </div>
+    `);
+  }
+  if (mordredBonus > 0) {
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-violet-950/70 border-violet-500/60 text-violet-200 text-xs font-bold">
+        <span>🌊 Mordred Tide</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">+${mordredBonus} Runechant/trigger</span>
+      </div>
+    `);
+  }
+  if (nextWepBuff) {
+    const parts = [];
+    if (nextWepBuff.power) parts.push(`+${nextWepBuff.power}⚔️`);
+    if (nextWepBuff.goAgain) parts.push('Go Again');
+    if (nextWepBuff.onHitDraw) parts.push('Hit: Draw & GA');
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-500/60 text-amber-200 text-xs font-bold">
+        <span>🗡️ Next Weapon</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">${parts.join(' • ')}</span>
+      </div>
+    `);
+  }
+  if (nextAtkBuff) {
+    const parts = [];
+    if (nextAtkBuff.power) parts.push(`+${nextAtkBuff.power}⚔️`);
+    if (nextAtkBuff.dominate) parts.push('Dominate');
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-500/60 text-amber-200 text-xs font-bold">
+        <span>⚔️ Next Attack</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">${parts.join(' • ')}</span>
+      </div>
+    `);
+  }
+  if (highOctane) {
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-cyan-950/70 border-cyan-500/60 text-cyan-200 text-xs font-bold">
+        <span>⚡ High Octane</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-cyan-300">+1 AP on Boost</span>
+      </div>
+    `);
+  }
+
+  if (activeKeys.length === 0 && extraBadges.length === 0) {
     bar.innerHTML = '<span class="text-xs text-slate-500 italic">No active disease tokens on opponent.</span>';
     return;
   }
 
-  bar.innerHTML = activeKeys.map((k) => {
+  const diseaseHtml = activeKeys.map((k) => {
     const tok = DISEASE_TOKENS[k];
     const count = tokens[k];
     const key = registerInspectableCard(tok, `ACTIVE ×${count}`, 'bg-rose-500 text-white');
@@ -174,6 +250,8 @@ export function renderAIDiseaseTokens() {
       </div>
     `;
   }).join('');
+
+  bar.innerHTML = diseaseHtml + extraBadges.join('');
 }
 
 export function renderAIRevealedCardStage() {
@@ -270,6 +348,12 @@ export function renderChainArea() {
                 ${state.chain.goAgain ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ Go Again</span>` : ''}
                 ${state.chain.dominate ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
                 ${state.chain.frailtyPenalty > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/50">🦴 -${state.chain.frailtyPenalty} Frailty</span>` : ''}
+                ${state.chain.intimidatedPlayer > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600/30 text-rose-200 border border-rose-500/60">😱 Intimidate ×${state.chain.intimidatedPlayer}</span>` : ''}
+                ${state.chain.fusionElement ? (
+                  state.chain.wasFused
+                    ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">${state.chain.fusionElement === 'ice' ? '❄️' : '⚡'} Fused (${state.chain.fusionElement})</span>`
+                    : `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800/80 text-slate-400 border border-slate-700">Unfused (No Bonus)</span>`
+                ) : ''}
               </div>
               ${state.chain.onHitDesc ? `<p class="text-xs text-amber-300 mt-2 font-medium">⚠️ ${state.chain.onHitDesc}</p>` : ''}
             </div>
@@ -292,6 +376,26 @@ export function renderChainArea() {
             </div>
           </div>
         </div>
+
+        ${state.chain.intimidatedPlayer > 0 ? `
+          <div class="p-3 rounded-xl bg-rose-950/80 border-2 border-rose-500/70 text-rose-100 flex items-start gap-2.5 shadow-lg">
+            <span class="text-xl leading-none shrink-0">😱</span>
+            <div class="text-xs leading-relaxed">
+              <div class="font-extrabold uppercase tracking-wider text-rose-300">
+                Intimidate ×${state.chain.intimidatedPlayer} Triggered${state.chain.intimidateSources?.length ? ` (${state.chain.intimidateSources.join(' + ')})` : ''}!
+              </div>
+              <div>
+                Banish <strong class="text-amber-300">${state.chain.intimidatedPlayer} random card${state.chain.intimidatedPlayer > 1 ? 's' : ''}</strong> from <strong>YOUR hand</strong> face-down <strong>before declaring blocks</strong>.
+                ${state.player.intimidatedThisTurn > state.chain.intimidatedPlayer ? `<span class="text-rose-200 font-semibold">(${state.player.intimidatedThisTurn} total of your cards intimidated this turn — return them at end of ${state.ai.name}'s turn.)</span>` : `<span class="text-rose-200/90">Return ${state.chain.intimidatedPlayer > 1 ? 'them' : 'it'} to your hand at end of ${state.ai.name}'s turn.</span>`}
+              </div>
+            </div>
+          </div>
+        ` : (state.player.intimidatedThisTurn > 0 ? `
+          <div class="px-3 py-2 rounded-xl bg-rose-950/45 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2">
+            <span>😱</span>
+            <span>Reminder: <strong class="text-amber-300">${state.player.intimidatedThisTurn}</strong> of your hand card${state.player.intimidatedThisTurn > 1 ? 's are' : ' is'} currently banished face-down (Intimidated) until end of ${state.ai.name}'s turn.</span>
+          </div>
+        ` : '')}
 
         ${!isReactionStep ? `
           <!-- STEP 1: DEFEND STEP (HAND / ARMOR BLOCK OR ARCANE BARRIER) -->
@@ -371,11 +475,43 @@ export function renderChainArea() {
                 <button type="button" onclick="adjustPlayerDefReact(3)" class="flex-1 py-1.5 px-2 rounded-lg bg-slateforge hover:bg-slate-800 border border-amber-500/40 text-xs font-bold text-amber-300 cursor-pointer">+3 (Sink / Fate)</button>
                 <button type="button" onclick="adjustPlayerDefReact(4)" class="px-3 py-1.5 rounded-lg bg-slateforge hover:bg-slate-800 border border-amber-500/40 text-xs font-bold text-amber-300 cursor-pointer">+4</button>
               </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-300">⚔️ Attack Power:</span>
+                  <button type="button" onclick="adjustAIAttackPower(-1)" class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/50 text-xs font-mono font-bold text-rose-200 cursor-pointer">-1 Atk</button>
+                  <button type="button" onclick="adjustAIAttackPower(1)" class="px-2 py-1 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-300 cursor-pointer">+1</button>
+                </div>
+                ${(state.chain.playerAttackAdj || 0) !== 0 ? `
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-xs font-extrabold ${state.chain.playerAttackAdj < 0 ? 'text-rose-300' : 'text-amber-300'}">${state.chain.playerAttackAdj > 0 ? `+${state.chain.playerAttackAdj}` : state.chain.playerAttackAdj} Atk</span>
+                    <button type="button" onclick="resetAIAttackPowerAdj()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>
+                  </div>
+                ` : ''}
+              </div>
               <div class="text-[10px] text-slate-400">
                 Locked Block: <strong class="text-sky-300">${state.chain.playerBlockInput}</strong> + Defense Reaction: <strong class="text-amber-300">${state.chain.playerDefReactInput}</strong> = <strong class="text-white">${totalDef} Total Def</strong>
               </div>
             </div>
           </div>
+
+          ${state.chain.onHit && incomingDmg > 0 ? (() => {
+            const hadPummel = aiReacts.some((rc) => rc.name.toLowerCase().includes('pummel'));
+            return `
+              <div class="p-3 rounded-xl bg-rose-950/80 border-2 border-rose-500/70 text-rose-100 flex items-start gap-2.5 shadow-lg">
+                <span class="text-xl leading-none shrink-0">${hadPummel ? '🪦' : '⚠️'}</span>
+                <div class="text-xs leading-relaxed">
+                  <div class="font-extrabold uppercase tracking-wider text-rose-300">
+                    ${hadPummel ? 'Pummel On-Hit — Discard a Card!' : 'On-Hit Trigger Active'}
+                  </div>
+                  <div>
+                    ${hadPummel
+                      ? 'This attack currently deals damage! If you do not block it completely, you must <strong class="text-amber-300">discard 1 card from your hand</strong>.'
+                      : state.chain.onHitDesc}
+                  </div>
+                </div>
+              </div>
+            `;
+          })() : ''}
 
           <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-500 hover:to-red-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
             RESOLVE DAMAGE (${incomingDmg > 0 ? `Take ${incomingDmg} Damage` : 'Blocked — No Damage'})
@@ -402,7 +538,7 @@ export function renderChainArea() {
               ${aiDidBlock ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold text-amber-300">Reprise Active</span>' : ''}
             </div>
             <h4 class="font-display text-xl font-bold text-white mt-0.5">
-              ${state.chain.cardName}${reactBonus > 0 ? ` <span class="text-amber-400 font-mono text-base">(+${reactBonus} React)</span>` : ''}
+              ${state.chain.cardName}${reactBonus !== 0 ? ` <span class="text-amber-400 font-mono text-base">(${reactBonus > 0 ? `+${reactBonus}` : reactBonus} React)</span>` : ''}
             </h4>
             <div class="mt-2 space-y-1">
               <div class="text-xs font-semibold text-slate-300">AI Defense Response (Revealed on Table Above):</div>
@@ -441,8 +577,8 @@ export function renderChainArea() {
                 class="px-2 py-1 rounded-lg bg-sky-950/60 border border-sky-500/50 hover:border-sky-400 text-[10px] font-bold text-sky-200 transition cursor-pointer">
                 👁️ Peek Top of Deck
               </button>
-              <span class="font-mono text-xs font-extrabold text-amber-400">+${reactBonus} Power</span>
-              ${reactBonus > 0 ? `<button type="button" onclick="resetPlayerAtkReact()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>` : ''}
+              <span class="font-mono text-xs font-extrabold text-amber-400">${reactBonus >= 0 ? `+${reactBonus}` : reactBonus} Power</span>
+              ${reactBonus !== 0 ? `<button type="button" onclick="resetPlayerAtkReact()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>` : ''}
             </div>
           </div>
 
@@ -480,6 +616,92 @@ export function renderChainArea() {
 
         <button type="button" onclick="resolvePlayerAttackChainLink()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
           RESOLVE CHAIN LINK (${netDmg > 0 ? `Deal ${netDmg} Damage to AI` : 'Blocked — 0 Damage'})
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // CASE 2.5: AI FINISHED TURN — AWAITING PLAYER TO START THEIR TURN
+  if (state.awaitingPlayerTurnStart) {
+    if (linkBadge) {
+      linkBadge.textContent = 'AI END PHASE';
+      linkBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+    }
+    const items = state.aiTurnSummary || [];
+    content.innerHTML = `
+      <div class="bg-amber-950/25 border-2 border-amber-500/50 rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-400">🏁 Opponent Turn Complete</div>
+            <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
+              ${state.ai.name} Finished Their Turn
+            </h4>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-900 border border-amber-500/40 text-amber-300">
+            End of Turn ${state.turnNumber}
+          </span>
+        </div>
+
+        ${items.length > 0 ? `
+          <div class="bg-obsidian/85 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">End Phase Summary</div>
+            <ul class="space-y-1.5">
+              ${items.map((line) => `
+                <li class="text-xs leading-relaxed ${line.includes('Pummel') || line.includes('Discard') || line.includes('On-Hit') ? 'text-rose-300 font-bold' : line.includes('Intimidated') || line.includes('Turn 0') ? 'text-amber-300 font-bold' : 'text-slate-200'}">
+                  ${line}
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        ` : ''}
+
+        <button type="button" onclick="beginPlayerTurn()"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+          ▶️ START MY TURN (Turn ${state.turnNumber + 1})
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // CASE 2.6: PLAYER FINISHED TURN — DRAW UP & PREPARE BEFORE AI TURN STARTS
+  if (state.awaitingAITurnStart) {
+    if (linkBadge) {
+      linkBadge.textContent = 'YOUR END PHASE';
+      linkBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+    }
+    const items = state.playerEndSummary || [];
+    content.innerHTML = `
+      <div class="bg-sky-950/25 border-2 border-sky-500/50 rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-400">🏁 Your Turn Complete</div>
+            <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
+              Draw Your Cards &amp; Prepare for ${state.ai.name}
+            </h4>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-900 border border-sky-500/40 text-sky-300">
+            End of Turn ${state.turnNumber}
+          </span>
+        </div>
+
+        ${items.length > 0 ? `
+          <div class="bg-obsidian/85 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">End Phase Checklist</div>
+            <ul class="space-y-1.5">
+              ${items.map((line) => `
+                <li class="text-xs leading-relaxed ${line.includes('Turn 0') || line.includes('Intimidated') ? 'text-amber-300 font-bold' : 'text-slate-200'}">
+                  ${line}
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        ` : ''}
+
+        <button type="button" onclick="beginAITurn()"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+          ▶️ START ${state.ai.name.toUpperCase()}'S TURN (Turn ${state.turnNumber + 1})
         </button>
       </div>
     `;
@@ -629,6 +851,14 @@ export function renderAll() {
   document.getElementById('aiLifeDisplay').textContent = state.ai.life;
   document.getElementById('aiHandCount').textContent = state.ai.hand.length;
   document.getElementById('aiFloatingPitch').textContent = state.ai.floatingPitch;
+  const aiDeckEl = document.getElementById('aiDeckCount');
+  if (aiDeckEl) {
+    const deckLen = state.ai.deck.length;
+    aiDeckEl.textContent = deckLen;
+    aiDeckEl.className = `font-mono text-lg font-extrabold ${
+      deckLen <= 5 ? 'text-rose-400' : deckLen <= 12 ? 'text-amber-300' : 'text-sky-300'
+    }`;
+  }
   const gyCount = state.ai.graveyard?.length || 0;
   const banCount = state.ai.banished?.length || 0;
   document.getElementById('deckCountBadge').textContent =
@@ -723,7 +953,15 @@ export function renderAll() {
 
   const banner = document.getElementById('activeTurnBanner');
   const tipText = document.getElementById('coachTipText');
-  if (state.activeTurn === 'player') {
+  if (state.awaitingPlayerTurnStart) {
+    banner.textContent = `🏁 ${state.ai.name.toUpperCase()} ENDED TURN — Ready for Your Turn`;
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
+    tipText.textContent = 'Review the opponent’s End Phase summary and revealed cards above, return any Intimidated cards to your hand, then click Start My Turn.';
+  } else if (state.awaitingAITurnStart) {
+    banner.textContent = `🃏 YOUR END PHASE — Draw Up Before ${state.ai.name.toUpperCase()}'s Turn`;
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/50';
+    tipText.textContent = 'Load your physical Arsenal if desired and draw your hand back up to Intellect, then click Start Opponent Turn when ready.';
+  } else if (state.activeTurn === 'player') {
     banner.textContent = 'YOUR TURN — Play Physical Cards & Attack';
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
     tipText.textContent = state.chain.active

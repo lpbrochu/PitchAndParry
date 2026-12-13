@@ -421,20 +421,27 @@
       },
       {
         "name": "Tear Asunder (Blue)",
-        "cost": 3,
-        "attack": 5,
+        "cost": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": false,
+        "goAgain": true,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextAttackBuff",
+          "power": 1,
+          "dominate": true,
+          "onHit": true,
+          "onHitDesc": "Crush (4+ dmg): Discard 2 cards!"
+        },
         "art": "crush_heavy",
         "rarity": "M",
         "cardType": "Guardian Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE205.width-450.png",
-        "onHitDesc": "Next Guardian attack gets +1, Dominate & Crush discard!"
+        "text": "Your next Guardian attack this turn gains +1 Power, Dominate, and Crush — Discard 2 cards. Go again."
       },
       {
         "name": "Zealous Belting (Yellow)",
@@ -580,12 +587,12 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR002.width-450.png",
-        "onHitDesc": "Intimidate: Banish 1 random hand card until end of turn!"
+        "text": "If Swing Big fails to hit, defending hero creates a Quicken token."
       },
       {
         "name": "Pack Hunt (Red)",
@@ -597,12 +604,13 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
+        "intimidateOnPlay": 1,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP025.width-450.png",
-        "onHitDesc": "Intimidate: Banish 1 random hand card until end of turn!"
+        "text": "When you attack with Pack Hunt, Intimidate (banish 1 random hand card face-down until end of turn)."
       },
       {
         "name": "Savage Feast (Red)",
@@ -615,6 +623,8 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "discardRandom": true,
+        "drawOnSixDiscard": true,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Brute Action • Attack",
@@ -627,11 +637,13 @@
         "attack": 6,
         "block": 0,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
+        "goAgainOnSixDiscard": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "discardRandom": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Brute Action • Attack",
@@ -649,6 +661,7 @@
         "dominate": true,
         "overpower": false,
         "onHit": false,
+        "discardRandom": true,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Brute Action • Attack",
@@ -665,12 +678,14 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
+        "discardRandom": true,
+        "intimidateOnPlay": 1,
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP010.width-450.png",
-        "onHitDesc": "Intimidate triggered!"
+        "text": "Discard a random card. When you attack with Alpha Rampage, Intimidate."
       },
       {
         "name": "Breakneck Battery (Yellow)",
@@ -678,11 +693,13 @@
         "attack": 5,
         "block": 3,
         "pitch": 2,
-        "goAgain": true,
+        "goAgain": false,
+        "goAgainOnSixDiscard": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "discardRandom": true,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Brute Action • Attack",
@@ -700,6 +717,7 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "discardRandom": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Brute Action • Attack",
@@ -816,12 +834,15 @@
         "arcane": true,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arcane_ice",
         "rarity": "C",
         "cardType": "Elemental Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR113.png",
-        "onHitDesc": "Arcane Hit: Pay 1 resource or discard a card!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Pay 1 resource or discard a card!",
+        "text": "Deal 5 arcane damage. (Ice Fusion: If fused and deals damage, opponent pays 1 or discards.)"
       },
       {
         "name": "Ice Bolt (Red)",
@@ -838,7 +859,8 @@
         "rarity": "C",
         "cardType": "Ice Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR133.png",
-        "text": "Deal 5 arcane damage."
+        "text": "Deal 5 arcane damage.",
+        "element": "ice"
       },
       {
         "name": "Voltic Bolt (Red)",
@@ -889,7 +911,8 @@
         "rarity": "M",
         "cardType": "Ice Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR126.png",
-        "onHitDesc": "Creates a Frostbite token (+1 cost to your next card)!"
+        "onHitDesc": "Creates a Frostbite token (+1 cost to your next card)!",
+        "element": "ice"
       },
       {
         "name": "Polar Cap (Yellow)",
@@ -901,12 +924,15 @@
         "arcane": true,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arcane_ice",
         "rarity": "C",
         "cardType": "Elemental Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR123.png",
-        "onHitDesc": "Ice Fusion: Target hero pays 1 or discards a card!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Pay 1 resource or discard a card!",
+        "text": "Deal 3 arcane damage. (Ice Fusion: If fused and deals damage, opponent pays 1 or discards.)"
       },
       {
         "name": "Aether Spindle (Blue)",
@@ -1009,19 +1035,26 @@
       {
         "name": "Steelblade Supremacy (Red)",
         "cost": 1,
-        "attack": 5,
         "block": 3,
         "pitch": 1,
         "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextWeaponBuff",
+          "power": 2,
+          "onHitGoAgain": true,
+          "onHitDraw": true,
+          "onHitDesc": "Steelblade Supremacy Hit: Draw a card & Go Again!"
+        },
         "art": "slash_red",
         "rarity": "M",
-        "cardType": "Warrior Action • Buff + Swing",
+        "cardType": "Warrior Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP152.width-450.png",
-        "onHitDesc": "Weapon Hit: Draw a card & Go Again!"
+        "text": "Your next weapon attack this turn gains +2 Power and 'On-Hit: Draw a card & Go Again.' Go again."
       },
       {
         "name": "Ironsong Response (Red)",
@@ -1102,7 +1135,6 @@
       {
         "name": "Sharpen Steel (Yellow)",
         "cost": 0,
-        "attack": 4,
         "block": 3,
         "pitch": 2,
         "goAgain": true,
@@ -1110,6 +1142,11 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextWeaponBuff",
+          "power": 2
+        },
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Warrior Action",
@@ -1119,7 +1156,6 @@
       {
         "name": "Hit and Run (Blue)",
         "cost": 0,
-        "attack": 3,
         "block": 3,
         "pitch": 3,
         "goAgain": true,
@@ -1127,6 +1163,11 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextWeaponBuff",
+          "goAgain": true
+        },
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Warrior Action",
@@ -1268,7 +1309,6 @@
       {
         "name": "High Octane (Red)",
         "cost": 1,
-        "attack": 5,
         "block": 3,
         "pitch": 1,
         "goAgain": true,
@@ -1276,11 +1316,15 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "highOctane"
+        },
         "art": "tech_boost",
         "rarity": "M",
         "cardType": "Mechanologist Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP188.width-450.png",
-        "text": "Gain 1 AP whenever you Boost this turn!"
+        "text": "Gain 1 AP whenever you Boost this turn! Go again."
       },
       {
         "name": "Maximum Velocity (Red)",
@@ -1417,24 +1461,27 @@
       {
         "name": "Mordred Tide (Red)",
         "cost": 0,
-        "attack": 5,
         "block": 3,
         "pitch": 1,
         "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "mordredTide",
+          "bonus": 1
+        },
         "art": "rune_spell",
         "rarity": "M",
         "cardType": "Runeblade Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP268.width-450.png",
-        "onHitDesc": "Creates bonus Runechant tokens (Arcane Damage)!"
+        "text": "Whenever you would create 1 or more Runechant tokens this turn, instead create that many plus 1. Go again."
       },
       {
         "name": "Become the Arknight (Blue)",
         "cost": 1,
-        "attack": 4,
         "block": 3,
         "pitch": 3,
         "goAgain": true,
@@ -1442,11 +1489,16 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "tutorAndRunechant",
+          "runechants": 1
+        },
         "art": "rune_spell",
         "rarity": "M",
         "cardType": "Runeblade Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP267.width-450.png",
-        "text": "Discard a card to tutor an Attack + Non-Attack & create Runechant."
+        "text": "Discard a card to tutor an Attack + Non-Attack & create Runechant. Go again."
       },
       {
         "name": "Amplify the Arknight (Red)",
@@ -1459,6 +1511,7 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "costReductionPerRunechant": true,
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Runeblade Action • Attack",
@@ -1489,10 +1542,11 @@
         "block": 3,
         "pitch": 1,
         "goAgain": true,
-        "arcane": true,
+        "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "costReductionPerRunechant": true,
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Runeblade Action • Attack",
@@ -1502,28 +1556,33 @@
       {
         "name": "Read the Runes (Blue)",
         "cost": 0,
-        "attack": 3,
         "block": 2,
         "pitch": 3,
         "goAgain": false,
-        "arcane": true,
+        "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "createRunechants",
+          "count": 3
+        },
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Runeblade Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP296.width-450.png",
-        "text": "Create 3 Runechants (3 Arcane Damage)."
+        "text": "Create 3 Runechant tokens."
       },
       {
         "name": "Vexing Malice (Red)",
         "cost": 1,
-        "attack": 5,
+        "attack": 3,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
-        "arcane": true,
+        "arcane": false,
+        "bonusArcaneOnPlay": 2,
         "dominate": false,
         "overpower": false,
         "onHit": false,
@@ -1702,7 +1761,6 @@
       {
         "name": "Nock the Deathwhistle (Blue)",
         "cost": 0,
-        "attack": 3,
         "block": 3,
         "pitch": 3,
         "goAgain": true,
@@ -1710,6 +1768,10 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "tutorArrowToArsenal"
+        },
         "art": "arrow_shot",
         "rarity": "M",
         "cardType": "Ranger Action",
@@ -2054,14 +2116,18 @@
       {
         "name": "Astral Etchings (Blue)",
         "cost": 1,
-        "attack": 4,
         "block": 3,
         "pitch": 3,
-        "goAgain": false,
+        "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextWeaponBuff",
+          "power": 1
+        },
         "art": "spectral_aura",
         "rarity": "R",
         "cardType": "Illusionist Action",
@@ -2105,7 +2171,6 @@
       {
         "name": "Spectral Manifestations (Blue)",
         "cost": 2,
-        "attack": 4,
         "block": 3,
         "pitch": 3,
         "goAgain": true,
@@ -2113,11 +2178,16 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextWeaponBuff",
+          "power": 1
+        },
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Illusionist Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST154.png",
-        "text": "Create Spectral Shield tokens (Ward 1 each)."
+        "text": "Create Spectral Shield tokens (Ward 1 each). Go again."
       }
     ]
   },
@@ -2618,7 +2688,8 @@
         "rarity": "R",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/GEM155.webp",
-        "text": "Go again. Deals 3 Physical + 1 Arcane!"
+        "text": "Go again. Deals 3 Physical + 1 Arcane!",
+        "element": "lightning"
       },
       {
         "name": "Singeing Flowstride (Red)",
@@ -2635,7 +2706,8 @@
         "rarity": "C",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN071.webp",
-        "text": "Quickstrike — If Go Again, +1 Power & 1 Arcane."
+        "text": "Quickstrike — If Go Again, +1 Power & 1 Arcane.",
+        "element": "lightning"
       },
       {
         "name": "Voltbound Duality (Red)",
@@ -2652,7 +2724,8 @@
         "rarity": "R",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/FAB466-MV.webp",
-        "text": "Deals 4 Physical + 1 Arcane."
+        "text": "Deals 4 Physical + 1 Arcane.",
+        "element": "lightning"
       },
       {
         "name": "Destructive Fleetfoot (Red)",
@@ -2669,7 +2742,8 @@
         "rarity": "C",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN062.webp",
-        "onHitDesc": "Quickstrike Hit: Destroys an Aura or Item!"
+        "onHitDesc": "Quickstrike Hit: Destroys an Aura or Item!",
+        "element": "lightning"
       },
       {
         "name": "Dashing Flashfoot (Yellow)",
@@ -2686,7 +2760,8 @@
         "rarity": "R",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN053.webp",
-        "text": "Quickstrike — Gets +1 Power & 1 Arcane if Go Again."
+        "text": "Quickstrike — Gets +1 Power & 1 Arcane if Go Again.",
+        "element": "lightning"
       },
       {
         "name": "Stunning Swipe (Blue)",
@@ -2703,7 +2778,8 @@
         "rarity": "C",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN076.webp",
-        "text": "Quickstrike + 1 Arcane Damage."
+        "text": "Quickstrike + 1 Arcane Damage.",
+        "element": "lightning"
       }
     ]
   },
@@ -2797,12 +2873,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "crush_heavy",
         "rarity": "C",
         "cardType": "Elemental Guardian Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE022.width-450.png",
-        "onHitDesc": "Ice Fusion Hit: Creates a Frostbite token!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Creates a Frostbite token!",
+        "text": "Ice Fusion — If fused and hits, create a Frostbite token under defending hero's control."
       },
       {
         "name": "Chokeslam (Red)",
@@ -2848,12 +2927,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "crush_heavy",
         "rarity": "C",
         "cardType": "Elemental Guardian Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE023.width-450.png",
-        "onHitDesc": "Ice Fusion Hit: Creates a Frostbite token!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Creates a Frostbite token!",
+        "text": "Ice Fusion — If fused and hits, create a Frostbite token under defending hero's control."
       },
       {
         "name": "Macho Grande (Blue)",
@@ -3384,12 +3466,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arrow_shot",
         "rarity": "C",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE044.width-450.png",
-        "onHitDesc": "Ice Fusion Hit: Opponent discards or pays 1!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Opponent pays 1 resource or discards a card!",
+        "text": "Ice Fusion — If fused and hits, opponent pays 1 or discards."
       },
       {
         "name": "Chilling Icevein (Red)",
@@ -3401,12 +3486,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arrow_shot",
         "rarity": "C",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE050.width-450.png",
-        "onHitDesc": "Ice Fusion: Target hero pays 1 or discards a card!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Pay 1 resource or discard a card!",
+        "text": "Ice Fusion — If fused and deals damage, opponent pays 1 or discards."
       },
       {
         "name": "Dazzling Crescendo (Red)",
@@ -3414,7 +3502,7 @@
         "attack": 4,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3423,7 +3511,9 @@
         "rarity": "C",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE053.width-450.png",
-        "text": "Lightning Fusion. Go again!"
+        "text": "Lightning Fusion — Gains Go Again only if fused.",
+        "fusion": "lightning",
+        "fusedGoAgain": true
       },
       {
         "name": "Buzz Bolt (Red)",
@@ -3435,12 +3525,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arrow_shot",
         "rarity": "C",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE047.width-450.png",
-        "onHitDesc": "Lightning Fusion Hit: Deals 1 extra Arcane!"
+        "fusion": "lightning",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Lightning Fusion Hit: Deals 1 extra Arcane damage!",
+        "text": "Lightning Fusion — If fused and hits, deals 1 extra Arcane damage."
       },
       {
         "name": "Cold Wave (Yellow)",
@@ -3452,12 +3545,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arrow_shot",
         "rarity": "R",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE039.width-450.png",
-        "onHitDesc": "Ice Fusion: Cards cost +1 resource on your next turn!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Cards cost +1 resource on your next turn!",
+        "text": "Ice Fusion — If fused and hits, cards cost +1 next turn."
       },
       {
         "name": "Arc Bending (Red)",
@@ -3486,12 +3582,15 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "arrow_shot",
         "rarity": "C",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE046.width-450.png",
-        "onHitDesc": "Ice Fusion Hit: Disrupts hand!"
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Opponent pays 1 resource or discards a card!",
+        "text": "Ice Fusion — If fused and hits, opponent pays 1 or discards."
       }
     ]
   },
