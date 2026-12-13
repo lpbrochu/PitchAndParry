@@ -42,6 +42,8 @@ import {
   resolveAIAttackAgainstPlayer,
   resolvePeekAIDeck,
   resolvePlayerAttackChainLink,
+  resolvePlayerBloodrot,
+  resolvePlayerFrostbites,
   setAttackPower,
   setPlayerBlockInput,
   startMatch,
@@ -50,6 +52,7 @@ import {
   toggleChainGoAgain,
   toggleChainOnHitToken,
   togglePlayerArsenal,
+  triggerIyslanderInstantCheck,
   undoAction,
 } from './engine.js';
 
@@ -160,6 +163,9 @@ Object.assign(window, {
   adjustAIAttackPower,
   resetAIAttackPowerAdj,
   resolveAIAttackAgainstPlayer,
+  resolvePlayerBloodrot,
+  resolvePlayerFrostbites,
+  triggerIyslanderInstantCheck,
   openCardInspectByKey,
   inspectHeroCard,
   inspectSetupHeroCard,

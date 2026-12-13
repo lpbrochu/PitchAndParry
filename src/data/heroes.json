@@ -12,6 +12,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP086.width-450.png",
     "subtitle": "Wide low-cost Go Again chains & Mask of Momentum draw pressure",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Harmonized Kodachi",
       "cost": 0,
@@ -267,6 +269,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP043.width-450.png",
     "subtitle": "Heavy Temper armor, efficient blocking & massive Dominate/Crush blows",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Anothos",
       "cost": 3,
@@ -511,6 +515,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP001.width-450.png",
     "subtitle": "High-power 6+ attacks, Intimidate hand disruption & explosive turns",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Romping Club",
       "cost": 2,
@@ -758,6 +764,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR102.png",
     "subtitle": "Unblockable Arcane bursts & Frostbite resource tax",
     "intellect": 4,
+    "adultLife": 36,
+    "youngLife": 18,
     "weapon": {
       "name": "Waning Moon",
       "cost": 2,
@@ -771,7 +779,23 @@
       "rarity": "R",
       "cardType": "Wizard Weapon • Staff (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR165.png",
-      "text": "Instant — 2: Deal 2 Arcane Damage (3 if you played a non-attack action this turn)."
+      "text": "Once per Turn Instant — 2: Deal 2 arcane damage (3 if it's not your turn). Activate only if you've played a non-attack action card this turn."
+    },
+    "sageWeapon": {
+      "name": "Crucible of Aetherweave",
+      "cost": 1,
+      "attack": 0,
+      "block": 0,
+      "goAgain": false,
+      "arcane": true,
+      "isArcaneBoost": true,
+      "dominate": false,
+      "onHit": false,
+      "art": "arcane_ice",
+      "rarity": "T",
+      "cardType": "Wizard Weapon • Staff (2H)",
+      "img": "https://storage.googleapis.com/fabmaster/media/images/1HP303.width-450.png",
+      "text": "Once per Turn Instant — 1: The next card you play this turn with an effect that deals arcane damage, instead deals that much arcane damage plus 1."
     },
     "equipment": [
       {
@@ -841,8 +865,8 @@
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR113.png",
         "fusion": "ice",
         "fusedOnHit": true,
-        "fusedOnHitDesc": "Ice Fusion Hit: Pay 1 resource or discard a card!",
-        "text": "Deal 5 arcane damage. (Ice Fusion: If fused and deals damage, opponent pays 1 or discards.)"
+        "fusedOnHitDesc": "Ice Fusion Hit: Pay 2 resources or discard a card!",
+        "text": "Deal 5 arcane damage. (Ice Fusion: If fused and deals damage, opponent pays 2 or discards.)"
       },
       {
         "name": "Ice Bolt (Red)",
@@ -863,9 +887,9 @@
         "element": "ice"
       },
       {
-        "name": "Voltic Bolt (Red)",
-        "cost": 2,
-        "attack": 5,
+        "name": "Aether Hail (Red)",
+        "cost": 1,
+        "attack": 4,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -875,12 +899,13 @@
         "onHit": false,
         "art": "arcane_ice",
         "rarity": "C",
-        "cardType": "Wizard Action",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP335.width-450.png",
-        "text": "Deal 5 arcane damage."
+        "cardType": "Ice Wizard Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR127.png",
+        "text": "Deal 4 arcane damage.",
+        "element": "ice"
       },
       {
-        "name": "Zap (Red)",
+        "name": "Frosting (Red)",
         "cost": 0,
         "attack": 3,
         "block": 3,
@@ -892,9 +917,10 @@
         "onHit": false,
         "art": "arcane_ice",
         "rarity": "C",
-        "cardType": "Wizard Action",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP338.width-450.png",
-        "text": "Deal 3 arcane damage."
+        "cardType": "Ice Wizard Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR130.png",
+        "text": "Deal 3 arcane damage.",
+        "element": "ice"
       },
       {
         "name": "Frost Hex (Blue)",
@@ -907,6 +933,7 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "createsFrostbiteOnHit": true,
         "art": "arcane_ice",
         "rarity": "M",
         "cardType": "Ice Wizard Action",
@@ -915,11 +942,11 @@
         "element": "ice"
       },
       {
-        "name": "Polar Cap (Yellow)",
+        "name": "Ice Bolt (Blue)",
         "cost": 2,
         "attack": 3,
         "block": 3,
-        "pitch": 2,
+        "pitch": 3,
         "goAgain": false,
         "arcane": true,
         "dominate": false,
@@ -927,15 +954,69 @@
         "onHit": false,
         "art": "arcane_ice",
         "rarity": "C",
-        "cardType": "Elemental Wizard Action",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR123.png",
-        "fusion": "ice",
-        "fusedOnHit": true,
-        "fusedOnHitDesc": "Ice Fusion Hit: Pay 1 resource or discard a card!",
-        "text": "Deal 3 arcane damage. (Ice Fusion: If fused and deals damage, opponent pays 1 or discards.)"
+        "cardType": "Ice Wizard Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR135.png",
+        "text": "Deal 3 arcane damage. (Ice — playing on opponent's turn creates a Frostbite token!)",
+        "element": "ice"
       },
       {
-        "name": "Aether Spindle (Blue)",
+        "name": "Aether Hail (Blue)",
+        "cost": 1,
+        "attack": 2,
+        "block": 3,
+        "pitch": 3,
+        "goAgain": false,
+        "arcane": true,
+        "dominate": false,
+        "overpower": false,
+        "onHit": false,
+        "art": "arcane_ice",
+        "rarity": "C",
+        "cardType": "Ice Wizard Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR129.png",
+        "text": "Deal 2 arcane damage. (Ice — playing on opponent's turn creates a Frostbite token!)",
+        "element": "ice"
+      },
+      {
+        "name": "Frosting (Blue)",
+        "cost": 0,
+        "attack": 1,
+        "block": 3,
+        "pitch": 3,
+        "goAgain": false,
+        "arcane": true,
+        "dominate": false,
+        "overpower": false,
+        "onHit": false,
+        "art": "arcane_ice",
+        "rarity": "C",
+        "cardType": "Ice Wizard Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR132.png",
+        "text": "Deal 1 arcane damage. (Ice — playing on opponent's turn creates a Frostbite token!)",
+        "element": "ice"
+      },
+      {
+        "name": "Arctic Incarceration (Blue)",
+        "cost": 0,
+        "attack": 0,
+        "block": 2,
+        "pitch": 3,
+        "goAgain": false,
+        "arcane": true,
+        "isPureDisruptionSpell": true,
+        "createsFrostbiteOnPlay": 1,
+        "dominate": false,
+        "overpower": false,
+        "onHit": false,
+        "art": "arcane_ice",
+        "rarity": "C",
+        "cardType": "Ice Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR146.png",
+        "text": "Create a Frostbite token under target hero's control. (Ice — playing on opponent's turn also triggers Iyslander for a 2nd Frostbite!)",
+        "element": "ice"
+      },
+      {
+        "name": "Polar Cap (Blue)",
         "cost": 2,
         "attack": 2,
         "block": 3,
@@ -946,10 +1027,14 @@
         "overpower": false,
         "onHit": false,
         "art": "arcane_ice",
-        "rarity": "R",
-        "cardType": "Wizard Action",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP316.width-450.png",
-        "text": "Deal 2 arcane damage. Opt X."
+        "rarity": "C",
+        "cardType": "Elemental Wizard Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR124.png",
+        "fusion": "ice",
+        "fusedOnHit": true,
+        "fusedCreatesFrostbite": true,
+        "fusedOnHitDesc": "Ice Fusion Hit: Creates a Frostbite token!",
+        "text": "Deal 2 arcane damage. (Ice Fusion: If fused and deals damage, create a Frostbite token under opponent's control.)"
       }
     ]
   },
@@ -966,6 +1051,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP138.width-450.png",
     "subtitle": "Relentless Dawnblade double-strikes, +1 counters & Reprise traps",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Dawnblade",
       "cost": 1,
@@ -1189,6 +1276,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP180.width-450.png",
     "subtitle": "Hyper-tempo Boost chains & Teklo Plasma Pistol barrages",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Teklo Plasma Pistol",
       "cost": 1,
@@ -1392,6 +1481,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP258.width-450.png",
     "subtitle": "Dual Physical + Arcane Runechant volleys that tax shields & hand",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Nebula Blade",
       "cost": 2,
@@ -1607,12 +1698,15 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/1HP221.width-450.png",
     "subtitle": "Arsenal-loaded Dominate arrows with crippling on-hit effects",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Death Dealer",
       "cost": 1,
-      "attack": 4,
+      "attack": 0,
       "block": 0,
-      "goAgain": true,
+      "isBow": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -1620,7 +1714,7 @@
       "rarity": "C",
       "cardType": "Ranger Weapon • Bow (2H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/1HP223.width-450.png",
-      "text": "Action — 1: Put an arrow face-up into Arsenal, draw a card & gain Go Again."
+      "text": "Once per Turn Action — 1: If you have no cards in your arsenal, you may put an arrow card from your hand face-up into your arsenal. If you do, draw a card. Go again."
     },
     "equipment": [
       {
@@ -1628,12 +1722,13 @@
         "name": "Skullbone Crosswrap",
         "block": 1,
         "maxBlock": 1,
+        "arcaneBarrier": 1,
         "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP225.width-450.png",
-        "text": "Action — Destroy this: Opt 1. Blade Break."
+        "text": "Once per Turn Action — Turn a face-down card in your arsenal face-up: Opt 1. Go again. Arcane Barrier 1. Blade Break."
       },
       {
         "slot": "Chest",
@@ -1645,19 +1740,20 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/DRO006.width-450.png",
-        "text": "Action — 0, Destroy this: Gain 3 resources."
+        "text": "Action — Put a card from your hand on the bottom of your deck, destroy Deep Blue: Gain 3 resources. Go again."
       },
       {
         "slot": "Arms",
         "name": "Bull's Eye Bracers",
         "block": 0,
         "maxBlock": 0,
+        "arcaneBarrier": 1,
         "type": "Arcane",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP226.width-450.png",
-        "text": "Arcane Barrier 1. Action — Destroy this: Load arrow into Arsenal, +1 Power."
+        "text": "Action — Destroy Bull's Eye Bracers: If you have no cards in your arsenal, you may put an arrow card from your hand face-up into your arsenal. It gains +1 Power until end of turn. Go again. Arcane Barrier 1."
       },
       {
         "slot": "Legs",
@@ -1667,9 +1763,9 @@
         "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
-        "rarity": "C",
+        "rarity": "R",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN082.webp",
-        "text": "Battleworn. Attack Reaction — Destroy this: Arrow gains Go Again."
+        "text": "Attack Reaction — 1, destroy this: Target arrow attack with Power greater than its base gets Go Again. Battleworn."
       }
     ],
     "cardPool": [
@@ -1681,14 +1777,15 @@
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": true,
         "art": "arrow_shot",
         "rarity": "M",
         "cardType": "Ranger Action • Arrow Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP229.width-450.png",
-        "onHitDesc": "Hit: You may play at most 1 action card on your next turn!"
+        "onHitDesc": "Hit: You can't play or activate more than 1 action during your next turn!",
+        "text": "Arrows can only be played from arsenal. If Red in the Ledger hits a hero, they can't play or activate more than 1 action during their next turn."
       },
       {
         "name": "Endless Arrow (Red)",
@@ -1698,14 +1795,16 @@
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": true,
+        "returnsToHandOnHit": true,
         "art": "arrow_shot",
         "rarity": "M",
         "cardType": "Ranger Action • Arrow Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP228.width-450.png",
-        "onHitDesc": "Hit: Returns to Azalea's hand!"
+        "onHitDesc": "Hit: Put Endless Arrow into Azalea's hand!",
+        "text": "Arrows can only be played from arsenal. If Endless Arrow hits, put it into your hand."
       },
       {
         "name": "Sleep Dart (Red)",
@@ -1715,14 +1814,15 @@
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": true,
         "art": "arrow_shot",
         "rarity": "C",
         "cardType": "Ranger Action • Arrow Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP255.width-450.png",
-        "onHitDesc": "Hit: Your Hero loses all abilities until end of next turn!"
+        "onHitDesc": "Hit: Your Hero loses all hero card effects & activated abilities until end of your next turn!",
+        "text": "Arrows can only be played from arsenal. If Sleep Dart hits a hero, they lose all hero card effects and activated abilities until the end of their next turn."
       },
       {
         "name": "Infecting Shot (Red)",
@@ -1735,11 +1835,13 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "createsBloodrotOnHit": true,
         "art": "arrow_shot",
         "rarity": "C",
         "cardType": "Ranger Action • Arrow Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-AAZ/EN/AAZ011.png",
-        "onHitDesc": "Hit: Creates a Bloodrot Pox token (2 dmg at end of turn)!"
+        "onHitDesc": "Hit: Create a Bloodrot Pox token under YOUR control (End Phase: pay 3 or take 2 damage)!",
+        "text": "Arrows can only be played from arsenal. When this hits a hero, create a Bloodrot Pox token under their control."
       },
       {
         "name": "Bolt'n' Shot (Red)",
@@ -1747,16 +1849,88 @@
         "attack": 4,
         "block": 3,
         "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": false,
+        "isBoltnShot": true,
+        "art": "arrow_shot",
+        "rarity": "R",
+        "cardType": "Ranger Action • Arrow Attack",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-AAZ/EN/AAZ009.png",
+        "text": "Arrows can only be played from arsenal. If Bolt'n' Shot's Power is greater than its base Power (4), it has Go Again and \"If it hits, Reload.\""
+      },
+      {
+        "name": "Lace with Bloodrot (Red)",
+        "cost": 0,
+        "block": 2,
+        "pitch": 1,
         "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextAttackBuff",
+          "arrowOnly": true,
+          "power": 3,
+          "onHit": true,
+          "createsBloodrotOnHit": true,
+          "onHitDesc": "Hit (Lace with Bloodrot): Create a Bloodrot Pox token under YOUR control!"
+        },
         "art": "arrow_shot",
         "rarity": "R",
-        "cardType": "Ranger Action • Arrow Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-AAZ/EN/AAZ009.png",
-        "text": "If buffed, gains Go Again & reloads Arsenal."
+        "cardType": "Ranger Action",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT112.png",
+        "text": "If your next attack this turn is an arrow, it gains +3 Power and \"When this hits a hero, create a Bloodrot Pox token under their control.\" Go again."
+      },
+      {
+        "name": "Read the Glide Path (Yellow)",
+        "cost": 0,
+        "block": 2,
+        "pitch": 2,
+        "goAgain": true,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextAttackBuff",
+          "arrowOnly": true,
+          "power": 2,
+          "opt": 1
+        },
+        "art": "arrow_shot",
+        "rarity": "C",
+        "cardType": "Ranger Action",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/EVR101.width-450.png",
+        "text": "Your next arrow attack this turn gets +2 Power. Opt 1. Go again."
+      },
+      {
+        "name": "Read the Glide Path (Blue)",
+        "cost": 0,
+        "block": 2,
+        "pitch": 3,
+        "goAgain": true,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": false,
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextAttackBuff",
+          "arrowOnly": true,
+          "power": 1,
+          "opt": 1
+        },
+        "art": "arrow_shot",
+        "rarity": "C",
+        "cardType": "Ranger Action",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/EVR102.width-450.png",
+        "text": "Your next arrow attack this turn gets +1 Power. Opt 1. Go again."
       },
       {
         "name": "Nock the Deathwhistle (Blue)",
@@ -1770,13 +1944,13 @@
         "onHit": false,
         "isNonAttackAction": true,
         "nonAttackEffect": {
-          "type": "tutorArrowToArsenal"
+          "type": "nockTheDeathwhistle"
         },
         "art": "arrow_shot",
         "rarity": "M",
         "cardType": "Ranger Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP231.width-450.png",
-        "text": "Tutor an Arrow to top of deck & load Arsenal. Go again."
+        "text": "Search your deck for an arrow card, reveal it, then shuffle your deck and put it on top of your deck. Reload (if your arsenal is empty, you may put a card from your hand face-down into your arsenal). Go again."
       }
     ]
   },
@@ -1793,6 +1967,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR044.png",
     "subtitle": "Relentless 5-to-7 link Phoenix Flame onslaughts",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Searing Emberblade",
       "cost": 1,
@@ -2013,6 +2189,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST025.png",
     "subtitle": "Protective Spectral Shield Ward auras & massive Phantasm attacks",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Cosmo, Scroll of Ancestral Tapestry",
       "cost": 2,
@@ -2204,6 +2382,8 @@
     "adultImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HER077-CF.webp",
     "subtitle": "Stealth switchblade swaps, Contract banishes & hand-ripping on-hits",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Spider's Bite",
       "cost": 1,
@@ -2424,6 +2604,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/MON001.width-450.png",
     "subtitle": "Towering Light Heralds with Phantasm, Soul charge & Spectral Shields",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Luminaris, Celestial Fury",
       "cost": 1,
@@ -2607,6 +2789,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS007.png",
     "subtitle": "Blistering Lightning Quickstrike chains & Embodiment of Lightning Go Again",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Star Fall",
       "cost": 1,
@@ -2796,6 +2980,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/ELE001.width-450.png",
     "subtitle": "Impenetrable Earth defense reactions, Ice Frostbites & crushing hammers",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Redwood Hammer",
       "cost": 3,
@@ -2880,6 +3066,7 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE022.width-450.png",
         "fusion": "ice",
         "fusedOnHit": true,
+        "fusedCreatesFrostbite": true,
         "fusedOnHitDesc": "Ice Fusion Hit: Creates a Frostbite token!",
         "text": "Ice Fusion — If fused and hits, create a Frostbite token under defending hero's control."
       },
@@ -2934,6 +3121,7 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE023.width-450.png",
         "fusion": "ice",
         "fusedOnHit": true,
+        "fusedCreatesFrostbite": true,
         "fusedOnHitDesc": "Ice Fusion Hit: Creates a Frostbite token!",
         "text": "Ice Fusion — If fused and hits, create a Frostbite token under defending hero's control."
       },
@@ -3005,6 +3193,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2023-DTD/EN/DTD103.png",
     "subtitle": "Banish 6+ power beasts to silence Blood Debt & unleash demonic blows",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Hell Hammer",
       "cost": 2,
@@ -3207,6 +3397,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-ASB/EN/ASB001.png",
     "subtitle": "Charge your Soul, fuel free Raydn swings & explosive Lumina combos",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Raydn, Duskbane",
       "cost": 0,
@@ -3390,6 +3582,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/media/images/ELE031.width-450.png",
     "subtitle": "Ice & Lightning Fused arrows with Go Again volleys & Frostbite locks",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Shiver",
       "cost": 1,
@@ -3607,6 +3801,8 @@
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS013.png",
     "subtitle": "Decompose Earth magic, healing surges & amplified Arcane barrages",
     "intellect": 4,
+    "adultLife": 40,
+    "youngLife": 20,
     "weapon": {
       "name": "Staff of Verdant Shoots",
       "cost": 2,

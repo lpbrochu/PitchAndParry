@@ -49,6 +49,20 @@ export function registerInspectableCard(cardObj, badgeText = '', badgeColor = ''
   return key;
 }
 
+export function getHeroLife(arch, format = 'sage') {
+  const isSage = format === 'sage';
+  if (!arch) return isSage ? 20 : 40;
+  return isSage ? (arch.youngLife ?? 20) : (arch.adultLife ?? 40);
+}
+
+export function getHeroIntellect(arch, format = 'sage') {
+  const isSage = format === 'sage';
+  if (!arch) return 4;
+  if (isSage && arch.youngIntellect != null) return arch.youngIntellect;
+  if (!isSage && arch.adultIntellect != null) return arch.adultIntellect;
+  return arch.intellect ?? 4;
+}
+
 export function addLog(st, message, type = 'system', cardObj = null) {
   st.logs.unshift({
     id: Date.now() + Math.random(),

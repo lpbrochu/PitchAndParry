@@ -53,3 +53,15 @@ export const RUNECHANT_TOKEN = {
   img: 'https://storage.googleapis.com/fabmaster/media/images/1HP300.width-450.png',
   text: 'When you play an attack action card or attack with a weapon, destroy Runechant and deal 1 arcane damage to target opposing hero.',
 };
+
+export const FROSTBITE_TOKEN = {
+  id: 'frostbite',
+  name: 'Frostbite',
+  icon: '❄️',
+  shortEffect: 'Next card or activated ability costs +1 resource',
+  cardType: 'Ice Token • Aura',
+  rarity: 'T',
+  art: 'arcane_ice',
+  img: 'https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR150.png',
+  text: 'Cards and activated abilities you control cost {r}1 more to play or activate. When you play a card or activate an ability, destroy Frostbite. At the beginning of your end phase, destroy Frostbite.',
+};

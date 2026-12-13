@@ -1,10 +1,12 @@
 import ARCHETYPES from './data/heroes.json';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, RUNECHANT_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
   filters,
+  getHeroIntellect,
+  getHeroLife,
   historyStack,
   registerInspectableCard,
   setupConfig,
@@ -50,7 +52,8 @@ export function renderSetupArchetypes() {
   const filtered = allHeroes.filter((arch) => {
     if (filters.heroClass !== 'All' && (arch.classGroup || arch.classLabel) !== filters.heroClass) return false;
     if (filters.heroQuery) {
-      const hay = `${arch.youngName} ${arch.adultName} ${arch.classLabel} ${arch.shortName} ${arch.subtitle} ${arch.weapon.name}`.toLowerCase();
+      const wepName = (isSage && arch.sageWeapon) ? arch.sageWeapon.name : arch.weapon.name;
+      const hay = `${arch.youngName} ${arch.adultName} ${arch.classLabel} ${arch.shortName} ${arch.subtitle} ${wepName}`.toLowerCase();
       if (!hay.includes(filters.heroQuery)) return false;
     }
     return true;
@@ -75,6 +78,8 @@ export function renderSetupArchetypes() {
       const displayName = isSage ? arch.youngName : arch.adultName;
       const imgUrl = isSage ? arch.youngImg : arch.adultImg;
       const artSvg = ART_LIBRARY[arch.heroArt] || ART_LIBRARY.ninja_hero;
+      const hpVal = getHeroLife(arch, setupConfig.format);
+      const intVal = getHeroIntellect(arch, setupConfig.format);
 
       return `
         <div onclick="selectArchetype('${arch.id}')" role="button" tabindex="0"
@@ -100,7 +105,7 @@ export function renderSetupArchetypes() {
               <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700 shrink-0">${arch.shortName}</span>
             </div>
             <div class="text-[10px] text-amber-400/90 font-semibold mt-0.5 truncate">
-              ${arch.classLabel} • Weapon: ${arch.weapon.name}
+              ${arch.classLabel} • ❤️ ${hpVal} • 🧠 ${intVal} • ${(isSage && arch.sageWeapon) ? arch.sageWeapon.name : arch.weapon.name}
             </div>
             <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-2 leading-snug">${arch.subtitle}</p>
           </div>
@@ -201,9 +206,10 @@ export function renderAIDiseaseTokens() {
     const parts = [];
     if (nextAtkBuff.power) parts.push(`+${nextAtkBuff.power}⚔️`);
     if (nextAtkBuff.dominate) parts.push('Dominate');
+    if (nextAtkBuff.createsBloodrotOnHit) parts.push('Hit: Bloodrot');
     extraBadges.push(`
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-500/60 text-amber-200 text-xs font-bold">
-        <span>⚔️ Next Attack</span>
+        <span>${nextAtkBuff.arrowOnly ? '🏹 Next Arrow' : '⚔️ Next Attack'}</span>
         <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">${parts.join(' • ')}</span>
       </div>
     `);
@@ -294,19 +300,27 @@ export function renderChainArea() {
     linkBadge.textContent = state.chain.linkNumber > 0 ? `(${state.chain.linkNumber} Links Open)` : '(Ready)';
   }
 
-  // CASE 1: AI IS ATTACKING PLAYER (STEP 1: DEFEND -> STEP 2: REACTIONS)
+  // CASE 1: AI IS ATTACKING PLAYER (STEP 1: DEFEND -> STEP 2: REACTIONS) OR CASTING AN INSTANT ON PLAYER'S TURN
   if (state.chain.active && state.chain.attacker === 'ai') {
+    const isInstant = !!state.chain.isInstantInterrupt;
     const isReactionStep = !state.chain.arcane && state.chain.aiAttackPhase === 'reaction';
     const totalDef = state.chain.playerBlockInput + state.chain.playerDefReactInput;
     const incomingDmg = Math.max(0, state.chain.attackPower - totalDef);
     const atkCardKey = state.chain.cardObj
-      ? registerInspectableCard(state.chain.cardObj, `LINK #${state.chain.linkNumber}`, 'bg-red-500 text-white')
+      ? registerInspectableCard(
+          state.chain.cardObj,
+          isInstant ? 'INSTANT' : `LINK #${state.chain.linkNumber}`,
+          isInstant ? 'bg-cyan-500 text-slate-950' : 'bg-red-500 text-white',
+        )
+      : '';
+    const fbTokenKey = (state.chain.createdFrostbite > 0 || state.chain.createsFrostbiteOnHit)
+      ? registerInspectableCard(FROSTBITE_TOKEN, 'CREATE TOKEN', 'bg-cyan-400 text-slate-950')
       : '';
     const aiReacts = state.chain.aiAtkReactCards || [];
     const aiReactBonus = state.chain.aiAtkReactBonus || 0;
 
     content.innerHTML = `
-      <div class="bg-red-950/30 border border-red-700/50 rounded-xl p-4 space-y-4">
+      <div class="${isInstant ? 'bg-cyan-950/35 border-2 border-cyan-500/60' : 'bg-red-950/30 border border-red-700/50'} rounded-xl p-4 space-y-4">
         ${!state.chain.arcane ? `
           <div class="flex items-center gap-2 text-[11px] font-bold">
             <span class="px-2.5 py-1 rounded-full border ${
@@ -330,20 +344,23 @@ export function renderChainArea() {
             ${state.chain.cardObj ? `
               <div class="shrink-0">
                 ${renderFabCard(state.chain.cardObj, 'compact', {
-                  badgeText: `LINK #${state.chain.linkNumber}`,
-                  badgeColor: 'bg-red-500 text-white',
+                  badgeText: isInstant ? 'INSTANT' : `LINK #${state.chain.linkNumber}`,
+                  badgeColor: isInstant ? 'bg-cyan-500 text-slate-950' : 'bg-red-500 text-white',
                   onClickAttr: `onclick="openCardInspectByKey('${atkCardKey}')"`,
                 })}
               </div>
             ` : ''}
             <div>
-              <div class="text-xs font-bold uppercase tracking-wider text-red-400">Incoming AI Attack</div>
+              <div class="text-xs font-bold uppercase tracking-wider ${isInstant ? 'text-cyan-300' : 'text-red-400'}">
+                ${isInstant ? `❄️ Instant Spell on YOUR Turn — ${state.ai.name} Responds!` : 'Incoming AI Attack'}
+              </div>
               <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
                 ${state.chain.cardName}${aiReactBonus > 0 ? ` <span class="text-amber-400 font-mono text-base">(+${aiReactBonus} React)</span>` : ''}
               </h4>
               <div class="flex flex-wrap gap-1.5 mt-1.5">
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${state.chain.arcane ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40' : 'bg-red-500/25 text-red-300 border border-red-500/40'}">
-                  ${state.chain.arcane ? '✨ Arcane Damage' : '⚔️ Physical Attack'}
+                ${isInstant ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/50">⚡ Instant Speed</span>` : ''}
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${state.chain.isPureDisruptionSpell ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50' : state.chain.arcane ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40' : 'bg-red-500/25 text-red-300 border border-red-500/40'}">
+                  ${state.chain.isPureDisruptionSpell ? '❄️ Ice Disruption' : state.chain.arcane ? '✨ Arcane Damage' : '⚔️ Physical Attack'}
                 </span>
                 ${state.chain.goAgain ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ Go Again</span>` : ''}
                 ${state.chain.dominate ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
@@ -359,23 +376,59 @@ export function renderChainArea() {
             </div>
           </div>
 
-          <div class="flex items-center gap-2 bg-obsidian p-2.5 rounded-xl border border-slate-800 self-stretch sm:self-start justify-center">
-            <div class="text-center px-2">
-              <div class="text-[10px] text-slate-400 uppercase font-bold">Attack</div>
-              <div class="font-mono text-2xl font-extrabold text-red-400">${state.chain.attackPower}</div>
+          ${!state.chain.isPureDisruptionSpell ? `
+            <div class="flex items-center gap-2 bg-obsidian p-2.5 rounded-xl border border-slate-800 self-stretch sm:self-start justify-center">
+              <div class="text-center px-2">
+                <div class="text-[10px] text-slate-400 uppercase font-bold">${state.chain.arcane ? 'Arcane' : 'Attack'}</div>
+                <div class="font-mono text-2xl font-extrabold ${state.chain.arcane ? 'text-purple-400' : 'text-red-400'}">${state.chain.attackPower}</div>
+              </div>
+              <div class="text-slate-600 font-bold">-</div>
+              <div class="text-center px-2">
+                <div class="text-[10px] text-slate-400 uppercase font-bold">${state.chain.arcane ? 'Prevented' : 'Your Block'}</div>
+                <div class="font-mono text-2xl font-extrabold text-sky-400">${totalDef}</div>
+              </div>
+              <div class="text-slate-600 font-bold">=</div>
+              <div class="text-center px-2">
+                <div class="text-[10px] text-slate-400 uppercase font-bold">Damage</div>
+                <div class="font-mono text-2xl font-extrabold ${incomingDmg > 0 ? 'text-amber-400' : 'text-emerald-400'}">${incomingDmg}</div>
+              </div>
             </div>
-            <div class="text-slate-600 font-bold">-</div>
-            <div class="text-center px-2">
-              <div class="text-[10px] text-slate-400 uppercase font-bold">Your Block</div>
-              <div class="font-mono text-2xl font-extrabold text-sky-400">${totalDef}</div>
-            </div>
-            <div class="text-slate-600 font-bold">=</div>
-            <div class="text-center px-2">
-              <div class="text-[10px] text-slate-400 uppercase font-bold">Damage</div>
-              <div class="font-mono text-2xl font-extrabold ${incomingDmg > 0 ? 'text-amber-400' : 'text-emerald-400'}">${incomingDmg}</div>
+          ` : ''}
+        </div>
+
+        ${state.chain.createdFrostbite > 0 ? `
+          <div class="p-3.5 rounded-xl bg-cyan-950/85 border-2 border-cyan-400 text-cyan-50 flex items-center gap-3 shadow-lg shadow-cyan-950/50">
+            <button type="button" onclick="openCardInspectByKey('${fbTokenKey}')" title="Click to inspect Frostbite token"
+              class="shrink-0 cursor-zoom-in group">
+              <img src="${escapeAttr(FROSTBITE_TOKEN.img)}" alt="Frostbite Token" width="450" height="628"
+                class="w-11 h-16 rounded-md object-cover border border-cyan-300/70 group-hover:scale-105 transition"
+                onerror="this.style.display='none';" />
+            </button>
+            <div class="text-xs leading-relaxed">
+              <div class="font-extrabold uppercase tracking-wider text-cyan-300 text-sm">
+                ❄️ CREATE ${state.chain.createdFrostbite > 1 ? `${state.chain.createdFrostbite} FROSTBITE TOKENS` : 'A FROSTBITE TOKEN'} UNDER YOUR CONTROL!
+              </div>
+              <div class="mt-0.5 text-cyan-100">
+                <strong>${state.chain.frostbiteSource || `${state.ai.name}'s Hero Ability`} triggered</strong> (${state.chain.cardName} played on your turn).
+                Place <strong class="text-amber-300">${state.chain.createdFrostbite} Frostbite token${state.chain.createdFrostbite > 1 ? 's' : ''}</strong> in your arena — your next card or activated ability costs <strong class="text-amber-300">+${state.player.frostbites || state.chain.createdFrostbite} extra resource</strong>, then destroy all Frostbites!
+              </div>
             </div>
           </div>
-        </div>
+        ` : ''}
+
+        ${state.chain.createsFrostbiteOnHit && incomingDmg > 0 ? `
+          <div class="p-3 rounded-xl bg-cyan-950/75 border-2 border-cyan-500/70 text-cyan-100 flex items-start gap-2.5 shadow-lg">
+            <span class="text-xl leading-none shrink-0">❄️</span>
+            <div class="text-xs leading-relaxed">
+              <div class="font-extrabold uppercase tracking-wider text-cyan-300">
+                On-Hit Frostbite Warning!
+              </div>
+              <div>
+                This ${state.chain.arcane ? 'spell' : 'attack'} currently deals <strong class="text-amber-300">${incomingDmg} damage</strong>. If it deals damage, you must <strong class="text-amber-300">create a Frostbite token under YOUR control</strong> (+1 cost to your next card or activated ability)!
+              </div>
+            </div>
+          </div>
+        ` : ''}
 
         ${state.chain.intimidatedPlayer > 0 ? `
           <div class="p-3 rounded-xl bg-rose-950/80 border-2 border-rose-500/70 text-rose-100 flex items-start gap-2.5 shadow-lg">
@@ -397,7 +450,11 @@ export function renderChainArea() {
           </div>
         ` : '')}
 
-        ${!isReactionStep ? `
+        ${state.chain.isPureDisruptionSpell ? `
+          <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg transition cursor-pointer">
+            ❄️ CONFIRM FROSTBITE &amp; CONTINUE
+          </button>
+        ` : !isReactionStep ? `
           <!-- STEP 1: DEFEND STEP (HAND / ARMOR BLOCK OR ARCANE BARRIER) -->
           <div class="bg-obsidian/90 p-3.5 rounded-xl border border-sky-500/35 space-y-2.5">
             <div class="flex items-center justify-between">
@@ -442,14 +499,19 @@ export function renderChainArea() {
               ${aiReacts.length > 0 ? `
                 <div class="flex flex-wrap gap-2">
                   ${aiReacts.map((rc) => {
-                    const rKey = registerInspectableCard(rc, `ATK REACT (+${rc.reactBonus || 3})`, 'bg-amber-500 text-slate-950');
+                    const isPureGoAgain = !!rc.grantsGoAgain && !rc.reactBonus;
+                    const reactBadge = isPureGoAgain ? 'ATK REACT (⚡ GA)' : `ATK REACT (+${rc.reactBonus || 3})`;
+                    const reactSubtitle = isPureGoAgain
+                      ? 'Grants Go Again • Click to zoom'
+                      : `+${rc.reactBonus || 3} Power • Click to zoom`;
+                    const rKey = registerInspectableCard(rc, reactBadge, 'bg-amber-500 text-slate-950');
                     return `
                       <button type="button" onclick="openCardInspectByKey('${rKey}')"
                         class="flex items-center gap-2 p-1.5 pr-2.5 rounded-lg bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-left cursor-zoom-in transition">
                         ${rc.img ? `<img src="${escapeAttr(rc.img)}" alt="${escapeAttr(rc.name)}" width="450" height="628" class="w-8 h-11 rounded object-cover shrink-0" onerror="this.style.display='none';" />` : ''}
                         <div>
                           <div class="text-xs font-bold text-amber-200">${rc.name}</div>
-                          <div class="text-[10px] text-amber-300/90">+${rc.reactBonus || 3} Power • Click to zoom</div>
+                          <div class="text-[10px] text-amber-300/90">${reactSubtitle}</div>
                         </div>
                       </button>
                     `;
@@ -648,7 +710,7 @@ export function renderChainArea() {
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">End Phase Summary</div>
             <ul class="space-y-1.5">
               ${items.map((line) => `
-                <li class="text-xs leading-relaxed ${line.includes('Pummel') || line.includes('Discard') || line.includes('On-Hit') ? 'text-rose-300 font-bold' : line.includes('Intimidated') || line.includes('Turn 0') ? 'text-amber-300 font-bold' : 'text-slate-200'}">
+                <li class="text-xs leading-relaxed ${line.includes('FROSTBITE') ? 'text-cyan-300 font-bold' : line.includes('BLOODROT') || line.includes('Pummel') || line.includes('Discard') || line.includes('On-Hit') ? 'text-rose-300 font-bold' : line.includes('Intimidated') || line.includes('Turn 0') ? 'text-amber-300 font-bold' : 'text-slate-200'}">
                   ${line}
                 </li>
               `).join('')}
@@ -691,7 +753,7 @@ export function renderChainArea() {
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">End Phase Checklist</div>
             <ul class="space-y-1.5">
               ${items.map((line) => `
-                <li class="text-xs leading-relaxed ${line.includes('Turn 0') || line.includes('Intimidated') ? 'text-amber-300 font-bold' : 'text-slate-200'}">
+                <li class="text-xs leading-relaxed ${line.includes('Bloodrot') ? 'text-rose-300 font-bold' : line.includes('Turn 0') || line.includes('Intimidated') ? 'text-amber-300 font-bold' : 'text-slate-200'}">
                   ${line}
                 </li>
               `).join('')}
@@ -710,8 +772,40 @@ export function renderChainArea() {
 
   // CASE 3: PLAYER TURN — ATTACK BUILDER & TURN CONTROLS
   const af = state.attackForm;
+  const playerFrostbites = state.player.frostbites || 0;
+  const playerFbKey = playerFrostbites > 0
+    ? registerInspectableCard(FROSTBITE_TOKEN, `ACTIVE ×${playerFrostbites}`, 'bg-cyan-400 text-slate-950')
+    : '';
+  const showIyslanderInstantBtn = state.ai.archetypeId === 'wizard' && !state.ai.castInstantThisTurn;
+
   content.innerHTML = `
     <div class="space-y-4">
+      ${playerFrostbites > 0 ? `
+        <div class="p-3.5 rounded-xl bg-cyan-950/80 border-2 border-cyan-400 text-cyan-50 flex flex-wrap items-center justify-between gap-3 shadow-lg shadow-cyan-950/50">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="openCardInspectByKey('${playerFbKey}')" title="Click to inspect Frostbite token"
+              class="shrink-0 cursor-zoom-in group">
+              <img src="${escapeAttr(FROSTBITE_TOKEN.img)}" alt="Frostbite Token" width="450" height="628"
+                class="w-10 h-14 rounded-md object-cover border border-cyan-300/70 group-hover:scale-105 transition"
+                onerror="this.style.display='none';" />
+            </button>
+            <div class="text-xs leading-relaxed">
+              <div class="font-extrabold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                <span>❄️ Active Frostbite Token${playerFrostbites > 1 ? 's' : ''}</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[11px] text-amber-300">×${playerFrostbites}</span>
+              </div>
+              <div class="text-cyan-100 mt-0.5">
+                Your next card or activated ability costs <strong class="text-amber-300">+${playerFrostbites} extra resource</strong>, then destroy ${playerFrostbites > 1 ? 'all Frostbites' : 'Frostbite'}.
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="resolvePlayerFrostbites()"
+            class="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-extrabold text-xs shadow transition cursor-pointer shrink-0">
+            ❄️ Paid +${playerFrostbites} &amp; Destroy
+          </button>
+        </div>
+      ` : ''}
+
       <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Declare Physical Card Attack</span>
@@ -774,11 +868,18 @@ export function renderChainArea() {
         </div>
 
         <button type="button" onclick="declarePlayerAttack()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-display font-bold text-sm tracking-wider shadow-lg transition cursor-pointer">
-          ⚔️ DECLARE ${af.power} ${af.arcane ? 'ARCANE' : 'ATTACK'}
+          ⚔️ DECLARE ${af.power} ${af.arcane ? 'ARCANE' : 'ATTACK'}${playerFrostbites > 0 ? ` (+${playerFrostbites} ❄️ Frostbite Tax)` : ''}
         </button>
       </div>
 
       <div class="flex flex-wrap gap-2">
+        ${showIyslanderInstantBtn ? `
+          <button type="button" onclick="triggerIyslanderInstantCheck()"
+            title="Click after playing a physical Non-Attack Action or activating an ability to check if Iyslander responds at Instant speed"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/80 text-xs font-bold text-cyan-200 border border-cyan-500/60 transition cursor-pointer">
+            ❄️ Played Non-Attack / Check ${state.ai.name.split(',')[0]} Instant
+          </button>
+        ` : ''}
         ${state.chain.linkNumber > 0 ? `
           <button type="button" onclick="closePlayerCombatChain()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition cursor-pointer">
             Close Combat Chain
@@ -846,7 +947,7 @@ export function renderAll() {
 
   document.getElementById('aiNameDisplay').textContent = state.ai.name;
   document.getElementById('aiArchetypeTag').textContent = state.ai.shortName;
-  document.getElementById('aiFormatTag').textContent = state.format === 'sage' ? 'SAGE • Young' : 'CC • Adult';
+  document.getElementById('aiFormatTag').textContent = `${state.format === 'sage' ? 'SAGE • Young' : 'CC • Adult'} • 🧠 ${state.ai.intellect}`;
   document.getElementById('aiSubtitleDisplay').textContent = state.ai.subtitle;
   document.getElementById('aiLifeDisplay').textContent = state.ai.life;
   document.getElementById('aiHandCount').textContent = state.ai.hand.length;
@@ -870,32 +971,58 @@ export function renderAll() {
     : state.ai.hand.map(() => '<div class="w-6 h-9 rounded border border-amber-500/50 card-back shadow-sm"></div>').join('');
 
   const aiArsEl = document.getElementById('aiArsenalVisual');
-  aiArsEl.innerHTML = state.ai.arsenal
-    ? '<div class="w-9 h-6 rounded border border-red-500/60 card-back flex items-center justify-center text-[9px] text-amber-300 font-bold shadow" title="Face-down Arsenal Card">ARS</div>'
-    : '<span class="text-xs text-slate-500 italic">Empty</span>';
+  if (!state.ai.arsenal) {
+    aiArsEl.innerHTML = '<span class="text-xs text-slate-500 italic">Empty</span>';
+  } else if (state.ai.arsenalFaceUp) {
+    const arsExtras = [];
+    if (state.ai.arsenalBonusPower > 0) arsExtras.push(`+${state.ai.arsenalBonusPower}⚔️`);
+    if (state.ai.arsenalDominate) arsExtras.push('DOMINATE');
+    const arsBadge = arsExtras.length > 0 ? `FACE-UP (${arsExtras.join(' • ')})` : 'ARSENAL (FACE-UP)';
+    const arsKey = registerInspectableCard(state.ai.arsenal, arsBadge, 'bg-amber-500 text-slate-950');
+    aiArsEl.innerHTML = `
+      <button type="button" onclick="openCardInspectByKey('${arsKey}')"
+        title="Face-up Arsenal: ${escapeAttr(state.ai.arsenal.name)} (Click to zoom)"
+        class="h-10 px-1.5 rounded-lg border border-amber-400 bg-amber-950/50 hover:bg-amber-900/60 flex items-center gap-1.5 cursor-zoom-in shadow transition">
+        ${state.ai.arsenal.img ? `
+          <img src="${escapeAttr(state.ai.arsenal.img)}" alt="${escapeAttr(state.ai.arsenal.name)}" width="450" height="628"
+            class="w-6 h-8 rounded-sm object-cover border border-amber-300/60 shrink-0"
+            onerror="this.style.display='none';" />
+        ` : ''}
+        <span class="text-[9px] font-extrabold text-amber-200 uppercase leading-tight">
+          UP${state.ai.arsenalDominate ? ' 👑' : ''}${state.ai.arsenalBonusPower > 0 ? ` +${state.ai.arsenalBonusPower}` : ''}
+        </span>
+      </button>
+    `;
+  } else {
+    aiArsEl.innerHTML = '<div class="w-9 h-6 rounded border border-red-500/60 card-back flex items-center justify-center text-[9px] text-amber-300 font-bold shadow" title="Face-down Arsenal Card">ARS</div>';
+  }
 
-  const weaponKey = registerInspectableCard(arch.weapon, 'SIGNATURE WEAPON', 'bg-amber-500 text-slate-950');
+  const activeWeapon = (state.format === 'sage' && arch.sageWeapon) ? arch.sageWeapon : arch.weapon;
+  const weaponKey = registerInspectableCard(activeWeapon, 'SIGNATURE WEAPON', 'bg-amber-500 text-slate-950');
+  const weaponStatText = activeWeapon.isArcaneBoost ? '+1✨' : activeWeapon.isBow ? '🏹 Bow' : `⚔️${activeWeapon.attack}`;
+  const weaponStatColor = activeWeapon.isArcaneBoost ? 'text-purple-300' : activeWeapon.isBow ? 'text-amber-300' : 'text-red-400';
   const weaponCardHTML = `
     <button type="button" onclick="openCardInspectByKey('${weaponKey}')"
       class="p-1.5 rounded-lg border text-left transition bg-amber-950/35 hover:bg-amber-900/45 border-amber-500/60 cursor-zoom-in flex items-center gap-1.5 min-w-0">
-      ${arch.weapon.img ? `
-        <img src="${escapeAttr(arch.weapon.img)}" alt="${escapeAttr(arch.weapon.name)}" width="450" height="628" loading="lazy" decoding="async"
+      ${activeWeapon.img ? `
+        <img src="${escapeAttr(activeWeapon.img)}" alt="${escapeAttr(activeWeapon.name)}" width="450" height="628" loading="lazy" decoding="async"
           class="w-7 h-10 rounded object-cover border border-amber-400/50 shrink-0"
           onerror="this.style.display='none';" />
       ` : ''}
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between text-[9px] text-amber-300">
           <span class="font-bold">Wpn</span>
-          <span class="font-mono font-extrabold text-red-400">⚔️${arch.weapon.attack}</span>
+          <span class="font-mono font-extrabold ${weaponStatColor}">${weaponStatText}</span>
         </div>
-        <div class="text-[10px] font-bold text-amber-100 truncate" title="${escapeAttr(arch.weapon.name)}">${arch.weapon.name}</div>
+        <div class="text-[10px] font-bold text-amber-100 truncate" title="${escapeAttr(activeWeapon.name)}">${activeWeapon.name}</div>
       </div>
     </button>
   `;
 
   const eqGrid = document.getElementById('aiEquipmentGrid');
   const armorCardsHTML = state.ai.equipment.map((eq) => {
-    const isBroken = eq.broken || (eq.maxBlock > 0 && eq.block <= 0);
+    const isBroken = !!eq.broken;
+    const isBattlewornZero = !isBroken && eq.type === 'Battleworn' && eq.maxBlock > 0 && eq.block <= 0;
     const eqCardObj = {
       name: eq.name,
       cost: 0,
@@ -908,7 +1035,7 @@ export function renderAll() {
     };
     const eqKey = registerInspectableCard(
       eqCardObj,
-      isBroken ? 'DESTROYED' : eq.type.toUpperCase(),
+      isBroken ? 'DESTROYED' : isBattlewornZero ? 'BATTLEWORN (0 DEF)' : eq.type.toUpperCase(),
       isBroken ? 'bg-red-600 text-white' : 'bg-sky-400 text-slate-950',
     );
     return `
@@ -951,6 +1078,77 @@ export function renderAll() {
       : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500'
   }`;
 
+  const playerTokensBar = document.getElementById('playerTokensBar');
+  if (playerTokensBar) {
+    const fbCount = state.player.frostbites || 0;
+    const brCount = state.player.bloodrots || 0;
+    const tokenCards = [];
+
+    if (fbCount > 0) {
+      const hudFbKey = registerInspectableCard(FROSTBITE_TOKEN, `YOUR ARENA ×${fbCount}`, 'bg-cyan-400 text-slate-950');
+      tokenCards.push(`
+        <div class="flex items-center justify-between gap-2 w-full p-2 rounded-xl border bg-cyan-950/70 border-cyan-500/60 text-cyan-100">
+          <button type="button" onclick="openCardInspectByKey('${hudFbKey}')" title="Click to inspect Frostbite"
+            class="flex items-center gap-2 text-left cursor-zoom-in group">
+            <img src="${escapeAttr(FROSTBITE_TOKEN.img)}" alt="Frostbite" width="450" height="628"
+              class="w-7 h-10 rounded object-cover border border-cyan-300/60 shrink-0 group-hover:scale-105 transition"
+              onerror="this.style.display='none';" />
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">❄️ Frostbite (Your Arena)</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${fbCount}</span>
+              </div>
+              <div class="text-[10px] text-cyan-200/90 leading-tight">Next card or activated ability costs +${fbCount} resource</div>
+            </div>
+          </button>
+          <button type="button" onclick="resolvePlayerFrostbites()"
+            class="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-[11px] font-extrabold transition cursor-pointer shrink-0">
+            Paid &amp; Destroy
+          </button>
+        </div>
+      `);
+    }
+
+    if (brCount > 0) {
+      const hudBrKey = registerInspectableCard(DISEASE_TOKENS.bloodrot, `YOUR ARENA ×${brCount}`, 'bg-rose-500 text-white');
+      tokenCards.push(`
+        <div class="flex flex-wrap items-center justify-between gap-2 w-full p-2 rounded-xl border bg-rose-950/75 border-rose-500/60 text-rose-100">
+          <button type="button" onclick="openCardInspectByKey('${hudBrKey}')" title="Click to inspect Bloodrot Pox"
+            class="flex items-center gap-2 text-left cursor-zoom-in group">
+            <img src="${escapeAttr(DISEASE_TOKENS.bloodrot.img)}" alt="Bloodrot Pox" width="450" height="628"
+              class="w-7 h-10 rounded object-cover border border-rose-300/60 shrink-0 group-hover:scale-105 transition"
+              onerror="this.style.display='none';" />
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">🩸 Bloodrot Pox (Your Arena)</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${brCount}</span>
+              </div>
+              <div class="text-[10px] text-rose-200/90 leading-tight">End Phase: Destroy — Pay 3 resources or take 2 damage</div>
+            </div>
+          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="resolvePlayerBloodrot(true)"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-rose-400/50 text-rose-100 text-[11px] font-bold transition cursor-pointer">
+              Paid 3 (0 Dmg)
+            </button>
+            <button type="button" onclick="resolvePlayerBloodrot(false)"
+              class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold transition cursor-pointer">
+              Take 2 Dmg
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    if (tokenCards.length > 0) {
+      playerTokensBar.classList.remove('hidden');
+      playerTokensBar.innerHTML = tokenCards.join('');
+    } else {
+      playerTokensBar.classList.add('hidden');
+      playerTokensBar.innerHTML = '';
+    }
+  }
+
   const banner = document.getElementById('activeTurnBanner');
   const tipText = document.getElementById('coachTipText');
   if (state.awaitingPlayerTurnStart) {
@@ -961,6 +1159,12 @@ export function renderAll() {
     banner.textContent = `🃏 YOUR END PHASE — Draw Up Before ${state.ai.name.toUpperCase()}'s Turn`;
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/50';
     tipText.textContent = 'Load your physical Arsenal if desired and draw your hand back up to Intellect, then click Start Opponent Turn when ready.';
+  } else if (state.chain.active && state.chain.isInstantInterrupt) {
+    banner.textContent = `❄️ ${state.ai.name.toUpperCase()} INSTANT ON YOUR TURN — Resolve Arcane & Frostbite!`;
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/60';
+    tipText.textContent = state.chain.createdFrostbite > 0
+      ? 'Iyslander played an Ice card on your turn! Create a Frostbite token under your control (+1 cost to your next card/ability), then enter Arcane Barrier prevented and resolve.'
+      : 'Iyslander responded at Instant speed on your turn! Enter any Arcane Barrier prevented from your physical cards, then click Confirm & Resolve.';
   } else if (state.activeTurn === 'player') {
     banner.textContent = 'YOUR TURN — Play Physical Cards & Attack';
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';

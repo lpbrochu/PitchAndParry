@@ -1,6 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { inspectedCardsCache, setupConfig, state } from './state.js';
+import { getHeroIntellect, getHeroLife, inspectedCardsCache, setupConfig, state } from './state.js';
 
 export function escapeAttr(str) {
   return String(str || '')
@@ -44,7 +44,7 @@ function renderFallbackFabCard(card, size = 'compact', options = {}) {
   const rawRules = card.onHitDesc || card.text || (card.goAgain ? 'Go again.' : 'Standard combat action.');
   const formattedRules = formatKeywordsBold(rawRules);
   const costVal = card.cost !== undefined ? card.cost : '—';
-  const atkVal = card.attack !== undefined ? card.attack : null;
+  const atkVal = card.attack !== undefined && !card.isBow && !card.isArcaneBoost ? card.attack : null;
   const defVal = card.block !== undefined ? card.block : null;
   const rarityBadge = card.rarity || 'C';
   const rarityStyle = rarityBadge === 'R'
@@ -177,7 +177,9 @@ export function renderFabCard(card, size = 'compact', options = {}) {
 export function renderHeroCard(arch, format = 'sage', size = 'compact') {
   const isSage = format === 'sage';
   const displayName = isSage ? arch.youngName : arch.adultName;
-  const hpVal = isSage ? 20 : 40;
+  const hpVal = getHeroLife(arch, format);
+  const intVal = getHeroIntellect(arch, format);
+  const activeWeapon = (isSage && arch.sageWeapon) ? arch.sageWeapon : arch.weapon;
   const imgUrl = isSage ? arch.youngImg : arch.adultImg;
   const artSvg = ART_LIBRARY[arch.heroArt] || ART_LIBRARY.ninja_hero;
   const altText = escapeAttr(displayName);
@@ -196,7 +198,7 @@ export function renderHeroCard(arch, format = 'sage', size = 'compact') {
           </div>
           <div class="h-28 w-full relative overflow-hidden">${artSvg}</div>
           <div class="px-2.5 py-1.5 bg-slate-950 flex items-center justify-between text-[11px] font-mono font-extrabold">
-            <span class="text-sky-400">🧠 ${arch.intellect}</span>
+            <span class="text-sky-400">🧠 ${intVal}</span>
             <span class="text-red-400">❤️ ${hpVal}</span>
           </div>
         </div>
@@ -227,9 +229,9 @@ export function renderHeroCard(arch, format = 'sage', size = 'compact') {
       <div class="bg-slateforge/95 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-left space-y-1">
         <div class="flex items-center justify-between gap-2">
           <span class="font-display font-bold text-sm text-amber-300">${displayName}</span>
-          <span class="text-[11px] font-mono font-bold text-slate-300">🧠 ${arch.intellect} • ❤️ ${hpVal}</span>
+          <span class="text-[11px] font-mono font-bold text-slate-300">🧠 ${intVal} • ❤️ ${hpVal}</span>
         </div>
-        <p class="text-[11px] text-slate-300 leading-snug">${arch.subtitle} • Weapon: <strong class="text-amber-200">${arch.weapon.name}</strong></p>
+        <p class="text-[11px] text-slate-300 leading-snug">${arch.subtitle} • Weapon: <strong class="text-amber-200">${activeWeapon.name}</strong></p>
       </div>
     </div>
   `;
