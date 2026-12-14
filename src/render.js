@@ -194,10 +194,11 @@ export function renderAIDiseaseTokens() {
     const parts = [];
     if (nextWepBuff.power) parts.push(`+${nextWepBuff.power}⚔️`);
     if (nextWepBuff.goAgain) parts.push('Go Again');
+    if (nextWepBuff.allWeaponsThisTurn) parts.push('Both Sabers');
     if (nextWepBuff.onHitDraw) parts.push('Hit: Draw & GA');
     extraBadges.push(`
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-500/60 text-amber-200 text-xs font-bold">
-        <span>🗡️ Next Weapon</span>
+        <span>🗡️ ${nextWepBuff.allWeaponsThisTurn ? 'Sabers Buff' : 'Next Weapon'}</span>
         <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">${parts.join(' • ')}</span>
       </div>
     `);
@@ -205,8 +206,12 @@ export function renderAIDiseaseTokens() {
   if (nextAtkBuff) {
     const parts = [];
     if (nextAtkBuff.power) parts.push(`+${nextAtkBuff.power}⚔️`);
+    if (nextAtkBuff.goAgain) parts.push('Go Again');
     if (nextAtkBuff.dominate) parts.push('Dominate');
+    if (nextAtkBuff.bonusDamageOnHit) parts.push(`Hit: +${nextAtkBuff.bonusDamageOnHit}💥`);
     if (nextAtkBuff.createsBloodrotOnHit) parts.push('Hit: Bloodrot');
+    if (nextAtkBuff.createsFrailtyOnHit) parts.push('Hit: Frailty');
+    if (nextAtkBuff.createsInertiaOnHit) parts.push('Hit: Inertia');
     extraBadges.push(`
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-500/60 text-amber-200 text-xs font-bold">
         <span>${nextAtkBuff.arrowOnly ? '🏹 Next Arrow' : '⚔️ Next Attack'}</span>
@@ -351,8 +356,8 @@ export function renderChainArea() {
               </div>
             ` : ''}
             <div>
-              <div class="text-xs font-bold uppercase tracking-wider ${isInstant ? 'text-cyan-300' : 'text-red-400'}">
-                ${isInstant ? `❄️ Instant Spell on YOUR Turn — ${state.ai.name} Responds!` : 'Incoming AI Attack'}
+              <div class="text-xs font-bold uppercase tracking-wider ${isInstant ? (state.ai.archetypeId === 'kano' ? 'text-orange-300' : 'text-cyan-300') : 'text-red-400'}">
+                ${isInstant ? `${state.ai.archetypeId === 'kano' ? '🔥' : '❄️'} Instant Spell on YOUR Turn — ${state.ai.name} Responds!` : 'Incoming AI Attack'}
               </div>
               <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
                 ${state.chain.cardName}${aiReactBonus > 0 ? ` <span class="text-amber-400 font-mono text-base">(+${aiReactBonus} React)</span>` : ''}
@@ -776,7 +781,12 @@ export function renderChainArea() {
   const playerFbKey = playerFrostbites > 0
     ? registerInspectableCard(FROSTBITE_TOKEN, `ACTIVE ×${playerFrostbites}`, 'bg-cyan-400 text-slate-950')
     : '';
-  const showIyslanderInstantBtn = state.ai.archetypeId === 'wizard' && !state.ai.castInstantThisTurn;
+  const showIyslanderInstantBtn =
+    (state.ai.archetypeId === 'wizard' || state.ai.archetypeId === 'kano') && !state.ai.castInstantThisTurn;
+  const instantBtnIcon = state.ai.archetypeId === 'kano' ? '🔥' : '❄️';
+  const instantBtnTheme = state.ai.archetypeId === 'kano'
+    ? 'bg-orange-950/80 hover:bg-orange-900/80 text-orange-200 border-orange-500/60'
+    : 'bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 border-cyan-500/60';
 
   content.innerHTML = `
     <div class="space-y-4">
@@ -875,9 +885,9 @@ export function renderChainArea() {
       <div class="flex flex-wrap gap-2">
         ${showIyslanderInstantBtn ? `
           <button type="button" onclick="triggerIyslanderInstantCheck()"
-            title="Click after playing a physical Non-Attack Action or activating an ability to check if Iyslander responds at Instant speed"
-            class="flex-1 py-2.5 px-3 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/80 text-xs font-bold text-cyan-200 border border-cyan-500/60 transition cursor-pointer">
-            ❄️ Played Non-Attack / Check ${state.ai.name.split(',')[0]} Instant
+            title="Click after playing a physical Non-Attack Action or activating an ability to check if ${escapeAttr(state.ai.name.split(',')[0])} responds at Instant speed"
+            class="flex-1 py-2.5 px-3 rounded-xl ${instantBtnTheme} text-xs font-bold border transition cursor-pointer">
+            ${instantBtnIcon} Played Non-Attack / Check ${state.ai.name.split(',')[0]} Instant
           </button>
         ` : ''}
         ${state.chain.linkNumber > 0 ? `
@@ -1082,6 +1092,8 @@ export function renderAll() {
   if (playerTokensBar) {
     const fbCount = state.player.frostbites || 0;
     const brCount = state.player.bloodrots || 0;
+    const frCount = state.player.frailties || 0;
+    const inCount = state.player.inertias || 0;
     const tokenCards = [];
 
     if (fbCount > 0) {
@@ -1140,6 +1152,56 @@ export function renderAll() {
       `);
     }
 
+    if (frCount > 0) {
+      const hudFrKey = registerInspectableCard(DISEASE_TOKENS.frailty, `YOUR ARENA ×${frCount}`, 'bg-amber-500 text-slate-950');
+      tokenCards.push(`
+        <div class="flex flex-wrap items-center justify-between gap-2 w-full p-2 rounded-xl border bg-amber-950/75 border-amber-500/60 text-amber-100">
+          <button type="button" onclick="openCardInspectByKey('${hudFrKey}')" title="Click to inspect Frailty"
+            class="flex items-center gap-2 text-left cursor-zoom-in group">
+            <img src="${escapeAttr(DISEASE_TOKENS.frailty.img)}" alt="Frailty" width="450" height="628"
+              class="w-7 h-10 rounded object-cover border border-amber-300/60 shrink-0 group-hover:scale-105 transition"
+              onerror="this.style.display='none';" />
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">🦴 Frailty (Your Arena)</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${frCount}</span>
+              </div>
+              <div class="text-[10px] text-amber-200/90 leading-tight">Your Arsenal &amp; Weapon attacks have -${frCount} Power until End of Turn</div>
+            </div>
+          </button>
+          <button type="button" onclick="resolvePlayerFrailties()"
+            class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 text-[11px] font-extrabold transition cursor-pointer shrink-0">
+            Clear
+          </button>
+        </div>
+      `);
+    }
+
+    if (inCount > 0) {
+      const hudInKey = registerInspectableCard(DISEASE_TOKENS.inertia, `YOUR ARENA ×${inCount}`, 'bg-violet-500 text-white');
+      tokenCards.push(`
+        <div class="flex flex-wrap items-center justify-between gap-2 w-full p-2 rounded-xl border bg-violet-950/75 border-violet-500/60 text-violet-100">
+          <button type="button" onclick="openCardInspectByKey('${hudInKey}')" title="Click to inspect Inertia"
+            class="flex items-center gap-2 text-left cursor-zoom-in group">
+            <img src="${escapeAttr(DISEASE_TOKENS.inertia.img)}" alt="Inertia" width="450" height="628"
+              class="w-7 h-10 rounded object-cover border border-violet-300/60 shrink-0 group-hover:scale-105 transition"
+              onerror="this.style.display='none';" />
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">🌀 Inertia (Your Arena)</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${inCount}</span>
+              </div>
+              <div class="text-[10px] text-violet-200/90 leading-tight">End Phase: Destroy &amp; put all cards from hand &amp; Arsenal on bottom of deck</div>
+            </div>
+          </button>
+          <button type="button" onclick="resolvePlayerInertias()"
+            class="px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-extrabold transition cursor-pointer shrink-0">
+            Bottomed Hand/Ars
+          </button>
+        </div>
+      `);
+    }
+
     if (tokenCards.length > 0) {
       playerTokensBar.classList.remove('hidden');
       playerTokensBar.innerHTML = tokenCards.join('');
@@ -1160,11 +1222,12 @@ export function renderAll() {
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/50';
     tipText.textContent = 'Load your physical Arsenal if desired and draw your hand back up to Intellect, then click Start Opponent Turn when ready.';
   } else if (state.chain.active && state.chain.isInstantInterrupt) {
-    banner.textContent = `❄️ ${state.ai.name.toUpperCase()} INSTANT ON YOUR TURN — Resolve Arcane & Frostbite!`;
+    const instIcon = state.ai.archetypeId === 'kano' ? '🔥' : '❄️';
+    banner.textContent = `${instIcon} ${state.ai.name.toUpperCase()} INSTANT ON YOUR TURN — Resolve Arcane${state.chain.createdFrostbite > 0 ? ' & Frostbite' : ''}!`;
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/60';
     tipText.textContent = state.chain.createdFrostbite > 0
-      ? 'Iyslander played an Ice card on your turn! Create a Frostbite token under your control (+1 cost to your next card/ability), then enter Arcane Barrier prevented and resolve.'
-      : 'Iyslander responded at Instant speed on your turn! Enter any Arcane Barrier prevented from your physical cards, then click Confirm & Resolve.';
+      ? `${state.ai.name} played an Ice card on your turn! Create a Frostbite token under your control (+1 cost to your next card/ability), then enter Arcane Barrier prevented and resolve.`
+      : `${state.ai.name} responded at Instant speed on your turn! Enter any Arcane Barrier prevented from your physical cards, then click Confirm & Resolve.`;
   } else if (state.activeTurn === 'player') {
     banner.textContent = 'YOUR TURN — Play Physical Cards & Attack';
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';

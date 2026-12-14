@@ -1,6 +1,6 @@
 # Pitch & Parry — Solo Flesh and Blood AI Companion
 
-A solo tabletop companion app for **Flesh and Blood TCG** supporting **Silver Age (SAGE)** and **Classic Constructed (CC)** formats against **18 AI heroes** with official card imagery and click-to-zoom card inspection.
+A solo tabletop companion app for **Flesh and Blood TCG** supporting **Silver Age (SAGE)** and **Classic Constructed (CC)** formats against **28 AI heroes** with official card imagery and click-to-zoom card inspection.
 
 ## Getting Started
 
@@ -31,6 +31,6 @@ PitchAndParry/
     ├── engine.js           # AI turn engine, blocking heuristics & combat chain
     ├── render.js           # Setup gallery, HUD, combat chain & log views
     └── data/
-        ├── heroes.json     # 18 heroes, weapons, equipment & card pools
+        ├── heroes.json     # 28 heroes, weapons, equipment & card pools
         └── fallbackArt.js  # Offline SVG artwork fallbacks
 ```

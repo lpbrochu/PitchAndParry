@@ -143,6 +143,215 @@ export const ART_LIBRARY = {
           <polygon points="110,28 136,68 110,108 84,68" fill="#312e81" stroke="#99f6e4" stroke-width="2.5"/>
           <circle cx="110" cy="68" r="11" fill="#5eead4"/>
         </svg>`,
+      assassin_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_assn" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#09090b"/><stop offset="55%" stop-color="#3b0764"/><stop offset="100%" stop-color="#be123c"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_assn)"/>
+          <path d="M70 24 L110 10 L150 24 L140 82 L80 82 Z" fill="#18181b" stroke="#a855f7" stroke-width="2"/>
+          <path d="M92 50 L104 54 M128 50 L116 54" stroke="#f43f5e" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M40 118 L178 36" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+          <path d="M44 40 L176 116" stroke="#fda4af" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      prism_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_prism" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e1b4b"/><stop offset="50%" stop-color="#eab308"/><stop offset="100%" stop-color="#fef9c3"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_prism)"/>
+          <circle cx="110" cy="54" r="36" fill="none" stroke="#fef08a" stroke-width="3"/>
+          <polygon points="110,18 144,86 76,86" fill="#fef08a" opacity="0.35" stroke="#ffffff" stroke-width="2"/>
+          <path d="M64 140 L86 82 L134 82 L156 140 Z" fill="#312e81" stroke="#fde047" stroke-width="2"/>
+        </svg>`,
+      aurora_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_aur" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e1b4b"/><stop offset="50%" stop-color="#ec4899"/><stop offset="100%" stop-color="#fde047"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_aur)"/>
+          <polyline points="130,10 96,64 124,64 86,130" fill="none" stroke="#fef08a" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="110" cy="56" r="24" fill="#4c1d95" opacity="0.7" stroke="#f9a8d4" stroke-width="2"/>
+        </svg>`,
+      oldhim_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_old" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#082f49"/><stop offset="55%" stop-color="#0369a1"/><stop offset="100%" stop-color="#15803d"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_old)"/>
+          <path d="M74 26 L146 26 L152 74 L110 104 L68 74 Z" fill="#0c4a6e" stroke="#bae6fd" stroke-width="3"/>
+          <polygon points="110,36 124,62 110,88 96,62" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.8"/>
+        </svg>`,
+      levia_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_lev" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#09090b"/><stop offset="55%" stop-color="#581c87"/><stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_lev)"/>
+          <circle cx="110" cy="58" r="30" fill="#2e1065" stroke="#e11d48" stroke-width="2.5"/>
+          <path d="M48 24 Q80 62 72 96 M172 24 Q140 62 148 96" stroke="#c084fc" stroke-width="4" fill="none"/>
+        </svg>`,
+      boltyn_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_bolt" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#422006"/><stop offset="50%" stop-color="#d97706"/><stop offset="100%" stop-color="#fef08a"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_bolt)"/>
+          <circle cx="110" cy="52" r="34" fill="#fef08a" opacity="0.35"/>
+          <path d="M40 120 L180 20" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M66 140 L86 80 L134 80 L154 140 Z" fill="#78350f" stroke="#fde047" stroke-width="2"/>
+        </svg>`,
+      lexi_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_lexi" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#083344"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#facc15"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_lexi)"/>
+          <path d="M136 16 Q184 70 136 124" stroke="#7dd3fc" stroke-width="5" fill="none"/>
+          <line x1="56" y1="70" x2="190" y2="70" stroke="#fde047" stroke-width="4"/>
+        </svg>`,
+      verdance_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_verd" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#052e16"/><stop offset="55%" stop-color="#15803d"/><stop offset="100%" stop-color="#f43f5e"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_verd)"/>
+          <circle cx="110" cy="58" r="26" fill="#881337" stroke="#fda4af" stroke-width="2.5"/>
+          <path d="M64 140 L86 82 L134 82 L156 140 Z" fill="#14532d" stroke="#86efac" stroke-width="2"/>
+        </svg>`,
+      kayo_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_kayo" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#290d0d"/><stop offset="55%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_kayo)"/>
+          <circle cx="110" cy="56" r="28" fill="#7f1d1d" stroke="#fbbf24" stroke-width="3"/>
+          <path d="M44 114 L92 66 M56 124 L104 76 M68 134 L116 86" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M60 140 L80 84 L140 84 L160 140 Z" fill="#450a0a" stroke="#f97316" stroke-width="2.2"/>
+        </svg>`,
+      nuu_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_nuu" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#020617"/><stop offset="50%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#14b8a6"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_nuu)"/>
+          <path d="M36 92 Q110 24 184 92 Q110 64 36 92 Z" fill="#2dd4bf" opacity="0.28" stroke="#5eead4" stroke-width="2"/>
+          <circle cx="110" cy="58" r="22" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <path d="M96 54 L105 57 M124 54 L115 57" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      zen_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_zen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0c1a2e"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_zen)"/>
+          <circle cx="110" cy="58" r="42" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="8 4"/>
+          <polygon points="110,24 134,58 110,92 86,58" fill="#075985" stroke="#fde68a" stroke-width="2.5"/>
+          <path d="M40 108 L180 34" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`,
+      florian_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_flor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#052e16"/><stop offset="55%" stop-color="#3f6212"/><stop offset="100%" stop-color="#9333ea"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_flor)"/>
+          <path d="M52 122 Q110 18 168 52" stroke="#a3e635" stroke-width="5" fill="none"/>
+          <polygon points="110,24 134,62 110,100 86,62" fill="#3b0764" opacity="0.8" stroke="#86efac" stroke-width="2.5"/>
+        </svg>`,
+      kano_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_kano" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2a0808"/><stop offset="50%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f97316"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_kano)"/>
+          <circle cx="110" cy="62" r="36" fill="#fb923c" opacity="0.32" stroke="#fde047" stroke-width="2.5"/>
+          <polygon points="110,16 128,54 166,62 128,74 110,112 92,74 54,62 92,54" fill="#fef08a" opacity="0.85"/>
+        </svg>`,
+      victor_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_vic" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2e1065"/><stop offset="50%" stop-color="#b45309"/><stop offset="100%" stop-color="#fde047"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_vic)"/>
+          <polygon points="74,44 88,20 110,36 132,20 146,44" fill="#facc15" stroke="#fef9c3" stroke-width="2"/>
+          <path d="M76 46 L144 46 L148 86 L110 112 L72 86 Z" fill="#78350f" stroke="#fde047" stroke-width="3"/>
+        </svg>`,
+      dromai_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_dro" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1c1917"/><stop offset="50%" stop-color="#991b1b"/><stop offset="100%" stop-color="#fbbf24"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_dro)"/>
+          <path d="M30 96 C62 28 98 36 110 16 C122 36 158 28 190 96 C154 74 130 84 110 66 C90 84 66 74 30 96 Z" fill="#ef4444" opacity="0.7" stroke="#fde047" stroke-width="2"/>
+          <circle cx="110" cy="78" r="18" fill="#450a0a" stroke="#fbbf24" stroke-width="2"/>
+        </svg>`,
+      kassai_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_kas" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#451a03"/><stop offset="55%" stop-color="#c2410c"/><stop offset="100%" stop-color="#facc15"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_kas)"/>
+          <path d="M38 118 L178 24" stroke="#fef08a" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M42 24 L182 118" stroke="#fed7aa" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="110" cy="70" r="20" fill="#9a3412" stroke="#fde047" stroke-width="2.5"/>
+        </svg>`,
+      dash_io_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_dio" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#090d16"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#f43f5e"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_dio)"/>
+          <rect x="74" y="34" width="72" height="46" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="86" y1="57" x2="134" y2="57" stroke="#f43f5e" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="46" cy="40" r="18" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 4"/>
+          <circle cx="174" cy="100" r="22" fill="none" stroke="#fb7185" stroke-width="3" stroke-dasharray="6 4"/>
+        </svg>`,
+      riptide_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_rip" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#042f2e"/><stop offset="55%" stop-color="#0f766e"/><stop offset="100%" stop-color="#4d7c0f"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_rip)"/>
+          <path d="M136 16 Q182 70 136 124" stroke="#5eead4" stroke-width="5" fill="none"/>
+          <line x1="52" y1="70" x2="188" y2="70" stroke="#bef264" stroke-width="4"/>
+          <path d="M20 116 Q65 96 110 116 T200 116" stroke="#2dd4bf" stroke-width="3" fill="none"/>
+        </svg>`,
       slash_red: `
         <svg viewBox="0 0 200 110" class="w-full h-full object-cover">
           <rect width="200" height="110" fill="#1f090d"/>

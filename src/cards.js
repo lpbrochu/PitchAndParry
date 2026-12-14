@@ -22,7 +22,8 @@ export function formatKeywordsBold(text) {
   const keywords = [
     'Go Again', 'Go again', 'Dominate', 'Crush', 'Intimidate', 'Combo',
     'Reprise', 'Boost', 'Arcane', 'Temper', 'Battleworn', 'Blade Break',
-    'Ward', 'Phantasm', 'Overpower', 'Transcend', 'Rupture',
+    'Ward', 'Phantasm', 'Overpower', 'Transcend', 'Rupture', 'Clash',
+    'Stealth', 'Decompose', 'Crank', 'Charge',
   ];
   let out = text;
   for (const kw of keywords) {
