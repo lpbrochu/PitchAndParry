@@ -1,7 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -13,6 +13,12 @@ import {
   setupConfig,
   state,
 } from './state.js';
+import {
+  formatSavedTimestamp,
+  listManualSaves,
+  persistAutosave,
+  readAutosave,
+} from './storage.js';
 
 export function updateUndoButton() {
   const btn = document.getElementById('undoBtn');
@@ -25,6 +31,219 @@ export function updateHeaderFormatBadge() {
   badge.textContent = setupConfig.format === 'sage'
     ? `SILVER AGE • ${setupConfig.startingLife} HP`
     : `CLASSIC CONSTRUCTED • ${setupConfig.startingLife} HP`;
+}
+
+export function syncSetupControlsUI() {
+  const lifeInput = document.getElementById('customLifeInput');
+  if (lifeInput) lifeInput.value = setupConfig.startingLife;
+
+  const arch = ARCHETYPES[setupConfig.playerHeroId];
+  const defaultSageLife = arch ? getHeroLife(arch, 'sage') : 20;
+  const defaultCCLife = arch ? getHeroLife(arch, 'cc') : 40;
+  const isStandardSage = setupConfig.format === 'sage' && setupConfig.startingLife === defaultSageLife;
+  const isStandardCC = setupConfig.format === 'cc' && setupConfig.startingLife === defaultCCLife;
+
+  const presetSage = document.getElementById('presetSage');
+  if (presetSage) {
+    presetSage.className = `py-2 px-3 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center leading-tight ${
+      isStandardSage ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-obsidian border-slate-700 text-slate-300 hover:border-slate-500'
+    }`;
+  }
+  const presetCC = document.getElementById('presetCC');
+  if (presetCC) {
+    presetCC.className = `py-2 px-3 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center leading-tight ${
+      isStandardCC ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-obsidian border-slate-700 text-slate-300 hover:border-slate-500'
+    }`;
+  }
+
+  const note = document.getElementById('formatDetailNote');
+  if (note) {
+    note.textContent = setupConfig.format === 'sage'
+      ? 'Silver Age (SAGE): Young Hero • 20 HP • Common, Rare & Basic'
+      : 'Classic Constructed (CC): Adult Hero • 40 HP • Full Tournament Pool';
+  }
+
+  const firstPlayerBtn = document.getElementById('firstPlayerBtn');
+  if (firstPlayerBtn) {
+    firstPlayerBtn.className = `px-4 py-2 rounded-lg text-xs font-bold border transition ${
+      setupConfig.firstPlayer === 'player' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slateforge border-slate-700 text-slate-300'
+    }`;
+  }
+  const firstAiBtn = document.getElementById('firstAiBtn');
+  if (firstAiBtn) {
+    firstAiBtn.className = `px-4 py-2 rounded-lg text-xs font-bold border transition ${
+      setupConfig.firstPlayer === 'ai' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slateforge border-slate-700 text-slate-300 hover:border-slate-500'
+    }`;
+  }
+
+  [0, 2, 3, 4].forEach((val) => {
+    const btn = document.getElementById(`abSideboard${val}`);
+    if (!btn) return;
+    const active = (setupConfig.aiArcaneBarrier || 0) === val;
+    btn.className = `px-3 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
+      active
+        ? (val === 0 ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-purple-500/25 border-purple-400 text-purple-100')
+        : 'bg-slateforge border-slate-700 text-slate-300 hover:border-purple-400'
+    }`;
+  });
+
+  updateHeaderFormatBadge();
+  renderSetupArchetypes();
+}
+
+export function updateHeaderSaveButton() {
+  const btn = document.getElementById('headerSaveLoadBtn');
+  const labelEl = document.getElementById('headerSaveLoadLabel');
+  const countEl = document.getElementById('headerSaveLoadCount');
+  if (!btn || !labelEl || !countEl) return;
+
+  const manualCount = listManualSaves().length;
+  const hasAutosave = !!readAutosave();
+
+  if (state) {
+    labelEl.textContent = 'Save / Load';
+    btn.title = state.gameOver
+      ? 'Save final match snapshot or load another saved match'
+      : 'Match autosaved automatically • Click to manage save slots or export .JSON';
+    if (manualCount > 0) {
+      countEl.textContent = String(manualCount);
+      countEl.classList.remove('hidden');
+    } else {
+      countEl.classList.add('hidden');
+    }
+  } else {
+    const totalAvailable = manualCount + (hasAutosave ? 1 : 0);
+    labelEl.textContent = totalAvailable > 0 ? 'Saved Games' : 'Load Save';
+    btn.title = 'Resume a saved match or import a .JSON save file';
+    if (totalAvailable > 0) {
+      countEl.textContent = String(totalAvailable);
+      countEl.classList.remove('hidden');
+    } else {
+      countEl.classList.add('hidden');
+    }
+  }
+}
+
+function renderMiniHeroAvatar(archId, format) {
+  const arch = archId && Object.hasOwn(ARCHETYPES, archId) ? ARCHETYPES[archId] : null;
+  if (!arch) {
+    return '<div class="w-9 h-11 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-sm shrink-0">⚔️</div>';
+  }
+  const imgUrl = format === 'sage' ? arch.youngImg : arch.adultImg;
+  const displayName = format === 'sage' ? arch.youngName : arch.adultName;
+  const artSvg = ART_LIBRARY[arch.heroArt] || ART_LIBRARY.ninja_hero;
+  return `
+    <div class="w-9 h-11 rounded-lg overflow-hidden border border-amber-500/50 bg-slate-950 shrink-0">
+      <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628" loading="lazy" decoding="async"
+        class="w-full h-full object-cover object-top"
+        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+      <div class="hidden w-full h-full">${artSvg}</div>
+    </div>
+  `;
+}
+
+export function renderSetupSavedGamesBanner() {
+  const slot = document.getElementById('setupSavedMatchBanner');
+  if (!slot) return;
+
+  const autosave = readAutosave();
+  const manualSaves = listManualSaves();
+
+  if (autosave) {
+    const s = autosave.summary;
+    const turnLabel = s.isTurnZero ? 'Turn 0 (Opening)' : `Turn ${s.turnNumber}`;
+    const formatBadge = s.format === 'cc' ? 'CC' : 'SAGE';
+    slot.innerHTML = `
+      <div class="bg-gradient-to-r from-emerald-950/60 via-obsidian to-amber-950/40 border border-emerald-500/45 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5 shadow-lg">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center -space-x-2 shrink-0">
+            ${renderMiniHeroAvatar(s.playerHeroId, s.format)}
+            ${renderMiniHeroAvatar(s.aiArchetypeId, s.format)}
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider">
+                ⚡ Match in Progress (Autosaved)
+              </span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 font-mono text-[10px] font-bold text-amber-300">${formatBadge}</span>
+              <span class="text-[11px] text-slate-400">${escapeAttr(formatSavedTimestamp(autosave.savedAt))}</span>
+            </div>
+            <div class="text-sm sm:text-base font-display font-bold text-white mt-1 truncate">
+              ${escapeAttr(s.playerName)} <span class="font-mono text-xs text-emerald-400">(❤️ ${s.playerLife})</span>
+              <span class="text-slate-500 font-sans text-xs mx-1">vs.</span>
+              ${escapeAttr(s.aiName)} <span class="font-mono text-xs text-red-400">(❤️ ${s.aiLife})</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-0.5">
+              <strong>${turnLabel}</strong> • ${escapeAttr(s.phaseLabel)} • AI Hand: ${s.aiHandCount} • AI Deck: ${s.aiDeckCount}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="resumeAutosavedMatch()"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold tracking-wide shadow-md transition cursor-pointer">
+            ▶️ Resume Match
+          </button>
+          <button type="button" onclick="openSaveLoadModal()"
+            class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition cursor-pointer">
+            📂 Saved Games${manualSaves.length > 0 ? ` (${manualSaves.length})` : ''}
+          </button>
+          <button type="button" onclick="discardAutosaveFromBanner()"
+            title="Discard autosaved match"
+            class="px-2.5 py-2.5 rounded-xl bg-obsidian hover:bg-red-950/60 border border-slate-700 hover:border-red-500/50 text-slate-400 hover:text-red-200 text-xs font-bold transition cursor-pointer">
+            ✕ Discard
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (manualSaves.length > 0) {
+    const latest = manualSaves[0];
+    const s = latest.summary;
+    slot.innerHTML = `
+      <div class="bg-obsidian/85 border border-amber-500/35 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center -space-x-2 shrink-0">
+            ${renderMiniHeroAvatar(s.playerHeroId, s.format)}
+            ${renderMiniHeroAvatar(s.aiArchetypeId, s.format)}
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-amber-300 flex flex-wrap items-center gap-1.5">
+              <span>💾 ${manualSaves.length} Saved Match${manualSaves.length === 1 ? '' : 'es'} Available</span>
+              <span class="text-[11px] font-normal text-slate-400">• Latest: ${escapeAttr(formatSavedTimestamp(latest.savedAt))}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-semibold text-white truncate mt-0.5">
+              ${escapeAttr(latest.label)} <span class="text-slate-400 font-normal">(${escapeAttr(s.phaseLabel)} • ❤️ ${s.playerLife} vs ❤️ ${s.aiLife})</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="loadManualSlotById('${escapeAttr(latest.id)}')"
+            class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/60 text-amber-200 text-xs font-extrabold transition cursor-pointer">
+            ▶️ Load Latest
+          </button>
+          <button type="button" onclick="openSaveLoadModal()"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
+            📂 All Saves &amp; Import
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  slot.innerHTML = `
+    <div class="bg-obsidian/65 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <span class="text-xs text-slate-400">
+        💾 Matches in progress autosave automatically. Have a exported <code class="text-amber-300 font-mono">.json</code> save file?
+      </span>
+      <button type="button" onclick="openSaveLoadModal()"
+        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-bold transition cursor-pointer">
+        📂 Import / Load Save
+      </button>
+    </div>
+  `;
 }
 
 export function renderHeroClassFilters() {
@@ -177,6 +396,8 @@ export function renderSetupArchetypes() {
   if (previewSlot) {
     previewSlot.innerHTML = renderHeroCard(ARCHETYPES[setupConfig.archetypeId], setupConfig.format, 'compact');
   }
+  renderSetupSavedGamesBanner();
+  updateHeaderSaveButton();
 }
 
 export function showGameOverModal(playerWon) {
@@ -205,6 +426,10 @@ export function renderAIDiseaseTokens() {
   const tokens = state.ai.tokens || { bloodrot: 0, frailty: 0, inertia: 0 };
   const activeKeys = DISEASE_TOKEN_ORDER.filter((k) => (tokens[k] || 0) > 0);
   const runechants = state.ai.runechants || 0;
+  const embodimentOfEarth = state.ai.embodimentOfEarth || 0;
+  const earthBanishedCount = (state.ai.banished || []).filter(
+    (c) => c?.isEarth || (c?.cardType || '').toLowerCase().includes('earth'),
+  ).length;
   const spectralShields = state.ai.spectralShields || 0;
   const spectralShieldCounters = state.ai.spectralShieldCounters || 0;
   const mordredBonus = state.ai.mordredTideBonus || 0;
@@ -258,6 +483,36 @@ export function renderAIDiseaseTokens() {
             </div>
           </div>
         </button>
+      </div>
+    `);
+  }
+  if (embodimentOfEarth > 0) {
+    const eoeKey = registerInspectableCard(EMBODIMENT_OF_EARTH_TOKEN, `ACTIVE ×${embodimentOfEarth}`, 'bg-emerald-500 text-slate-950');
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border bg-emerald-950/70 border-emerald-500/60 text-emerald-200">
+        <button type="button" onclick="openCardInspectByKey('${eoeKey}')" title="Click to zoom Embodiment of Earth"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(EMBODIMENT_OF_EARTH_TOKEN.img)}" alt="Embodiment of Earth" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-white/25 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">🌿 Embodiment of Earth</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-emerald-300">×${embodimentOfEarth}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">+${embodimentOfEarth}🛡️ on non-attack & Earth blocks</div>
+          </div>
+        </button>
+      </div>
+    `);
+  }
+  if (state.ai.archetypeId === 'florian' && earthBanishedCount > 0) {
+    const online = earthBanishedCount >= 4;
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${online ? 'bg-emerald-950/80 border-emerald-400/70 text-emerald-200' : 'bg-slate-900/80 border-emerald-700/50 text-emerald-300/90'} text-xs font-bold">
+        <span>🌱 Earth Banished</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] ${online ? 'text-emerald-300' : 'text-slate-300'}">${earthBanishedCount}/4${online ? ' ✓' : ''}</span>
+        <span class="text-[10px] opacity-80">${online ? '(+1 token per trigger!)' : '(Decompose to unlock +1)'}</span>
       </div>
     `);
   }
@@ -454,9 +709,43 @@ function renderInstantArcanePanel() {
 }
 
 export function renderChainArea() {
+  if (!state) return;
+  persistAutosave();
+  updateHeaderSaveButton();
+
   const box = document.getElementById('combatChainBox');
   const linkBadge = document.getElementById('chainLinkBadge');
   const content = document.getElementById('chainContent');
+
+  if (state.gameOver) {
+    box.classList.remove('chain-active', 'border-amber-500/50');
+    linkBadge.textContent = state.winner === 'player' ? '(Victory)' : '(Defeat)';
+    const playerWon = state.winner === 'player';
+    content.innerHTML = `
+      <div class="bg-obsidian/85 border ${playerWon ? 'border-amber-500/50' : 'border-red-500/40'} rounded-xl p-5 text-center space-y-3">
+        <div class="text-4xl">${playerWon ? '🏆' : '⚔️'}</div>
+        <h4 class="font-display text-xl font-extrabold ${playerWon ? 'text-amber-400' : 'text-red-300'}">
+          ${playerWon ? 'VICTORY IN THE ARENA!' : 'DEFEAT IN THE ARENA'}
+        </h4>
+        <p class="text-xs sm:text-sm text-slate-300">
+          ${playerWon
+            ? `You defeated ${escapeAttr(state.ai.name)} with ${state.player.life} HP remaining.`
+            : `${escapeAttr(state.ai.name)} outlasted your defenses with ${state.ai.life} HP left.`}
+        </p>
+        <div class="pt-1 flex flex-wrap justify-center gap-2.5">
+          <button type="button" onclick="rematch()"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 font-bold text-xs sm:text-sm text-white shadow-lg cursor-pointer">
+            🔄 Rematch Same Hero
+          </button>
+          <button type="button" onclick="confirmNewMatch()"
+            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-xs sm:text-sm text-slate-200 border border-slate-700 cursor-pointer">
+            🏛️ Change Hero
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   if (state.chain.active || state.pendingInstantArcane) {
     box.classList.add('chain-active', 'border-amber-500/50');
@@ -1896,7 +2185,16 @@ export function renderAll() {
 
   const banner = document.getElementById('activeTurnBanner');
   const tipText = document.getElementById('coachTipText');
-  if (state.pendingInstantArcane) {
+  if (state.gameOver) {
+    const playerWon = state.winner === 'player';
+    banner.textContent = playerWon
+      ? `🏆 VICTORY — Defeated ${state.ai.name}!`
+      : `⚔️ DEFEAT — ${state.ai.name} Prevails`;
+    banner.className = playerWon
+      ? 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/25 text-amber-200 border border-amber-400/60'
+      : 'px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40';
+    tipText.textContent = 'Match complete! Review the final board and combat log, click Undo to step back, or start a Rematch / New Match.';
+  } else if (state.pendingInstantArcane) {
     banner.textContent = '✨ INSTANT ARCANE ON THE STACK — Resolve & Return to Combat';
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-purple-500/25 text-purple-200 border border-purple-400/60';
     tipText.textContent = `Review ${state.ai.name}'s Arcane Barrier pitch response, apply any Amp modifiers if needed, then click Resolve Arcane to deal damage and resume your combat step.`;

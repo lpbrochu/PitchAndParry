@@ -77,3 +77,15 @@ export const SPECTRAL_SHIELD_TOKEN = {
   img: 'https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST158.png',
   text: 'Ward 1 (If your hero would be dealt damage, destroy this to prevent 1 of that damage.)',
 };
+
+export const EMBODIMENT_OF_EARTH_TOKEN = {
+  id: 'embodiment_of_earth',
+  name: 'Embodiment of Earth',
+  icon: '🌿',
+  shortEffect: 'Non-attack actions & Earth blocks +1🛡️',
+  cardType: 'Earth Token • Aura',
+  rarity: 'T',
+  art: 'rune_spell',
+  img: 'https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS025.png',
+  text: 'Non-attack action cards you control have +1 Defense while defending. At the beginning of your action phase, destroy Embodiment of Earth.',
+};

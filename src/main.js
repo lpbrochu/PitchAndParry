@@ -77,6 +77,24 @@ import {
   triggerPlayerRunechant,
   undoAction,
 } from './engine.js';
+import {
+  clearAutosaveFromModal,
+  closeSaveLoadModal,
+  deleteSlotFromModal,
+  discardAutosaveFromBanner,
+  exportAutosaveFromModal,
+  exportCurrentMatchClick,
+  exportSlotFromModal,
+  handleSaveNewSlotSubmit,
+  loadAutosaveFromModal,
+  loadManualSlotById,
+  onSaveSlotNameInput,
+  openSaveLoadModal,
+  overwriteSlotFromModal,
+  resumeAutosavedMatch,
+  setupSaveLoadModalBindings,
+  triggerImportSaveFile,
+} from './saveModal.js';
 
 function onHeroSearchInput(val) {
   filters.heroQuery = (val || '').trim().toLowerCase();
@@ -245,9 +263,25 @@ Object.assign(window, {
   closeCardInspectModal,
   closeGameOverModal,
   toggleRulesModal,
+  openSaveLoadModal,
+  closeSaveLoadModal,
+  onSaveSlotNameInput,
+  handleSaveNewSlotSubmit,
+  exportCurrentMatchClick,
+  resumeAutosavedMatch,
+  discardAutosaveFromBanner,
+  loadAutosaveFromModal,
+  exportAutosaveFromModal,
+  clearAutosaveFromModal,
+  loadManualSlotById,
+  overwriteSlotFromModal,
+  exportSlotFromModal,
+  deleteSlotFromModal,
+  triggerImportSaveFile,
 });
 
 setupDialogBackdropDismiss();
+setupSaveLoadModalBindings();
 
 const peekDlg = document.getElementById('peekDeckModal');
 if (peekDlg) {

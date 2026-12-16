@@ -25,11 +25,18 @@ export function clearHistory() {
   historyStack = [];
 }
 
+export function setHistory(newHistory) {
+  historyStack = Array.isArray(newHistory) ? cloneState(newHistory) : [];
+}
+
 export function clearInspectCache() {
   inspectedCardsCache = {};
 }
 
 export function cloneState(obj) {
+  if (typeof structuredClone === 'function') {
+    return structuredClone(obj);
+  }
   return JSON.parse(JSON.stringify(obj));
 }
 

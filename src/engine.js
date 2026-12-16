@@ -1,7 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESETS_BY_ID } from './data/allies.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
-import { renderFabCard } from './cards.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { closeCardInspectModal, renderFabCard } from './cards.js';
 import {
   addLog,
   clearHistory,
@@ -10,16 +10,24 @@ import {
   getHeroLife,
   popHistory,
   pushHistory,
+  setHistory,
   setState,
   setupConfig,
   state,
 } from './state.js';
 import {
+  persistAutosave,
+  validateAndNormalizeSavePayload,
+} from './storage.js';
+import {
   closeGameOverModal,
   renderAll,
   renderChainArea,
+  renderSetupSavedGamesBanner,
   showGameOverModal,
+  syncSetupControlsUI,
   updateHeaderFormatBadge,
+  updateHeaderSaveButton,
   updateUndoButton,
 } from './render.js';
 
@@ -30,6 +38,7 @@ function saveUndoSnapshot() {
 
 export function undoAction() {
   if (!popHistory()) return;
+  closeGameOverModal();
   updateUndoButton();
   renderAll();
 }
@@ -278,6 +287,7 @@ export function startMatch() {
         inertia: 0,
       },
       runechants: 0,
+      embodimentOfEarth: 0,
       spectralShields: 0,
       spectralShieldCounters: 0,
       spectralShieldList: [],
@@ -377,9 +387,53 @@ export function startMatch() {
 }
 
 export function confirmNewMatch() {
+  if (state && !state.gameOver) {
+    persistAutosave();
+  }
+  closeGameOverModal();
+  closePeekDeckModal();
+  closeCardInspectModal();
+  setState(null);
+  clearHistory();
+  updateUndoButton();
   document.getElementById('gameScreen').classList.add('hidden');
   document.getElementById('headerControls').classList.add('hidden');
   document.getElementById('setupScreen').classList.remove('hidden');
+  renderSetupSavedGamesBanner();
+  updateHeaderSaveButton();
+}
+
+export function restoreMatchFromSave(rawPayload) {
+  const normalized = validateAndNormalizeSavePayload(rawPayload);
+  const st = normalized.state;
+
+  setupConfig.format = st.format;
+  if (st.player.heroId && Object.hasOwn(ARCHETYPES, st.player.heroId)) {
+    setupConfig.playerHeroId = st.player.heroId;
+  }
+  setupConfig.playerName = st.player.name;
+  setupConfig.startingLife = st.player.maxLife || st.player.life || (st.format === 'sage' ? 20 : 40);
+  setupConfig.archetypeId = st.ai.archetypeId;
+  setupConfig.aiArcaneBarrier = Math.max(0, Math.min(4, parseInt(st.ai.sideboardABLevel ?? normalized.setupConfig?.aiArcaneBarrier ?? 0, 10) || 0));
+  if (normalized.setupConfig?.firstPlayer === 'ai' || normalized.setupConfig?.firstPlayer === 'player') {
+    setupConfig.firstPlayer = normalized.setupConfig.firstPlayer;
+  }
+
+  closeGameOverModal();
+  closePeekDeckModal();
+  closeCardInspectModal();
+
+  setState(cloneState(st));
+  setHistory(normalized.history || []);
+  syncSetupControlsUI();
+  updateUndoButton();
+
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  document.getElementById('headerControls').classList.remove('hidden');
+
+  renderAll();
+  return normalized;
 }
 
 export function rematch() {
@@ -491,6 +545,7 @@ export function setCustomAllyField(field, val) {
   if (!state?.player?.allyForm) return;
   if (field === 'name') {
     state.player.allyForm.name = String(val ?? '');
+    persistAutosave();
     return;
   }
   if (field === 'power') {
@@ -2135,9 +2190,20 @@ export function computeAIBlocks(st, attack) {
       let bestIdx = -1;
       let bestScore = -Infinity;
 
+      const eoeActive = st.ai.embodimentOfEarth || 0;
+      const canDecomposeBlockNow = (() => {
+        const gy = st.ai.graveyard || [];
+        const earthCount = gy.filter((g) => isEarthCard(g)).length;
+        return earthCount >= 2 && gy.length >= 3;
+      })();
+
       st.ai.hand.forEach((card, idx) => {
-        const blk = card.block || 0;
-        if (blk <= 0) return;
+        const baseBlk = card.block || 0;
+        if (baseBlk <= 0) return;
+
+        const eoeBonus = (eoeActive > 0 && (card.isNonAttackAction || card.isBlockOnly)) ? eoeActive : 0;
+        const decompBonus = (card.decomposeOnBlock && canDecomposeBlockNow) ? (card.decomposeBonusBlock || 2) : 0;
+        const blk = baseBlk + eoeBonus + decompBonus;
 
         let keepPenalty = 0;
         if (isWizard && isIyslanderArsenalInstant(card)) {
@@ -2161,16 +2227,30 @@ export function computeAIBlocks(st, attack) {
 
       const [usedCard] = st.ai.hand.splice(bestIdx, 1);
       if (!st.ai.graveyard) st.ai.graveyard = [];
+
+      let effectiveBlock = usedCard.block || 0;
+      const blockNotes = [];
+      if (usedCard.decomposeOnBlock && tryAIDecompose(st, usedCard.name)) {
+        const dBonus = usedCard.decomposeBonusBlock || 2;
+        effectiveBlock += dBonus;
+        blockNotes.push(`+${dBonus} Decompose`);
+      }
+      if (eoeActive > 0 && (usedCard.isNonAttackAction || usedCard.isBlockOnly)) {
+        effectiveBlock += eoeActive;
+        blockNotes.push(`+${eoeActive} Embodiment of Earth`);
+      }
+
       st.ai.graveyard.push(usedCard);
 
-      totalBlock += usedCard.block;
-      breakdown.push(`${usedCard.name} (${usedCard.block} def)`);
+      totalBlock += effectiveBlock;
+      const noteSuffix = blockNotes.length > 0 ? ` [${blockNotes.join(', ')}]` : '';
+      breakdown.push(`${usedCard.name} (${effectiveBlock} def${noteSuffix})`);
       cardsUsed++;
 
       st.ai.revealedCards.push({
         card: usedCard,
-        role: `BLOCK (${usedCard.block} DEF)`,
-        badgeColor: 'bg-sky-400 text-slate-950',
+        role: `BLOCK (${effectiveBlock} DEF)`,
+        badgeColor: blockNotes.length > 0 ? 'bg-emerald-400 text-slate-950' : 'bg-sky-400 text-slate-950',
       });
       if (!firstRevealedCard) firstRevealedCard = usedCard;
       if (usedCard.clashOnBlock) {
@@ -2421,6 +2501,15 @@ export function beginAITurn() {
   state.ai.crosswrapUsedThisTurn = false;
   state.ai.arsenalLoadedFaceUpThisTurn = false;
   state.ai.createdAuraThisTurn = false;
+  if ((state.ai.embodimentOfEarth || 0) > 0) {
+    const expired = state.ai.embodimentOfEarth;
+    state.ai.embodimentOfEarth = 0;
+    addLog(
+      state,
+      `🌿 Start of Action Phase: ${state.ai.name}'s ${expired} Embodiment of Earth token${expired === 1 ? '' : 's'} expire${expired === 1 ? 's' : ''}.`,
+      'ai',
+    );
+  }
   if (Array.isArray(state.ai.spectralShieldList)) {
     state.ai.spectralShieldList.forEach((s) => { s.attackedThisTurn = false; });
   }
@@ -2584,16 +2673,87 @@ function tryActivateEnigmaHeroAbility(st, summary = null) {
   return true;
 }
 
+function isEarthCard(card) {
+  return !!(card && (card.isEarth || (card.cardType || '').toLowerCase().includes('earth')));
+}
+
+function getAIEarthBanishedCount(st) {
+  return (st.ai.banished || []).filter((c) => isEarthCard(c)).length;
+}
+
+function tryAIDecompose(st, reasonLabel) {
+  const gy = st.ai.graveyard || [];
+  const earthIndices = [];
+  for (let i = 0; i < gy.length; i++) {
+    if (isEarthCard(gy[i])) earthIndices.push(i);
+  }
+  if (earthIndices.length < 2 || gy.length < 3) return false;
+
+  // Banish 2 Earth cards and 1 other action card from graveyard
+  const toRemove = new Set([earthIndices[0], earthIndices[1]]);
+  let thirdIdx = -1;
+  for (let i = 0; i < gy.length; i++) {
+    if (!toRemove.has(i) && !isEarthCard(gy[i])) {
+      thirdIdx = i;
+      break;
+    }
+  }
+  if (thirdIdx === -1) {
+    for (let i = 0; i < gy.length; i++) {
+      if (!toRemove.has(i)) {
+        thirdIdx = i;
+        break;
+      }
+    }
+  }
+  if (thirdIdx === -1) return false;
+  toRemove.add(thirdIdx);
+
+  if (!st.ai.banished) st.ai.banished = [];
+  const removedSorted = Array.from(toRemove).sort((a, b) => b - a);
+  for (const idx of removedSorted) {
+    const [banishedCard] = gy.splice(idx, 1);
+    st.ai.banished.push(banishedCard);
+  }
+
+  const earthBanished = getAIEarthBanishedCount(st);
+  const onlineNote = (st.ai.archetypeId === 'florian' && earthBanished >= 4)
+    ? ' — Rotwood Harbinger ONLINE (+1 token/trigger)!'
+    : '';
+  addLog(
+    st,
+    `🌿 Decompose (${reasonLabel}): ${st.ai.name} banishes 2 Earth + 1 action card from graveyard (${earthBanished} Earth banished${onlineNote}).`,
+    'ai',
+  );
+  return true;
+}
+
+function createAIEmbodimentOfEarth(st, baseCount, reasonLabel) {
+  if (baseCount <= 0) return 0;
+  const florianBonus = (st.ai.archetypeId === 'florian' && getAIEarthBanishedCount(st) >= 4) ? 1 : 0;
+  const total = baseCount + florianBonus;
+  st.ai.embodimentOfEarth = (st.ai.embodimentOfEarth || 0) + total;
+  st.ai.createdAuraThisTurn = true;
+  const bonusNote = florianBonus > 0 ? ' (+1 Rotwood Harbinger — 4+ Earth banished)' : '';
+  addLog(
+    st,
+    `🌿 ${reasonLabel}: ${st.ai.name} creates ${total} Embodiment of Earth token${total === 1 ? '' : 's'}${bonusNote} (${st.ai.embodimentOfEarth} active).`,
+    'ai',
+    EMBODIMENT_OF_EARTH_TOKEN,
+  );
+  return total;
+}
+
 function createAIRunechants(st, baseCount, reasonLabel) {
   if (baseCount <= 0) return 0;
   const mordredBonus = st.ai.mordredTideBonus || 0;
-  const florianBonus = (st.ai.archetypeId === 'florian' && (st.ai.banished?.length || 0) >= 8) ? 1 : 0;
+  const florianBonus = (st.ai.archetypeId === 'florian' && getAIEarthBanishedCount(st) >= 4) ? 1 : 0;
   const total = baseCount + mordredBonus + florianBonus;
   st.ai.runechants = (st.ai.runechants || 0) + total;
   st.ai.createdAuraThisTurn = true;
   const bonusParts = [];
   if (mordredBonus > 0) bonusParts.push(`+${mordredBonus} Mordred Tide`);
-  if (florianBonus > 0) bonusParts.push('+1 Rotwood Harbinger (8+ banished)');
+  if (florianBonus > 0) bonusParts.push('+1 Rotwood Harbinger (4+ Earth banished)');
   const bonusNote = bonusParts.length > 0 ? ` (${bonusParts.join(', ')})` : '';
   addLog(
     st,
@@ -2634,6 +2794,43 @@ function resolveNonAttackAction(st, card, fromArsenal) {
       card,
     );
     createAIRunechants(st, eff.count || 1, card.name);
+  } else if (eff.type === 'germinate') {
+    const lifeGain = eff.lifeGain || 2;
+    st.ai.life += lifeGain;
+    addLog(
+      st,
+      `🌱 ${st.ai.name} plays ${card.name}${fromTag} (Florian Specialization) — Gains +${lifeGain} Life (now ${st.ai.life}❤️)!`,
+      'ai',
+      card,
+    );
+    createAIEmbodimentOfEarth(st, eff.embodiment || 1, card.name);
+    if ((eff.runechants || 0) > 0) {
+      createAIRunechants(st, eff.runechants, card.name);
+    }
+  } else if (eff.type === 'sowTomorrow') {
+    // Remove Sow Tomorrow from graveyard (where resolveNonAttackAction just pushed it) and banish it!
+    const selfIdx = st.ai.graveyard.lastIndexOf(card);
+    if (selfIdx !== -1) st.ai.graveyard.splice(selfIdx, 1);
+    if (!st.ai.banished) st.ai.banished = [];
+    st.ai.banished.push(card);
+
+    let recycledName = null;
+    const gyEarthIdx = st.ai.graveyard.findIndex((c) => isEarthCard(c));
+    if (gyEarthIdx !== -1) {
+      const [recycled] = st.ai.graveyard.splice(gyEarthIdx, 1);
+      st.ai.deck.unshift(recycled);
+      recycledName = recycled.name;
+    }
+    if (fromArsenal) {
+      drawAICards(st, st.ai.hand.length + 1);
+    }
+    const earthBanished = getAIEarthBanishedCount(st);
+    addLog(
+      st,
+      `🌱 ${st.ai.name} plays ${card.name}${fromTag} — ${recycledName ? `Recycles ${recycledName} to bottom of deck & ` : ''}banishes itself (${earthBanished} Earth banished)${fromArsenal ? ' and draws 1 card from Arsenal!' : '.'}`,
+      'ai',
+      card,
+    );
   } else if (eff.type === 'createSpectralShields') {
     addLog(
       st,
@@ -4107,26 +4304,46 @@ export function executeNextAIStep(st, depth = 0) {
       );
     }
 
-    // Florian Decompose mechanic: banish up to 3 graveyard cards & check 4+ banished threshold!
+    // Florian Decompose mechanic: banish 2 Earth + 1 action card from graveyard for payoff!
     let decomposePowerBonus = 0;
     const extraPowerSources = [];
-    if (chosen.card.decompose) {
-      const gy = st.ai.graveyard || [];
-      if (gy.length >= 2) {
-        const banishCount = Math.min(3, gy.length);
-        if (!st.ai.banished) st.ai.banished = [];
-        for (let b = 0; b < banishCount; b++) {
-          st.ai.banished.push(gy.shift());
+    if (chosen.card.decompose && tryAIDecompose(st, chosen.card.name)) {
+      if ((chosen.card.decomposeBonusPower || 0) > 0) {
+        decomposePowerBonus = chosen.card.decomposeBonusPower;
+        extraPowerSources.push('Decompose');
+      }
+      if ((chosen.card.decomposeLifeGain || 0) > 0) {
+        st.ai.life += chosen.card.decomposeLifeGain;
+        addLog(
+          st,
+          `💚 Decompose (${chosen.card.name}): ${st.ai.name} gains +${chosen.card.decomposeLifeGain} Life (now ${st.ai.life}❤️)!`,
+          'ai',
+          chosen.card,
+        );
+      }
+      if ((chosen.card.decomposeCreatesEmbodiment || 0) > 0) {
+        createAIEmbodimentOfEarth(st, chosen.card.decomposeCreatesEmbodiment, chosen.card.name);
+      }
+      if (chosen.card.decomposeDisruptHand) {
+        if (st.ai.hand.length > 0) {
+          const bottomed = st.ai.hand.pop();
+          st.ai.deck.unshift(bottomed);
         }
         addLog(
           st,
-          `🌿 Decompose (${chosen.card.name}): ${st.ai.name} banishes ${banishCount} cards from graveyard (${st.ai.banished.length} banished total)!`,
+          `🌿 Decompose (${chosen.card.name}): Both heroes put a card from hand on the bottom of their deck!`,
           'ai',
+          chosen.card,
         );
       }
-      if ((st.ai.banished?.length || 0) >= 4) {
-        decomposePowerBonus = chosen.card.decomposeBonusPower || 4;
-        extraPowerSources.push(`Decompose 4+ banished`);
+      if (chosen.card.decomposeDisruptArsenal && st.player.arsenal) {
+        st.player.arsenal = false;
+        addLog(
+          st,
+          `🌿 Decompose (${chosen.card.name}): Your Arsenal card is put on the bottom of your deck!`,
+          'ai',
+          chosen.card,
+        );
       }
     }
 
@@ -5133,6 +5350,9 @@ export function resolveAIAttackAgainstPlayer() {
     }
     if ((state.chain.cardObj?.createsSpectralShieldsOnHit || 0) > 0) {
       createAISpectralShields(state, state.chain.cardObj.createsSpectralShieldsOnHit, `${state.chain.cardName} On-Hit`);
+    }
+    if ((state.chain.cardObj?.createsEmbodimentOnHit || 0) > 0) {
+      createAIEmbodimentOfEarth(state, state.chain.cardObj.createsEmbodimentOnHit, `${state.chain.cardName} On-Hit`);
     }
     if (state.ai.archetypeId === 'runeblade' || state.ai.archetypeId === 'florian') {
       if (state.chain.cardName === 'Nebula Blade') {
