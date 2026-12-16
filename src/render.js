@@ -1,6 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
+import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -43,9 +44,67 @@ export function renderHeroClassFilters() {
   }).join('');
 }
 
+export function renderPlayerHeroPicker() {
+  const select = document.getElementById('playerHeroSelect');
+  const thumb = document.getElementById('playerHeroThumb');
+  if (!select) return;
+
+  const isSage = setupConfig.format === 'sage';
+  const allHeroes = Object.values(ARCHETYPES);
+  if (!ARCHETYPES[setupConfig.playerHeroId] && allHeroes.length > 0) {
+    setupConfig.playerHeroId = allHeroes[0].id;
+  }
+
+  const byClass = new Map();
+  for (const arch of allHeroes) {
+    const grp = arch.classGroup || arch.classLabel || 'Other';
+    if (!byClass.has(grp)) byClass.set(grp, []);
+    byClass.get(grp).push(arch);
+  }
+
+  const sortedGroups = [...byClass.keys()].sort((a, b) => a.localeCompare(b));
+  select.innerHTML = sortedGroups.map((grp) => {
+    const heroesInGroup = byClass.get(grp).sort((a, b) => {
+      const aName = isSage ? a.youngName : a.adultName;
+      const bName = isSage ? b.youngName : b.adultName;
+      return aName.localeCompare(bName);
+    });
+    const options = heroesInGroup.map((arch) => {
+      const name = isSage ? arch.youngName : arch.adultName;
+      const hp = getHeroLife(arch, setupConfig.format);
+      const selectedAttr = arch.id === setupConfig.playerHeroId ? ' selected' : '';
+      return `<option value="${escapeAttr(arch.id)}"${selectedAttr}>${name} (${hp} HP)</option>`;
+    }).join('');
+    return `<optgroup label="${escapeAttr(grp)}">${options}</optgroup>`;
+  }).join('');
+
+  const selectedArch = ARCHETYPES[setupConfig.playerHeroId];
+  if (selectedArch) {
+    setupConfig.playerName = isSage ? selectedArch.youngName : selectedArch.adultName;
+  }
+
+  if (thumb && selectedArch) {
+    const displayName = isSage ? selectedArch.youngName : selectedArch.adultName;
+    const imgUrl = isSage ? selectedArch.youngImg : selectedArch.adultImg;
+    const artSvg = ART_LIBRARY[selectedArch.heroArt] || ART_LIBRARY.ninja_hero;
+    thumb.innerHTML = `
+      <button type="button" onclick="inspectSetupHeroCard('${escapeAttr(selectedArch.id)}')"
+        title="Click to zoom ${escapeAttr(displayName)}"
+        class="group w-10 h-11 rounded-lg overflow-hidden border border-emerald-500/60 hover:border-amber-400 relative bg-slate-950 cursor-zoom-in transition block">
+        <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628"
+          class="w-full h-full object-cover object-top"
+          onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+        <div class="hidden w-full h-full">${artSvg}</div>
+        <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-xs" aria-hidden="true">🔍</span>
+      </button>
+    `;
+  }
+}
+
 export function renderSetupArchetypes() {
   const grid = document.getElementById('archetypeGrid');
   const isSage = setupConfig.format === 'sage';
+  renderPlayerHeroPicker();
   renderHeroClassFilters();
 
   const allHeroes = Object.values(ARCHETYPES);
@@ -146,6 +205,8 @@ export function renderAIDiseaseTokens() {
   const tokens = state.ai.tokens || { bloodrot: 0, frailty: 0, inertia: 0 };
   const activeKeys = DISEASE_TOKEN_ORDER.filter((k) => (tokens[k] || 0) > 0);
   const runechants = state.ai.runechants || 0;
+  const spectralShields = state.ai.spectralShields || 0;
+  const spectralShieldCounters = state.ai.spectralShieldCounters || 0;
   const mordredBonus = state.ai.mordredTideBonus || 0;
   const nextAtkBuff = state.ai.nextAttackBuff;
   const nextWepBuff = state.ai.nextWeaponBuff;
@@ -159,6 +220,44 @@ export function renderAIDiseaseTokens() {
         <span>😱 Intimidated</span>
         <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">×${intimidatedCount} face-down</span>
         <span class="text-[10px] opacity-80">(returns end of turn)</span>
+      </div>
+    `);
+  }
+  if (spectralShields > 0) {
+    const shieldList = Array.isArray(state.ai.spectralShieldList) && state.ai.spectralShieldList.length === spectralShields
+      ? state.ai.spectralShieldList
+      : Array.from({ length: spectralShields }, (_, i) => ({ counters: i === 0 ? spectralShieldCounters : 0 }));
+    const buffedShields = shieldList.filter((s) => (s.counters || 0) > 0);
+    const counterSummary = buffedShields.length > 0
+      ? buffedShields.map((s) => `+${s.counters}`).join(', ')
+      : '';
+    const ssKey = registerInspectableCard(
+      SPECTRAL_SHIELD_TOKEN,
+      `WARD ×${spectralShields}${spectralShieldCounters > 0 ? ` • +${spectralShieldCounters} COUNTER${spectralShieldCounters === 1 ? '' : 'S'}` : ''}`,
+      'bg-cyan-500 text-slate-950',
+    );
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border bg-cyan-950/70 border-cyan-400/60 text-cyan-200">
+        <button type="button" onclick="openCardInspectByKey('${ssKey}')" title="Click to zoom Spectral Shield"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(SPECTRAL_SHIELD_TOKEN.img)}" alt="Spectral Shield" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-white/25 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-white">🛡️ Spectral Shield</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-cyan-300">×${spectralShields}</span>
+              ${buffedShields.length > 0 ? `
+                <span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 font-mono text-[10px] font-extrabold text-amber-200">
+                  +${spectralShieldCounters}⚔️ (${counterSummary})
+                </span>
+              ` : ''}
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">
+              Ward ${spectralShields} total${buffedShields.length > 0 ? ` • ${buffedShields.length} shield${buffedShields.length === 1 ? '' : 's'} with +1 counters` : ' (destroys to prevent dmg)'}
+            </div>
+          </div>
+        </button>
       </div>
     `);
   }
@@ -292,25 +391,210 @@ export function renderAIRevealedCardStage() {
   }).join('');
 }
 
+function renderInstantArcanePanel() {
+  if (!state || state.gameOver) return '';
+  const form = state.player?.instantArcaneForm || { power: 3, onHit: false };
+  const getEqAB = (eq) => {
+    if (!eq || eq.broken) return 0;
+    if (typeof eq.arcaneBarrier === 'number') return eq.arcaneBarrier;
+    const m = String(eq.text || '').match(/Arcane Barrier\s+(\d+)/i);
+    return m ? parseInt(m[1], 10) : 0;
+  };
+  const aiAB = (state.ai.equipment || []).reduce((sum, eq) => sum + getEqAB(eq), 0);
+  const last = state.chain?.lastInstantArcane;
+
+  return `
+    <div class="bg-purple-950/30 border border-purple-500/45 rounded-xl p-3 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+          <span>✨</span> Cast Instant-Speed Arcane (Mid-Combat)
+        </span>
+        <span class="text-[10px] font-mono text-purple-200/85">
+          AI AB: <strong>${aiAB}</strong> • Hand: <strong>${state.ai.hand.length}</strong> • Pitch: <strong>${state.ai.floatingPitch}</strong>
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        ${[1, 2, 3, 4, 5, 6].map((p) => `
+          <button type="button" onclick="setInstantArcanePower(${p})"
+            class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border transition cursor-pointer ${
+              form.power === p
+                ? 'bg-purple-500/30 border-purple-400 text-purple-100'
+                : 'bg-obsidian border-slate-700 text-slate-300 hover:border-purple-400/60'
+            }">${p}</button>
+        `).join('')}
+        <button type="button" onclick="adjustInstantArcanePower(-1)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">-1</button>
+        <button type="button" onclick="adjustInstantArcanePower(1)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer">+1</button>
+        <button type="button" onclick="toggleInstantArcaneOnHit()"
+          title="Mark if spell has Surge or On-Hit effect (increases AI Arcane Barrier priority)"
+          class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+            form.onHit
+              ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+              : 'bg-obsidian border-slate-700 text-slate-400 hover:text-slate-200'
+          }">🎯 Surge / On-Hit</button>
+        <button type="button" onclick="triggerPlayerRunechant()"
+          title="Destroy 1 of your Runechants to deal 1 Arcane damage (triggers AI Arcane Barrier & Spectral Shield Ward)"
+          class="ml-auto px-2.5 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900/80 border border-purple-500/60 text-purple-200 text-xs font-bold transition cursor-pointer">
+          ✨ Runechant (1)
+        </button>
+        <button type="button" onclick="castPlayerInstantArcane()"
+          class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-xs font-extrabold shadow transition cursor-pointer">
+          ⚡ Cast ${form.power} Arcane
+        </button>
+      </div>
+
+      ${last ? `
+        <div class="runechant-feedback text-[11px] px-2.5 py-1.5 rounded-lg bg-obsidian/85 border border-purple-500/35 text-purple-100 leading-snug">
+          <strong class="text-purple-300">Last Instant (${last.power}✨):</strong> ${last.breakdown} →
+          <strong class="${last.netDamage > 0 ? 'text-amber-300' : 'text-emerald-300'}">${last.netDamage > 0 ? `${last.netDamage} Arcane damage (${last.aiLifeAfter} HP left)` : '0 damage'}</strong>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 export function renderChainArea() {
   const box = document.getElementById('combatChainBox');
   const linkBadge = document.getElementById('chainLinkBadge');
   const content = document.getElementById('chainContent');
 
-  if (state.chain.active) {
+  if (state.chain.active || state.pendingInstantArcane) {
     box.classList.add('chain-active', 'border-amber-500/50');
-    linkBadge.textContent = `(Link #${state.chain.linkNumber})`;
+    linkBadge.textContent = state.pendingInstantArcane
+      ? '(Instant on Stack)'
+      : `(Link #${state.chain.linkNumber})`;
   } else {
     box.classList.remove('chain-active', 'border-amber-500/50');
     linkBadge.textContent = state.chain.linkNumber > 0 ? `(${state.chain.linkNumber} Links Open)` : '(Ready)';
   }
 
+  // CASE 0: PLAYER INSTANT-SPEED ARCANE SPELL ON THE STACK (MID-COMBAT RESOLUTION)
+  if (state.pendingInstantArcane) {
+    const p = state.pendingInstantArcane;
+    const totalPower = Math.max(0, p.power + (p.bonusPower || 0));
+    const rawNetDmg = Math.max(0, totalPower - p.prevented);
+    const wardPrevent = Math.min(rawNetDmg, state.ai.spectralShields || 0);
+    const netDmg = Math.max(0, rawNetDmg - wardPrevent);
+    const pitchedCards = p.pitchedCards || [];
+    const contextLabel = state.chain.active
+      ? (state.chain.attacker === 'player'
+          ? `Your Attack (${state.chain.cardName}) Paused on Chain`
+          : `${state.ai.name}'s Attack (${state.chain.cardName}) Paused on Chain`)
+      : `${state.ai.name}'s End Phase Paused`;
+
+    content.innerHTML = `
+      <div class="bg-purple-950/35 border-2 border-purple-500/70 rounded-xl p-4 space-y-4 shadow-lg shadow-purple-950/40">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-purple-500/30 border border-purple-400/60 text-[10px] font-extrabold uppercase tracking-wider text-purple-100">
+                ⚡ Stack Priority — Instant Arcane
+              </span>
+              <span class="text-[11px] font-semibold text-slate-300">⏸️ ${contextLabel}</span>
+            </div>
+            <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-1">
+              Instant Arcane Spell (${totalPower}✨)${p.bonusPower ? ` <span class="text-amber-300 font-mono text-base">(${p.bonusPower > 0 ? `+${p.bonusPower}` : p.bonusPower} Amp)</span>` : ''}
+            </h4>
+          </div>
+
+          <div class="flex items-center gap-2 bg-obsidian p-2.5 rounded-xl border border-purple-500/40">
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Arcane</div>
+              <div class="font-mono text-2xl font-extrabold text-purple-300">${totalPower}</div>
+            </div>
+            <div class="text-slate-600 font-bold">-</div>
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">AI AB</div>
+              <div class="font-mono text-2xl font-extrabold text-sky-400">${p.prevented}</div>
+            </div>
+            ${wardPrevent > 0 ? `
+              <div class="text-slate-600 font-bold">-</div>
+              <div class="text-center px-2">
+                <div class="text-[10px] text-cyan-300 uppercase font-bold">Ward</div>
+                <div class="font-mono text-2xl font-extrabold text-cyan-300">${wardPrevent}</div>
+              </div>
+            ` : ''}
+            <div class="text-slate-600 font-bold">=</div>
+            <div class="text-center px-2">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Net Dmg</div>
+              <div class="font-mono text-2xl font-extrabold ${netDmg > 0 ? 'text-amber-400' : 'text-emerald-400'}">${netDmg}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clear Opponent Arcane Barrier Response Box -->
+        <div class="bg-obsidian/90 border border-purple-500/40 rounded-xl p-3.5 space-y-2.5">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+            <span>🛡️</span> ${state.ai.name}'s Arcane Barrier Response
+          </div>
+          <div class="space-y-1">
+            ${(p.breakdown || []).map((line) => `
+              <div class="text-xs sm:text-sm text-sky-200 font-medium flex items-start gap-2">
+                <span class="shrink-0">${p.prevented > 0 ? '✨' : '💥'}</span>
+                <span>${line}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          ${pitchedCards.length > 0 ? `
+            <div class="pt-2 border-t border-slate-800/80">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+                Cards Pitched by ${state.ai.name} for Arcane Barrier (Click to Zoom):
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${pitchedCards.map((pc) => {
+                  const pKey = registerInspectableCard(pc, `AB PITCH (+${pc.pitch || 0})`, 'bg-amber-500 text-slate-950');
+                  return `
+                    <button type="button" onclick="openCardInspectByKey('${pKey}')"
+                      class="flex items-center gap-2 p-1.5 pr-2.5 rounded-lg bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-left cursor-zoom-in transition">
+                      ${pc.img ? `<img src="${escapeAttr(pc.img)}" alt="${escapeAttr(pc.name)}" width="450" height="628" class="w-8 h-11 rounded object-cover shrink-0" onerror="this.style.display='none';" />` : ''}
+                      <div>
+                        <div class="text-xs font-bold text-amber-200">${pc.name}</div>
+                        <div class="text-[10px] text-amber-300/90">Pitched for +${pc.pitch || 0} resource</div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-300">
+            <span>
+              ${state.ai.name} now has <strong class="text-white">${state.ai.hand.length}</strong> card${state.ai.hand.length === 1 ? '' : 's'} in hand &amp; <strong class="text-amber-300">${state.ai.floatingPitch}</strong> floating pitch.
+            </span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] uppercase font-bold text-purple-300">Amp / Adjust:</span>
+              <button type="button" onclick="adjustPendingInstantArcane(-1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-slate-200 cursor-pointer">-1</button>
+              <button type="button" onclick="adjustPendingInstantArcane(1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-purple-200 cursor-pointer">+1</button>
+              <button type="button" onclick="adjustPendingInstantArcane(2)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-purple-200 cursor-pointer">+2</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="resolvePendingInstantArcane()"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-amber-600 hover:from-purple-500 hover:via-fuchsia-500 hover:to-amber-500 text-white font-extrabold text-sm tracking-wide shadow-lg transition cursor-pointer">
+          ⚡ RESOLVE ARCANE (${netDmg > 0 ? `Deal ${netDmg} Damage to ${state.ai.name} → ${Math.max(0, state.ai.life - netDmg)} HP` : '0 Damage — Fully Prevented'}) &amp; RETURN TO COMBAT
+        </button>
+      </div>
+    `;
+    return;
+  }
+
   // CASE 1: AI IS ATTACKING PLAYER (STEP 1: DEFEND -> STEP 2: REACTIONS) OR CASTING AN INSTANT ON PLAYER'S TURN
   if (state.chain.active && state.chain.attacker === 'ai') {
     const isInstant = !!state.chain.isInstantInterrupt;
+    const isTargetingAlly = !!state.chain.targetAllyId && !state.chain.isRunechantTrigger;
+    const targetedAlly = isTargetingAlly
+      ? (state.player.allies || []).find((a) => a.uid === state.chain.targetAllyId)
+      : null;
+    const targetAllyDisplayName = targetedAlly?.name || state.chain.targetAllyName || 'Your Ally';
     const isReactionStep = !state.chain.arcane && state.chain.aiAttackPhase === 'reaction';
-    const totalDef = state.chain.playerBlockInput + state.chain.playerDefReactInput;
+    const totalDef = isTargetingAlly
+      ? state.chain.playerBlockInput
+      : (state.chain.playerBlockInput + state.chain.playerDefReactInput);
     const incomingDmg = Math.max(0, state.chain.attackPower - totalDef);
+    const allyWillDie = !!targetedAlly && incomingDmg >= targetedAlly.life;
     const atkCardKey = state.chain.cardObj
       ? registerInspectableCard(
           state.chain.cardObj,
@@ -325,8 +609,35 @@ export function renderChainArea() {
     const aiReactBonus = state.chain.aiAtkReactBonus || 0;
 
     content.innerHTML = `
-      <div class="${isInstant ? 'bg-cyan-950/35 border-2 border-cyan-500/60' : 'bg-red-950/30 border border-red-700/50'} rounded-xl p-4 space-y-4">
-        ${!state.chain.arcane ? `
+      <div class="${isInstant ? 'bg-cyan-950/35 border-2 border-cyan-500/60' : isTargetingAlly ? 'bg-amber-950/30 border-2 border-amber-500/60' : 'bg-red-950/30 border border-red-700/50'} rounded-xl p-4 space-y-4">
+        ${isTargetingAlly ? `
+          <div class="p-3 rounded-xl bg-amber-950/70 border border-amber-400/60 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl leading-none">🎯</span>
+              <div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                  AI Targeting Your Ally${state.chain.targetReason ? ` • ${state.chain.targetReason}` : ''}
+                </div>
+                <div class="text-sm font-display font-bold text-white flex flex-wrap items-center gap-2 mt-0.5">
+                  <span>${targetedAlly?.icon || '🛡️'} ${targetAllyDisplayName}</span>
+                  ${targetedAlly ? `
+                    <span class="px-2 py-0.5 rounded bg-obsidian border border-slate-700 font-mono text-xs text-rose-300">⚔️ ${targetedAlly.power}</span>
+                    <span class="px-2 py-0.5 rounded bg-obsidian border border-slate-700 font-mono text-xs text-emerald-300">❤️ ${targetedAlly.life}/${targetedAlly.maxLife}</span>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+            ${targetedAlly ? `
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border ${
+                allyWillDie
+                  ? 'bg-red-500/25 border-red-400 text-red-200'
+                  : 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+              }">
+                ${allyWillDie ? '💥 LETHAL ON ALLY' : `💚 SURVIVES (${targetedAlly.life - incomingDmg}/${targetedAlly.maxLife}❤️)`}
+              </span>
+            ` : ''}
+          </div>
+        ` : (!state.chain.arcane ? `
           <div class="flex items-center gap-2 text-[11px] font-bold">
             <span class="px-2.5 py-1 rounded-full border ${
               !isReactionStep
@@ -342,7 +653,7 @@ export function renderChainArea() {
             <span class="text-slate-600">→</span>
             <span class="px-2.5 py-1 rounded-full border bg-obsidian/70 border-slate-800 text-slate-500">3. Damage</span>
           </div>
-        ` : ''}
+        ` : '')}
 
         <div class="flex flex-col sm:flex-row items-start justify-between gap-3">
           <div class="flex items-start gap-3">
@@ -356,8 +667,8 @@ export function renderChainArea() {
               </div>
             ` : ''}
             <div>
-              <div class="text-xs font-bold uppercase tracking-wider ${isInstant ? (state.ai.archetypeId === 'kano' ? 'text-orange-300' : 'text-cyan-300') : 'text-red-400'}">
-                ${isInstant ? `${state.ai.archetypeId === 'kano' ? '🔥' : '❄️'} Instant Spell on YOUR Turn — ${state.ai.name} Responds!` : 'Incoming AI Attack'}
+              <div class="text-xs font-bold uppercase tracking-wider ${isInstant ? (state.ai.archetypeId === 'kano' ? 'text-orange-300' : 'text-cyan-300') : isTargetingAlly ? 'text-amber-300' : 'text-red-400'}">
+                ${isInstant ? `${state.ai.archetypeId === 'kano' ? '🔥' : '❄️'} Instant Spell on YOUR Turn — ${state.ai.name} Responds!` : isTargetingAlly ? `Attack on ${targetAllyDisplayName}` : 'Incoming AI Attack'}
               </div>
               <h4 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
                 ${state.chain.cardName}${aiReactBonus > 0 ? ` <span class="text-amber-400 font-mono text-base">(+${aiReactBonus} React)</span>` : ''}
@@ -367,8 +678,9 @@ export function renderChainArea() {
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold ${state.chain.isPureDisruptionSpell ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50' : state.chain.arcane ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40' : 'bg-red-500/25 text-red-300 border border-red-500/40'}">
                   ${state.chain.isPureDisruptionSpell ? '❄️ Ice Disruption' : state.chain.arcane ? '✨ Arcane Damage' : '⚔️ Physical Attack'}
                 </span>
+                ${isTargetingAlly ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/50">🚫 CR 8.2.8d: No Card Blocks</span>` : ''}
                 ${state.chain.goAgain ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ Go Again</span>` : ''}
-                ${state.chain.dominate ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
+                ${state.chain.dominate && !isTargetingAlly ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
                 ${state.chain.frailtyPenalty > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/50">🦴 -${state.chain.frailtyPenalty} Frailty</span>` : ''}
                 ${state.chain.intimidatedPlayer > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600/30 text-rose-200 border border-rose-500/60">😱 Intimidate ×${state.chain.intimidatedPlayer}</span>` : ''}
                 ${state.chain.fusionElement ? (
@@ -377,7 +689,7 @@ export function renderChainArea() {
                     : `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800/80 text-slate-400 border border-slate-700">Unfused (No Bonus)</span>`
                 ) : ''}
               </div>
-              ${state.chain.onHitDesc ? `<p class="text-xs text-amber-300 mt-2 font-medium">⚠️ ${state.chain.onHitDesc}</p>` : ''}
+              ${state.chain.onHitDesc && !isTargetingAlly ? `<p class="text-xs text-amber-300 mt-2 font-medium">⚠️ ${state.chain.onHitDesc}</p>` : ''}
             </div>
           </div>
 
@@ -389,12 +701,12 @@ export function renderChainArea() {
               </div>
               <div class="text-slate-600 font-bold">-</div>
               <div class="text-center px-2">
-                <div class="text-[10px] text-slate-400 uppercase font-bold">${state.chain.arcane ? 'Prevented' : 'Your Block'}</div>
+                <div class="text-[10px] text-slate-400 uppercase font-bold">${state.chain.arcane || isTargetingAlly ? 'Prevented' : 'Your Block'}</div>
                 <div class="font-mono text-2xl font-extrabold text-sky-400">${totalDef}</div>
               </div>
               <div class="text-slate-600 font-bold">=</div>
               <div class="text-center px-2">
-                <div class="text-[10px] text-slate-400 uppercase font-bold">Damage</div>
+                <div class="text-[10px] text-slate-400 uppercase font-bold">${isTargetingAlly ? 'Ally Dmg' : 'Damage'}</div>
                 <div class="font-mono text-2xl font-extrabold ${incomingDmg > 0 ? 'text-amber-400' : 'text-emerald-400'}">${incomingDmg}</div>
               </div>
             </div>
@@ -421,7 +733,7 @@ export function renderChainArea() {
           </div>
         ` : ''}
 
-        ${state.chain.createsFrostbiteOnHit && incomingDmg > 0 ? `
+        ${state.chain.createsFrostbiteOnHit && incomingDmg > 0 && !isTargetingAlly ? `
           <div class="p-3 rounded-xl bg-cyan-950/75 border-2 border-cyan-500/70 text-cyan-100 flex items-start gap-2.5 shadow-lg">
             <span class="text-xl leading-none shrink-0">❄️</span>
             <div class="text-xs leading-relaxed">
@@ -458,6 +770,88 @@ export function renderChainArea() {
         ${state.chain.isPureDisruptionSpell ? `
           <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg transition cursor-pointer">
             ❄️ CONFIRM FROSTBITE &amp; CONTINUE
+          </button>
+        ` : isTargetingAlly ? `
+          <!-- ALLY TARGET COMBAT PANEL (CR 8.2.8d: NO HAND/EQUIPMENT BLOCKS OR DEFENSE REACTIONS) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-amber-800/40">
+            <div class="bg-obsidian/90 p-3 rounded-xl border ${aiReacts.length > 0 ? 'border-amber-500/60' : 'border-slate-800'} space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider ${aiReacts.length > 0 ? 'text-amber-300' : 'text-slate-400'}">
+                  ⚡ Opponent Attack Reaction
+                </span>
+                ${aiReactBonus > 0 ? `<span class="font-mono text-xs font-extrabold text-amber-400">+${aiReactBonus} Atk</span>` : ''}
+              </div>
+              ${aiReacts.length > 0 ? `
+                <div class="flex flex-wrap gap-2">
+                  ${aiReacts.map((rc) => {
+                    const isPureGoAgain = !!rc.grantsGoAgain && !rc.reactBonus;
+                    const reactBadge = isPureGoAgain ? 'ATK REACT (⚡ GA)' : `ATK REACT (+${rc.reactBonus || 3})`;
+                    const reactSubtitle = isPureGoAgain
+                      ? 'Grants Go Again • Click to zoom'
+                      : `+${rc.reactBonus || 3} Power • Click to zoom`;
+                    const rKey = registerInspectableCard(rc, reactBadge, 'bg-amber-500 text-slate-950');
+                    return `
+                      <button type="button" onclick="openCardInspectByKey('${rKey}')"
+                        class="flex items-center gap-2 p-1.5 pr-2.5 rounded-lg bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-left cursor-zoom-in transition">
+                        ${rc.img ? `<img src="${escapeAttr(rc.img)}" alt="${escapeAttr(rc.name)}" width="450" height="628" class="w-8 h-11 rounded object-cover shrink-0" onerror="this.style.display='none';" />` : ''}
+                        <div>
+                          <div class="text-xs font-bold text-amber-200">${rc.name}</div>
+                          <div class="text-[10px] text-amber-300/90">${reactSubtitle}</div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <p class="text-xs text-slate-400 italic">${state.ai.name} passed Attack Reaction.</p>
+              `}
+              <p class="text-[11px] text-amber-200/85 leading-snug pt-1 border-t border-slate-800/80">
+                <strong>CR 8.2.8d:</strong> You cannot declare defending cards from hand/equipment or play Defense Reactions for an Ally. Hero-only On-Hits do not trigger on your Hero.
+              </p>
+            </div>
+
+            <div class="bg-obsidian/90 p-3 rounded-xl border border-sky-500/35 flex flex-col justify-between space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-300">🛡️ Damage Prevention (Ward / Quell / Sawbones)</span>
+                <span class="font-mono text-sm font-extrabold text-sky-400">${state.chain.playerBlockInput} Prev</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[0, 1, 2, 3, 4].map((val) => `
+                  <button type="button" onclick="setPlayerBlockInput(${val})" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer ${
+                    state.chain.playerBlockInput === val
+                      ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                      : 'bg-slateforge border-slate-700 text-slate-300 hover:border-slate-500'
+                  }">${val}</button>
+                `).join('')}
+                <button type="button" onclick="adjustPlayerBlockInput(-1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">-1</button>
+                <button type="button" onclick="adjustPlayerBlockInput(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">+1</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-300">⚔️ Instant Atk Mod:</span>
+                  <button type="button" onclick="adjustAIAttackPower(-1)" class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/50 text-xs font-mono font-bold text-rose-200 cursor-pointer">-1 Atk</button>
+                  <button type="button" onclick="adjustAIAttackPower(1)" class="px-2 py-1 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-slate-300 cursor-pointer">+1</button>
+                </div>
+                ${(state.chain.playerAttackAdj || 0) !== 0 ? `
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-xs font-extrabold ${state.chain.playerAttackAdj < 0 ? 'text-rose-300' : 'text-amber-300'}">${state.chain.playerAttackAdj > 0 ? `+${state.chain.playerAttackAdj}` : state.chain.playerAttackAdj} Atk</span>
+                    <button type="button" onclick="resetAIAttackPowerAdj()" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="resolveAIAttackAgainstPlayer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-500 hover:to-red-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
+            RESOLVE ATTACK ON ${targetAllyDisplayName.toUpperCase()} (${
+              !targetedAlly
+                ? 'Target Gone'
+                : allyWillDie
+                  ? `Deal ${incomingDmg} → Destroyed`
+                  : incomingDmg > 0
+                    ? `Deal ${incomingDmg} → ${targetedAlly.life - incomingDmg}/${targetedAlly.maxLife}❤️ Left`
+                    : '0 Damage Prevented'
+            })
           </button>
         ` : !isReactionStep ? `
           <!-- STEP 1: DEFEND STEP (HAND / ARMOR BLOCK OR ARCANE BARRIER) -->
@@ -584,6 +978,8 @@ export function renderChainArea() {
             RESOLVE DAMAGE (${incomingDmg > 0 ? `Take ${incomingDmg} Damage` : 'Blocked — No Damage'})
           </button>
         `}
+
+        ${!state.chain.isPureDisruptionSpell ? renderInstantArcanePanel() : ''}
       </div>
     `;
     return;
@@ -593,7 +989,9 @@ export function renderChainArea() {
   if (state.chain.active && state.chain.attacker === 'player') {
     const reactBonus = state.chain.playerAtkReactBonus || 0;
     const totalAtk = state.chain.attackPower + reactBonus;
-    const netDmg = Math.max(0, totalAtk - state.chain.aiBlockedTotal);
+    const rawNetDmg = Math.max(0, totalAtk - state.chain.aiBlockedTotal);
+    const wardPrevent = Math.min(rawNetDmg, state.ai.spectralShields || 0);
+    const netDmg = Math.max(0, rawNetDmg - wardPrevent);
     const aiDidBlock = state.chain.aiBlockedTotal > 0;
 
     content.innerHTML = `
@@ -627,6 +1025,13 @@ export function renderChainArea() {
               <div class="text-[10px] text-slate-400 uppercase font-bold">AI Block</div>
               <div class="font-mono text-2xl font-extrabold text-sky-400">${state.chain.aiBlockedTotal}</div>
             </div>
+            ${wardPrevent > 0 ? `
+              <div class="text-slate-600 font-bold">-</div>
+              <div class="text-center px-2">
+                <div class="text-[10px] text-cyan-300 uppercase font-bold">Ward</div>
+                <div class="font-mono text-2xl font-extrabold text-cyan-300">${wardPrevent}</div>
+              </div>
+            ` : ''}
             <div class="text-slate-600 font-bold">=</div>
             <div class="text-center px-2">
               <div class="text-[10px] text-slate-400 uppercase font-bold">Net Hit</div>
@@ -681,8 +1086,16 @@ export function renderChainArea() {
           </div>
         </div>
 
+        ${renderInstantArcanePanel()}
+
         <button type="button" onclick="resolvePlayerAttackChainLink()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
-          RESOLVE CHAIN LINK (${netDmg > 0 ? `Deal ${netDmg} Damage to AI` : 'Blocked — 0 Damage'})
+          RESOLVE CHAIN LINK (${
+            netDmg > 0
+              ? `${wardPrevent > 0 ? `Ward prevents ${wardPrevent} → ` : ''}Deal ${netDmg} Damage to AI`
+              : wardPrevent > 0
+                ? `Ward prevents all ${wardPrevent} — 0 Damage (No Hit)`
+                : 'Blocked — 0 Damage'
+          })
         </button>
       </div>
     `;
@@ -722,6 +1135,8 @@ export function renderChainArea() {
             </ul>
           </div>
         ` : ''}
+
+        ${renderInstantArcanePanel()}
 
         <button type="button" onclick="beginPlayerTurn()"
           class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm tracking-wide shadow-lg transition cursor-pointer">
@@ -882,7 +1297,31 @@ export function renderChainArea() {
         </button>
       </div>
 
+      ${(() => {
+        const fb = state.player?.lastRunechantFeedback;
+        if (!fb) return '';
+        const toneClasses = fb.tone === 'ward'
+          ? 'bg-cyan-950/60 border-cyan-500/50 text-cyan-100'
+          : fb.tone === 'blocked'
+            ? 'bg-sky-950/60 border-sky-500/50 text-sky-100'
+            : 'bg-purple-950/60 border-purple-500/50 text-purple-100';
+        const icon = fb.tone === 'ward' ? '🛡️' : '✨';
+        return `
+          <div class="runechant-feedback px-3 py-2 rounded-xl border ${toneClasses} text-xs flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span>${icon}</span>
+              <span><strong class="font-mono text-amber-300">Runechant #${fb.count}:</strong> ${fb.message}</span>
+            </div>
+          </div>
+        `;
+      })()}
+
       <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="triggerPlayerRunechant()"
+          title="Destroy 1 of your Runechants to deal 1 Arcane damage to AI (triggers AI Arcane Barrier & Spectral Shield Ward)"
+          class="py-2.5 px-3 rounded-xl bg-purple-950/70 hover:bg-purple-900/70 text-xs font-bold text-purple-200 border border-purple-500/50 transition cursor-pointer">
+          ✨ Runechant (1✨)
+        </button>
         ${showIyslanderInstantBtn ? `
           <button type="button" onclick="triggerIyslanderInstantCheck()"
             title="Click after playing a physical Non-Attack Action or activating an ability to check if ${escapeAttr(state.ai.name.split(',')[0])} responds at Instant speed"
@@ -899,6 +1338,191 @@ export function renderChainArea() {
           End Your Turn (Arsenal &amp; Draw Up) →
         </button>
       </div>
+    </div>
+  `;
+}
+
+export function renderPlayerAlliesSection() {
+  const container = document.getElementById('playerAlliesSection');
+  if (!container || !state) return;
+
+  const allies = state.player.allies || [];
+  const panelOpen = !!state.player.allyPanelOpen;
+  const form = state.player.allyForm || { name: 'Custom Ally', power: 4, life: 3, goAgain: false, taunt: false };
+  const canAllyAttack =
+    state.activeTurn === 'player' &&
+    !state.chain.active &&
+    !state.awaitingPlayerTurnStart &&
+    !state.awaitingAITurnStart &&
+    !state.gameOver;
+  const totalBoardPower = allies.reduce((sum, a) => sum + (a.power || 0), 0);
+
+  container.innerHTML = `
+    <div class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">🛡️ Your Arena Allies</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+            allies.length > 0
+              ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40'
+              : 'bg-slate-800 text-slate-400 border border-slate-700'
+          }">${allies.length} active${allies.length > 0 ? ` • ${totalBoardPower}⚔️` : ''}</span>
+        </div>
+        <button type="button" onclick="toggleAllySummonPanel()"
+          class="px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+            panelOpen
+              ? 'bg-amber-500/20 border-amber-500 text-amber-200'
+              : 'bg-emerald-950/70 hover:bg-emerald-900/70 border-emerald-500/50 text-emerald-200'
+          }">
+          ${panelOpen ? '✕ Close Summon Drawer' : '+ Summon Ally'}
+        </button>
+      </div>
+
+      ${panelOpen ? `
+        <div class="bg-obsidian/90 border border-emerald-500/35 rounded-xl p-3 space-y-3">
+          <div class="text-[11px] text-slate-300 leading-snug">
+            Tap a preset ally to summon onto your board, or create a custom ally below. <span class="text-slate-400">(CR 8.2.8: surviving allies heal to full Life each End Phase; AI decides whether to clear them or push face!)</span>
+          </div>
+
+          <div class="space-y-2">
+            ${ALLY_PRESET_GROUPS.map((grp) => `
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${grp.icon} ${grp.group}</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${grp.presets.map((p) => `
+                    <button type="button" onclick="summonPresetAlly('${p.id}')"
+                      title="Summon ${escapeAttr(p.name)} (${p.power} Power, ${p.life} Life${p.goAgain ? ', Go Again' : ''})"
+                      class="px-2.5 py-1 rounded-lg bg-slateforge hover:bg-slate-800 border border-slate-700 hover:border-emerald-400/60 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+                      <span>${p.name.split(',')[0]}</span>
+                      <span class="font-mono text-[10px] text-rose-300">${p.power}⚔️</span>
+                      <span class="font-mono text-[10px] text-emerald-300">${p.life}❤️</span>
+                      ${p.goAgain ? '<span class="text-[10px] text-amber-300" title="Go Again">⚡</span>' : ''}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-800 space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">✨ Custom Ally Builder</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" value="${escapeAttr(form.name)}" oninput="setCustomAllyField('name', this.value)"
+                placeholder="Ally Name"
+                class="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg bg-slateforge border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
+
+              <div class="flex items-center gap-1 bg-slateforge px-2 py-1 rounded-lg border border-slate-700">
+                <span class="text-[10px] text-rose-300 font-bold">⚔️</span>
+                <button type="button" onclick="adjustCustomAllyStat('power', -1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">-</button>
+                <span class="font-mono text-xs font-extrabold text-rose-300 px-1">${form.power}</span>
+                <button type="button" onclick="adjustCustomAllyStat('power', 1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">+</button>
+              </div>
+
+              <div class="flex items-center gap-1 bg-slateforge px-2 py-1 rounded-lg border border-slate-700">
+                <span class="text-[10px] text-emerald-300 font-bold">❤️</span>
+                <button type="button" onclick="adjustCustomAllyStat('life', -1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">-</button>
+                <span class="font-mono text-xs font-extrabold text-emerald-300 px-1">${form.life}</span>
+                <button type="button" onclick="adjustCustomAllyStat('life', 1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">+</button>
+              </div>
+
+              <button type="button" onclick="toggleCustomAllyFlag('goAgain')"
+                class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                  form.goAgain
+                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                    : 'bg-slateforge border-slate-700 text-slate-400 hover:text-slate-200'
+                }">⚡ GA</button>
+
+              <button type="button" onclick="toggleCustomAllyFlag('taunt')"
+                title="Must-Target / Taunt (e.g. Chum, Friendly First Mate)"
+                class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                  form.taunt
+                    ? 'bg-amber-500/25 border-amber-500 text-amber-200'
+                    : 'bg-slateforge border-slate-700 text-slate-400 hover:text-slate-200'
+                }">🛡️ Taunt</button>
+
+              <button type="button" onclick="summonCustomAlly()"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition cursor-pointer">
+                + Summon
+              </button>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+
+      ${allies.length > 0 ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${allies.map((ally) => {
+            const isDamaged = ally.life < ally.maxLife;
+            const isCurrentTarget = state.chain.active && state.chain.attacker === 'ai' && state.chain.targetAllyId === ally.uid;
+            return `
+              <div class="p-2.5 rounded-xl border transition space-y-2 ${
+                isCurrentTarget
+                  ? 'bg-amber-950/50 border-amber-400 shadow-lg shadow-amber-950/40'
+                  : ally.taunt
+                    ? 'bg-obsidian/95 border-amber-500/50'
+                    : 'bg-obsidian/85 border-slate-800'
+              }">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-sm leading-none">${ally.icon || '🛡️'}</span>
+                      <span class="text-xs font-bold text-white truncate" title="${escapeAttr(ally.name)}">${ally.name}</span>
+                      ${isCurrentTarget ? '<span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold uppercase">🎯 Targeted</span>' : ''}
+                    </div>
+                  </div>
+                  <button type="button" onclick="removePlayerAlly('${ally.uid}')" title="Destroy / Remove Ally"
+                    class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1 leading-none cursor-pointer">✕</button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1 bg-slateforge px-1.5 py-0.5 rounded-lg border border-slate-800">
+                      <button type="button" onclick="adjustPlayerAllyStat('${ally.uid}', 'power', -1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300 cursor-pointer">-</button>
+                      <span class="font-mono text-xs font-extrabold text-rose-300 px-0.5">⚔️${ally.power}</span>
+                      <button type="button" onclick="adjustPlayerAllyStat('${ally.uid}', 'power', 1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300 cursor-pointer">+</button>
+                    </div>
+
+                    <div class="flex items-center gap-1 bg-slateforge px-1.5 py-0.5 rounded-lg border ${isDamaged ? 'border-amber-500/50' : 'border-slate-800'}">
+                      <button type="button" onclick="adjustPlayerAllyStat('${ally.uid}', 'life', -1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-red-900/70 text-[10px] font-bold text-slate-300 cursor-pointer">-</button>
+                      <span class="font-mono text-xs font-extrabold ${isDamaged ? 'text-amber-300' : 'text-emerald-300'} px-0.5">❤️${ally.life}/${ally.maxLife}</span>
+                      <button type="button" onclick="adjustPlayerAllyStat('${ally.uid}', 'life', 1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-emerald-900/70 text-[10px] font-bold text-slate-300 cursor-pointer">+</button>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="togglePlayerAllyFlag('${ally.uid}', 'goAgain')"
+                      title="Toggle Go Again on this Ally"
+                      class="px-1.5 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer ${
+                        ally.goAgain
+                          ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300'
+                          : 'bg-slateforge border-slate-800 text-slate-500 hover:text-slate-300'
+                      }">⚡ GA</button>
+                    <button type="button" onclick="togglePlayerAllyFlag('${ally.uid}', 'taunt')"
+                      title="Toggle Must-Target / Taunt (e.g. Chum activated ability)"
+                      class="px-1.5 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer ${
+                        ally.taunt
+                          ? 'bg-amber-500/25 border-amber-500 text-amber-200'
+                          : 'bg-slateforge border-slate-800 text-slate-500 hover:text-slate-300'
+                      }">🛡️ Taunt</button>
+                  </div>
+                </div>
+
+                <button type="button" onclick="attackWithPlayerAlly('${ally.uid}')"
+                  ${canAllyAttack ? '' : 'disabled'}
+                  class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1.5 ${
+                    !canAllyAttack
+                      ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
+                      : ally.attackedThisTurn
+                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer'
+                        : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow cursor-pointer'
+                  }">
+                  <span>${ally.attackedThisTurn ? `✓ Attacked (Swing ${ally.power}⚔️ Again)` : `⚔️ Attack with ${ally.name.split(',')[0]} (${ally.power}⚔️${ally.goAgain ? ' • ⚡' : ''})`}</span>
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -1030,8 +1654,37 @@ export function renderAll() {
   `;
 
   const eqGrid = document.getElementById('aiEquipmentGrid');
+  const getEqAB = (eq) => {
+    if (!eq || eq.broken) return 0;
+    if (typeof eq.arcaneBarrier === 'number') return eq.arcaneBarrier;
+    const m = String(eq.text || '').match(/Arcane Barrier\s+(\d+)/i);
+    return m ? parseInt(m[1], 10) : 0;
+  };
+  const totalActiveAB = state.ai.equipment.reduce((sum, eq) => sum + getEqAB(eq), 0);
+  const abControls = document.getElementById('aiArcaneBarrierControls');
+  if (abControls) {
+    const curLevel = state.ai.sideboardABLevel || 0;
+    abControls.innerHTML = `
+      <span class="text-[10px] font-bold text-purple-300 mr-0.5" title="Sideboard Common Nullrune Arcane Barrier gear onto the AI">✨ AB ${totalActiveAB}:</span>
+      ${[
+        { lvl: 0, label: 'Std' },
+        { lvl: 2, label: 'AB2' },
+        { lvl: 3, label: 'AB3' },
+        { lvl: 4, label: 'AB4' },
+      ].map(({ lvl, label }) => `
+        <button type="button" onclick="setInMatchAIArcaneBarrier(${lvl})"
+          title="${lvl === 0 ? 'Reset AI to standard equipment' : `Sideboard Nullrune for Arcane Barrier ${lvl}`}"
+          class="px-1.5 py-0.5 rounded text-[9px] font-bold border transition cursor-pointer ${
+            curLevel === lvl
+              ? 'bg-purple-500/30 border-purple-400 text-purple-100'
+              : 'bg-obsidian border-slate-700 text-slate-400 hover:border-purple-400/60 hover:text-purple-200'
+          }">${label}</button>
+      `).join('')}
+    `;
+  }
   const armorCardsHTML = state.ai.equipment.map((eq) => {
     const isBroken = !!eq.broken;
+    const eqAB = getEqAB(eq);
     const isBattlewornZero = !isBroken && eq.type === 'Battleworn' && eq.maxBlock > 0 && eq.block <= 0;
     const eqCardObj = {
       name: eq.name,
@@ -1045,15 +1698,22 @@ export function renderAll() {
     };
     const eqKey = registerInspectableCard(
       eqCardObj,
-      isBroken ? 'DESTROYED' : isBattlewornZero ? 'BATTLEWORN (0 DEF)' : eq.type.toUpperCase(),
-      isBroken ? 'bg-red-600 text-white' : 'bg-sky-400 text-slate-950',
+      isBroken ? 'DESTROYED' : isBattlewornZero ? 'BATTLEWORN (0 DEF)' : eqAB > 0 ? `ARCANE BARRIER ${eqAB}` : eq.type.toUpperCase(),
+      isBroken ? 'bg-red-600 text-white' : eqAB > 0 ? 'bg-purple-500 text-white' : 'bg-sky-400 text-slate-950',
     );
+    const statBadge = eqAB > 0 && eq.block === 0
+      ? `<span class="font-mono font-extrabold text-purple-300">✨AB${eqAB}</span>`
+      : eqAB > 0
+        ? `<span class="font-mono font-extrabold text-sky-400">🛡️${eq.block}<span class="text-purple-300 ml-0.5">✨${eqAB}</span></span>`
+        : `<span class="font-mono font-extrabold ${eq.block > 0 ? 'text-sky-400' : 'text-slate-500'}">🛡️${eq.block}</span>`;
     return `
       <button type="button" onclick="openCardInspectByKey('${eqKey}')"
         class="p-1.5 rounded-lg border text-left transition cursor-zoom-in flex items-center gap-1.5 min-w-0 ${
           isBroken
             ? 'bg-obsidian/40 border-slate-800/60 opacity-45 line-through'
-            : 'bg-obsidian/95 hover:bg-slate-800/85 border-slate-700/90'
+            : eqAB > 0
+              ? 'bg-purple-950/35 hover:bg-purple-900/45 border-purple-500/50'
+              : 'bg-obsidian/95 hover:bg-slate-800/85 border-slate-700/90'
         }">
         ${eq.img ? `
           <img src="${escapeAttr(eq.img)}" alt="${escapeAttr(eq.name)}" width="450" height="628" loading="lazy" decoding="async"
@@ -1063,7 +1723,7 @@ export function renderAll() {
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between text-[9px] text-slate-400">
             <span>${eq.slot}</span>
-            <span class="font-mono font-extrabold ${eq.block > 0 ? 'text-sky-400' : 'text-slate-500'}">🛡️${eq.block}</span>
+            ${statBadge}
           </div>
           <div class="text-[10px] font-semibold text-slate-200 truncate" title="${escapeAttr(eq.name)}">${eq.name}</div>
         </div>
@@ -1076,6 +1736,27 @@ export function renderAll() {
   renderAIRevealedCardStage();
 
   document.getElementById('playerNameDisplay').textContent = state.player.name;
+  const playerPortrait = document.getElementById('playerHeroPortrait');
+  if (playerPortrait) {
+    const pArch = state.player.heroId ? ARCHETYPES[state.player.heroId] : null;
+    if (pArch) {
+      const pImg = state.format === 'sage' ? pArch.youngImg : pArch.adultImg;
+      const pArtSvg = ART_LIBRARY[pArch.heroArt] || ART_LIBRARY.ninja_hero;
+      playerPortrait.innerHTML = `
+        <button type="button" onclick="inspectSetupHeroCard('${escapeAttr(pArch.id)}')"
+          title="Click to zoom ${escapeAttr(state.player.name)}"
+          class="group w-full h-full relative cursor-zoom-in block">
+          <img src="${escapeAttr(pImg)}" alt="${escapeAttr(state.player.name)}" width="450" height="628"
+            class="w-full h-full object-cover object-top"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <div class="hidden w-full h-full">${pArtSvg}</div>
+          <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-xs" aria-hidden="true">🔍</span>
+        </button>
+      `;
+    } else {
+      playerPortrait.innerHTML = '🧙‍♂️';
+    }
+  }
   document.getElementById('playerLifeDisplay').textContent = state.player.life;
   document.getElementById('playerApDisplay').textContent = state.player.ap;
   document.getElementById('playerPitchDisplay').textContent = state.player.pitch;
@@ -1087,6 +1768,8 @@ export function renderAll() {
       ? 'bg-amber-500/20 border-amber-500 text-amber-300'
       : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500'
   }`;
+
+  renderPlayerAlliesSection();
 
   const playerTokensBar = document.getElementById('playerTokensBar');
   if (playerTokensBar) {
@@ -1213,7 +1896,11 @@ export function renderAll() {
 
   const banner = document.getElementById('activeTurnBanner');
   const tipText = document.getElementById('coachTipText');
-  if (state.awaitingPlayerTurnStart) {
+  if (state.pendingInstantArcane) {
+    banner.textContent = '✨ INSTANT ARCANE ON THE STACK — Resolve & Return to Combat';
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-purple-500/25 text-purple-200 border border-purple-400/60';
+    tipText.textContent = `Review ${state.ai.name}'s Arcane Barrier pitch response, apply any Amp modifiers if needed, then click Resolve Arcane to deal damage and resume your combat step.`;
+  } else if (state.awaitingPlayerTurnStart) {
     banner.textContent = `🏁 ${state.ai.name.toUpperCase()} ENDED TURN — Ready for Your Turn`;
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
     tipText.textContent = 'Review the opponent’s End Phase summary and revealed cards above, return any Intimidated cards to your hand, then click Start My Turn.';
@@ -1234,6 +1921,10 @@ export function renderAll() {
     tipText.textContent = state.chain.active
       ? 'Inspect the AI’s revealed blocking cards above, apply any Attack Reactions on your physical cards, then click Resolve Chain Link.'
       : 'Play actions or attacks from your physical hand. Use the Attack Builder to declare each attack against the AI, or click End Your Turn when done.';
+  } else if (state.chain.active && state.chain.attacker === 'ai' && state.chain.targetAllyId && !state.chain.isRunechantTrigger) {
+    banner.textContent = `🎯 ${state.ai.name.toUpperCase()} TARGETS ${(state.chain.targetAllyName || 'YOUR ALLY').toUpperCase()}!`;
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/25 text-amber-200 border border-amber-400/60';
+    tipText.textContent = `CR 8.2.8d: You cannot declare hand/equipment blocks or Defense Reactions when an Ally is attacked. Enter any Damage Prevention (Ward, Quell, Sawbones) or Instant modifiers, then click Resolve Attack.`;
   } else {
     banner.textContent = `${state.ai.name.toUpperCase()}'S TURN — ${state.chain.aiAttackPhase === 'reaction' ? 'Reaction Step!' : 'Defend!'}`;
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40';

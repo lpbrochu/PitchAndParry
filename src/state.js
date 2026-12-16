@@ -1,9 +1,11 @@
 export const setupConfig = {
-  playerName: 'Your Hero',
+  playerHeroId: 'warrior',
+  playerName: 'Dorinthea (Young)',
   format: 'sage',
   startingLife: 20,
   archetypeId: 'ninja',
   firstPlayer: 'player',
+  aiArcaneBarrier: 0,
 };
 
 export const filters = {

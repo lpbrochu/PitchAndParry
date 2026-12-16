@@ -1,5 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN } from './data/tokens.js';
+import { ALLY_PRESETS_BY_ID } from './data/allies.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { renderFabCard } from './cards.js';
 import {
   addLog,
@@ -33,8 +34,119 @@ export function undoAction() {
   renderAll();
 }
 
+const SAGE_LEGAL_RARITIES = new Set(['C', 'R', 'B', 'T']);
+
+const NULLRUNE_BY_SLOT = {
+  Head: {
+    slot: 'Head',
+    name: 'Nullrune Hood',
+    block: 0,
+    maxBlock: 0,
+    type: 'Arcane',
+    arcaneBarrier: 1,
+    broken: false,
+    rarity: 'C',
+    art: 'armor_gear',
+    img: 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP346.webp',
+    text: 'Arcane Barrier 1 (If your hero would be dealt arcane damage, you may pay 1 resource instead. If you do, prevent 1 arcane damage that source would deal.)',
+  },
+  Chest: {
+    slot: 'Chest',
+    name: 'Nullrune Robe',
+    block: 0,
+    maxBlock: 0,
+    type: 'Arcane',
+    arcaneBarrier: 1,
+    broken: false,
+    rarity: 'C',
+    art: 'armor_gear',
+    img: 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP347.webp',
+    text: 'Arcane Barrier 1 (If your hero would be dealt arcane damage, you may pay 1 resource instead. If you do, prevent 1 arcane damage that source would deal.)',
+  },
+  Arms: {
+    slot: 'Arms',
+    name: 'Nullrune Gloves',
+    block: 0,
+    maxBlock: 0,
+    type: 'Arcane',
+    arcaneBarrier: 1,
+    broken: false,
+    rarity: 'C',
+    art: 'armor_gear',
+    img: 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP348.webp',
+    text: 'Arcane Barrier 1 (If your hero would be dealt arcane damage, you may pay 1 resource instead. If you do, prevent 1 arcane damage that source would deal.)',
+  },
+  Legs: {
+    slot: 'Legs',
+    name: 'Nullrune Boots',
+    block: 0,
+    maxBlock: 0,
+    type: 'Arcane',
+    arcaneBarrier: 1,
+    broken: false,
+    rarity: 'C',
+    art: 'armor_gear',
+    img: 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP349.webp',
+    text: 'Arcane Barrier 1 (If your hero would be dealt arcane damage, you may pay 1 resource instead. If you do, prevent 1 arcane damage that source would deal.)',
+  },
+};
+
+export function getEquipmentArcaneBarrier(eq) {
+  if (!eq || eq.broken) return 0;
+  if (typeof eq.arcaneBarrier === 'number') return eq.arcaneBarrier;
+  const m = String(eq.text || '').match(/Arcane Barrier\s+(\d+)/i);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function applyArcaneBarrierSideboard(baseEquipment, targetAB) {
+  const equip = cloneState(baseEquipment || []);
+  const goal = Math.max(0, Math.min(4, parseInt(targetAB, 10) || 0));
+  if (goal <= 0) return equip;
+
+  let currentAB = equip.reduce((sum, eq) => sum + getEquipmentArcaneBarrier(eq), 0);
+  if (currentAB >= goal) return equip;
+
+  // Prefer replacing non-AB pieces with lowest physical block first (Head / Legs / Arms / Chest)
+  const slotPriority = { Head: 0, Legs: 1, Arms: 2, Chest: 3, 'Off-Hand': 4 };
+  const replaceableIndices = equip
+    .map((eq, idx) => ({ eq, idx }))
+    .filter(({ eq }) => getEquipmentArcaneBarrier(eq) === 0 && NULLRUNE_BY_SLOT[eq.slot])
+    .sort((a, b) => {
+      if ((a.eq.block || 0) !== (b.eq.block || 0)) return (a.eq.block || 0) - (b.eq.block || 0);
+      return (slotPriority[a.eq.slot] ?? 9) - (slotPriority[b.eq.slot] ?? 9);
+    });
+
+  for (const { eq, idx } of replaceableIndices) {
+    if (currentAB >= goal) break;
+    equip[idx] = cloneState(NULLRUNE_BY_SLOT[eq.slot]);
+    currentAB += 1;
+  }
+
+  // Fallback if a hero had an Off-Hand slot instead of one of the 4 standard slots
+  if (currentAB < goal) {
+    const usedSlots = new Set(equip.map((eq) => eq.slot));
+    for (const slot of ['Head', 'Legs', 'Arms', 'Chest']) {
+      if (currentAB >= goal) break;
+      if (!usedSlots.has(slot)) {
+        const offIdx = equip.findIndex((eq) => eq.slot === 'Off-Hand' && getEquipmentArcaneBarrier(eq) === 0);
+        if (offIdx !== -1) {
+          equip[offIdx] = cloneState(NULLRUNE_BY_SLOT[slot]);
+          usedSlots.add(slot);
+          currentAB += 1;
+        }
+      }
+    }
+  }
+
+  return equip;
+}
+
 export function buildAIDeck(archetypeId, format) {
-  const pool = ARCHETYPES[archetypeId].cardPool;
+  const rawPool = ARCHETYPES[archetypeId].cardPool;
+  const filteredPool = format === 'sage'
+    ? rawPool.filter((c) => SAGE_LEGAL_RARITIES.has(c.rarity))
+    : rawPool;
+  const pool = filteredPool.length > 0 ? filteredPool : rawPool;
   const deckSize = format === 'sage' ? 40 : 60;
   const deck = [];
   for (let i = 0; i < deckSize; i++) {
@@ -70,10 +182,12 @@ export function drawAICards(st, targetHandSize = st.ai?.intellect ?? 4) {
 }
 
 export function startMatch() {
-  const nameVal = document.getElementById('playerHeroInput').value.trim();
-  setupConfig.playerName = nameVal || 'Your Hero';
   const arch = ARCHETYPES[setupConfig.archetypeId];
   const isSage = setupConfig.format === 'sage';
+  const playerArch = ARCHETYPES[setupConfig.playerHeroId];
+  setupConfig.playerName = playerArch
+    ? (isSage ? playerArch.youngName : playerArch.adultName)
+    : (setupConfig.playerName || 'Your Hero');
   const aiHeroTitle = isSage ? arch.youngName : arch.adultName;
   const aiStartingLife = getHeroLife(arch, setupConfig.format);
   const aiIntellect = getHeroIntellect(arch, setupConfig.format);
@@ -91,9 +205,11 @@ export function startMatch() {
     aiTurnSummary: [],
     awaitingAITurnStart: false,
     playerEndSummary: [],
+    pendingInstantArcane: null,
     gameOver: false,
     winner: null,
     player: {
+      heroId: playerArch?.id || null,
       name: setupConfig.playerName,
       life: setupConfig.startingLife,
       maxLife: setupConfig.startingLife,
@@ -106,6 +222,19 @@ export function startMatch() {
       frailties: 0,
       inertias: 0,
       pendingAttack: null,
+      allies: [],
+      allyPanelOpen: false,
+      allyForm: {
+        name: 'Custom Ally',
+        power: 4,
+        life: 3,
+        goAgain: false,
+        taunt: false,
+      },
+      instantArcaneForm: {
+        power: 3,
+        onHit: false,
+      },
     },
     ai: {
       archetypeId: arch.id,
@@ -137,7 +266,11 @@ export function startMatch() {
       crosswrapUsedThisTurn: false,
       topDeckKnown: null,
       castInstantThisTurn: false,
-      equipment: cloneState(arch.equipment),
+      equipment: applyArcaneBarrierSideboard(
+        isSage && Array.isArray(arch.sageEquipment) ? arch.sageEquipment : arch.equipment,
+        setupConfig.aiArcaneBarrier || 0,
+      ),
+      sideboardABLevel: setupConfig.aiArcaneBarrier || 0,
       revealedCards: [],
       tokens: {
         bloodrot: 0,
@@ -145,6 +278,9 @@ export function startMatch() {
         inertia: 0,
       },
       runechants: 0,
+      spectralShields: 0,
+      spectralShieldCounters: 0,
+      spectralShieldList: [],
       createdAuraThisTurn: false,
       playedNonAttackThisTurn: false,
       arcaneDealtThisTurn: 0,
@@ -203,6 +339,9 @@ export function startMatch() {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
+      targetAllyId: null,
+      targetAllyName: '',
+      targetReason: '',
     },
     logs: [],
   };
@@ -213,6 +352,15 @@ export function startMatch() {
     ? `Silver Age (${setupConfig.startingLife} HP vs ${aiStartingLife} HP)`
     : `Classic Constructed (${setupConfig.startingLife} HP vs ${aiStartingLife} HP)`;
   addLog(state, `${formatLabel} match started: ${state.player.name} vs ${state.ai.name}.`, 'system');
+  if ((setupConfig.aiArcaneBarrier || 0) > 0) {
+    const totalAB = state.ai.equipment.reduce((sum, eq) => sum + getEquipmentArcaneBarrier(eq), 0);
+    const abNames = state.ai.equipment.filter((eq) => getEquipmentArcaneBarrier(eq) > 0).map((eq) => eq.name);
+    addLog(
+      state,
+      `✨ Sideboard: ${state.ai.name} equips Arcane Barrier ${totalAB} (${abNames.join(', ')}).`,
+      'system',
+    );
+  }
 
   if (state.activeTurn === 'ai') {
     addLog(state, `${state.ai.name} won the opening roll and goes first (Turn 0)!`, 'ai');
@@ -276,9 +424,392 @@ export function togglePlayerArsenal() {
   renderAll();
 }
 
+export function setInMatchAIArcaneBarrier(targetAB) {
+  if (!state || state.gameOver) return;
+  const level = Math.max(0, Math.min(4, parseInt(targetAB, 10) || 0));
+  const arch = ARCHETYPES[state.ai.archetypeId];
+  if (!arch) return;
+  saveUndoSnapshot();
+  setupConfig.aiArcaneBarrier = level;
+  const baseEquip = state.format === 'sage' && Array.isArray(arch.sageEquipment) ? arch.sageEquipment : arch.equipment;
+  state.ai.equipment = applyArcaneBarrierSideboard(baseEquip, level);
+  state.ai.sideboardABLevel = level;
+  const totalAB = state.ai.equipment.reduce((sum, eq) => sum + getEquipmentArcaneBarrier(eq), 0);
+  const abNames = state.ai.equipment.filter((eq) => getEquipmentArcaneBarrier(eq) > 0).map((eq) => eq.name);
+  addLog(
+    state,
+    level > 0
+      ? `✨ Sideboard updated: ${state.ai.name} now has Arcane Barrier ${totalAB} (${abNames.join(', ')}).`
+      : `🛡️ Sideboard reset: ${state.ai.name} returns to standard equipment (AB ${totalAB}).`,
+    'system',
+  );
+  renderAll();
+}
+
+export function toggleAllySummonPanel() {
+  if (!state) return;
+  state.player.allyPanelOpen = !state.player.allyPanelOpen;
+  renderAll();
+}
+
+function createAllyInstance({ name, power, life, goAgain = false, taunt = false, icon = '🛡️', valueBonus = 1 }) {
+  const cleanPower = Math.max(0, parseInt(power, 10) || 0);
+  const cleanLife = Math.max(1, parseInt(life, 10) || 1);
+  return {
+    uid: `ally_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    name: (name || 'Ally').trim() || 'Ally',
+    icon,
+    power: cleanPower,
+    life: cleanLife,
+    maxLife: cleanLife,
+    goAgain: !!goAgain,
+    taunt: !!taunt,
+    valueBonus: Number(valueBonus) || 0,
+    attackedThisTurn: false,
+  };
+}
+
+export function summonPresetAlly(presetId) {
+  if (!state || state.gameOver) return;
+  const preset = ALLY_PRESETS_BY_ID[presetId];
+  if (!preset) return;
+  saveUndoSnapshot();
+  if (!state.player.allies) state.player.allies = [];
+  const ally = createAllyInstance(preset);
+  state.player.allies.push(ally);
+  const tags = [
+    `${ally.power}⚔️`,
+    `${ally.life}❤️`,
+    ally.goAgain ? 'Go Again' : null,
+    ally.taunt ? 'Taunt' : null,
+  ].filter(Boolean).join(' • ');
+  addLog(state, `${ally.icon} You summoned ally ${ally.name} (${tags}) into your arena.`, 'player');
+  renderAll();
+}
+
+export function setCustomAllyField(field, val) {
+  if (!state?.player?.allyForm) return;
+  if (field === 'name') {
+    state.player.allyForm.name = String(val ?? '');
+    return;
+  }
+  if (field === 'power') {
+    state.player.allyForm.power = Math.max(0, Math.min(30, parseInt(val, 10) || 0));
+  } else if (field === 'life') {
+    state.player.allyForm.life = Math.max(1, Math.min(30, parseInt(val, 10) || 1));
+  }
+  renderAll();
+}
+
+export function adjustCustomAllyStat(field, delta) {
+  if (!state?.player?.allyForm) return;
+  if (field === 'power') {
+    state.player.allyForm.power = Math.max(0, Math.min(30, (state.player.allyForm.power || 0) + delta));
+  } else if (field === 'life') {
+    state.player.allyForm.life = Math.max(1, Math.min(30, (state.player.allyForm.life || 1) + delta));
+  }
+  renderAll();
+}
+
+export function toggleCustomAllyFlag(flag) {
+  if (!state?.player?.allyForm) return;
+  if (flag === 'goAgain' || flag === 'taunt') {
+    state.player.allyForm[flag] = !state.player.allyForm[flag];
+    renderAll();
+  }
+}
+
+export function summonCustomAlly() {
+  if (!state || state.gameOver) return;
+  const form = state.player.allyForm || { name: 'Custom Ally', power: 4, life: 3, goAgain: false, taunt: false };
+  saveUndoSnapshot();
+  if (!state.player.allies) state.player.allies = [];
+  const ally = createAllyInstance({
+    name: form.name || 'Custom Ally',
+    power: form.power,
+    life: form.life,
+    goAgain: form.goAgain,
+    taunt: form.taunt,
+    icon: '🛡️',
+    valueBonus: 1,
+  });
+  state.player.allies.push(ally);
+  const tags = [
+    `${ally.power}⚔️`,
+    `${ally.life}❤️`,
+    ally.goAgain ? 'Go Again' : null,
+    ally.taunt ? 'Taunt' : null,
+  ].filter(Boolean).join(' • ');
+  addLog(state, `🛡️ You summoned custom ally ${ally.name} (${tags}) into your arena.`, 'player');
+  renderAll();
+}
+
+export function adjustPlayerAllyStat(allyUid, field, delta) {
+  if (!state?.player?.allies) return;
+  const idx = state.player.allies.findIndex((a) => a.uid === allyUid);
+  if (idx === -1) return;
+  saveUndoSnapshot();
+  const ally = state.player.allies[idx];
+  if (field === 'power') {
+    ally.power = Math.max(0, ally.power + delta);
+    addLog(state, `${ally.icon} ${ally.name} Power ${delta >= 0 ? '+' : ''}${delta} → ${ally.power}⚔️.`, 'player');
+  } else if (field === 'life') {
+    const wasFull = ally.life >= ally.maxLife;
+    ally.life += delta;
+    if (ally.life <= 0) {
+      state.player.allies.splice(idx, 1);
+      addLog(state, `💀 Your ally ${ally.name} was reduced to 0❤️ and destroyed.`, 'system');
+      renderAll();
+      return;
+    }
+    if (delta > 0 && (wasFull || ally.life > ally.maxLife)) {
+      ally.maxLife = ally.life;
+    }
+    addLog(state, `${ally.icon} ${ally.name} Life ${delta >= 0 ? '+' : ''}${delta} → ${ally.life}/${ally.maxLife}❤️.`, 'player');
+  }
+  renderAll();
+}
+
+export function togglePlayerAllyFlag(allyUid, flag) {
+  if (!state?.player?.allies) return;
+  const ally = state.player.allies.find((a) => a.uid === allyUid);
+  if (!ally || (flag !== 'goAgain' && flag !== 'taunt')) return;
+  saveUndoSnapshot();
+  ally[flag] = !ally[flag];
+  const label = flag === 'taunt'
+    ? (ally.taunt ? 'now has 🛡️ Taunt (AI must target it!)' : 'no longer has Taunt')
+    : (ally.goAgain ? 'gained ⚡ Go Again' : 'lost Go Again');
+  addLog(state, `${ally.icon} ${ally.name} ${label}.`, 'player');
+  renderAll();
+}
+
+export function removePlayerAlly(allyUid) {
+  if (!state?.player?.allies) return;
+  const idx = state.player.allies.findIndex((a) => a.uid === allyUid);
+  if (idx === -1) return;
+  saveUndoSnapshot();
+  const [removed] = state.player.allies.splice(idx, 1);
+  addLog(state, `💀 Your ally ${removed.name} left the arena.`, 'player');
+  renderAll();
+}
+
+function healPlayerAlliesEndPhase(st) {
+  const allies = st.player.allies || [];
+  if (allies.length === 0) return null;
+  const healedNames = [];
+  allies.forEach((ally) => {
+    ally.attackedThisTurn = false;
+    if (ally.life < ally.maxLife) {
+      ally.life = ally.maxLife;
+      healedNames.push(`${ally.name} (${ally.maxLife}❤️)`);
+    }
+  });
+  if (healedNames.length > 0) {
+    const msg = `💚 End Phase (CR 8.2.8b): Surviving allies healed to full Life — ${healedNames.join(', ')}.`;
+    addLog(st, msg, 'system');
+    return msg;
+  }
+  return null;
+}
+
 export function setAttackPower(val) {
   state.attackForm.power = Math.max(1, val);
   renderChainArea();
+}
+
+export function setInstantArcanePower(val) {
+  if (!state?.player) return;
+  if (!state.player.instantArcaneForm) state.player.instantArcaneForm = { power: 3, onHit: false };
+  state.player.instantArcaneForm.power = Math.max(1, Math.min(30, parseInt(val, 10) || 1));
+  renderChainArea();
+}
+
+export function adjustInstantArcanePower(delta) {
+  if (!state?.player) return;
+  if (!state.player.instantArcaneForm) state.player.instantArcaneForm = { power: 3, onHit: false };
+  state.player.instantArcaneForm.power = Math.max(1, Math.min(30, (state.player.instantArcaneForm.power || 3) + delta));
+  renderChainArea();
+}
+
+export function toggleInstantArcaneOnHit() {
+  if (!state?.player) return;
+  if (!state.player.instantArcaneForm) state.player.instantArcaneForm = { power: 3, onHit: false };
+  state.player.instantArcaneForm.onHit = !state.player.instantArcaneForm.onHit;
+  renderChainArea();
+}
+
+export function castPlayerInstantArcane(powerOverride = null) {
+  if (!state || state.gameOver || state.pendingInstantArcane) return;
+  const form = state.player.instantArcaneForm || { power: 3, onHit: false };
+  const power = Math.max(1, parseInt(powerOverride ?? form.power, 10) || 1);
+  const onHit = !!form.onHit;
+
+  saveUndoSnapshot();
+
+  // Casting an Instant spell triggers & destroys any active Frostbites on the player
+  if ((state.player.frostbites || 0) > 0) {
+    const fbCount = state.player.frostbites;
+    state.player.frostbites = 0;
+    addLog(
+      state,
+      `❄️ Frostbite ×${fbCount} triggered on your Instant Arcane spell (+${fbCount} extra resource cost) and destroyed.`,
+      'player',
+      FROSTBITE_TOKEN,
+    );
+  }
+
+  const prevRevealedLen = (state.ai.revealedCards || []).length;
+  const blockResult = computeAIBlocks(state, {
+    power,
+    arcane: true,
+    goAgain: false,
+    dominate: false,
+    overpower: false,
+    onHit,
+  });
+  const newRevealed = (state.ai.revealedCards || []).slice(prevRevealedLen);
+  const pitchedCards = newRevealed.map((r) => r.card).filter(Boolean);
+
+  state.pendingInstantArcane = {
+    power,
+    bonusPower: 0,
+    onHit,
+    prevented: blockResult.totalBlock,
+    breakdown: blockResult.breakdown,
+    pitchedCards,
+    firstRevealedCard: blockResult.firstRevealedCard,
+  };
+
+  addLog(
+    state,
+    `✨ Stack: You cast ${power} Instant Arcane${onHit ? ' [Surge/On-Hit]' : ''}. ${state.ai.name} prevents ${blockResult.totalBlock} (${blockResult.breakdown.join(' • ')}).`,
+    'player',
+    blockResult.firstRevealedCard,
+  );
+  renderAll();
+}
+
+export function triggerPlayerRunechant() {
+  if (!state || state.gameOver || state.pendingInstantArcane) return;
+  saveUndoSnapshot();
+
+  const blockResult = computeAIBlocks(state, {
+    power: 1,
+    arcane: true,
+    goAgain: false,
+    dominate: false,
+    overpower: false,
+    onHit: false,
+  });
+
+  const rawNetDamage = Math.max(0, 1 - blockResult.totalBlock);
+  const wardResult = applyAISpectralShieldWard(state, rawNetDamage, 'Runechant');
+  const netDamage = wardResult.remainingDamage;
+
+  const nextCount = (state.player.lastRunechantFeedback?.count || 0) + 1;
+  let feedbackMsg = '';
+  let feedbackTone = 'hit';
+
+  if (netDamage > 0) {
+    state.ai.life = Math.max(0, state.ai.life - netDamage);
+    feedbackMsg = `Dealt 1 Arcane damage to ${state.ai.name} (${state.ai.life} HP left)`;
+    feedbackTone = 'hit';
+    addLog(
+      state,
+      `✨ Your Runechant destroyed → deals 1 Arcane damage to ${state.ai.name} (${state.ai.life} HP left)!`,
+      'player',
+      RUNECHANT_TOKEN,
+    );
+  } else if (wardResult.prevented > 0) {
+    const rem = state.ai.spectralShields || 0;
+    feedbackMsg = `Popped 1 Spectral Shield via Ward (${rem} remaining — 0 dmg)`;
+    feedbackTone = 'ward';
+    addLog(
+      state,
+      `✨ Your Runechant destroyed (1 Arcane) → prevented by ${state.ai.name}'s Spectral Shield Ward (0 damage)!`,
+      'player',
+      RUNECHANT_TOKEN,
+    );
+  } else {
+    const abText = (blockResult.breakdown || []).join(' • ');
+    feedbackMsg = `Prevented by Arcane Barrier (0 dmg)`;
+    feedbackTone = 'blocked';
+    addLog(
+      state,
+      `✨ Your Runechant destroyed (1 Arcane) → prevented by ${state.ai.name} (${abText})!`,
+      'player',
+      blockResult.firstRevealedCard || RUNECHANT_TOKEN,
+    );
+  }
+
+  state.player.lastRunechantFeedback = {
+    count: nextCount,
+    message: feedbackMsg,
+    tone: feedbackTone,
+    ts: Date.now(),
+  };
+
+  if (state.chain) {
+    const breakdownParts = [];
+    if (blockResult.totalBlock > 0) breakdownParts.push((blockResult.breakdown || []).join(' • '));
+    if (wardResult.prevented > 0) breakdownParts.push(`Spectral Shield Ward prevented ${wardResult.prevented}`);
+    if (breakdownParts.length === 0) breakdownParts.push('Unprevented');
+    state.chain.lastInstantArcane = {
+      power: 1,
+      prevented: blockResult.totalBlock + wardResult.prevented,
+      netDamage,
+      breakdown: `Runechant: ${breakdownParts.join(' • ')}`,
+      aiLifeAfter: state.ai.life,
+    };
+  }
+
+  checkVictoryCondition();
+  renderAll();
+}
+
+export function adjustPendingInstantArcane(delta) {
+  if (!state?.pendingInstantArcane) return;
+  const p = state.pendingInstantArcane;
+  const nextTotal = Math.max(0, p.power + (p.bonusPower || 0) + delta);
+  p.bonusPower = nextTotal - p.power;
+  renderChainArea();
+}
+
+export function resolvePendingInstantArcane() {
+  if (!state?.pendingInstantArcane || state.gameOver) return;
+  saveUndoSnapshot();
+
+  const p = state.pendingInstantArcane;
+  const totalPower = Math.max(0, p.power + (p.bonusPower || 0));
+  const rawNetDamage = Math.max(0, totalPower - p.prevented);
+  const wardResult = applyAISpectralShieldWard(state, rawNetDamage, 'Instant Arcane');
+  const netDamage = wardResult.remainingDamage;
+  if (netDamage > 0) {
+    state.ai.life = Math.max(0, state.ai.life - netDamage);
+  }
+
+  const breakdownText = (p.breakdown || []).join(' • ');
+  const wardNote = wardResult.prevented > 0
+    ? ` + Spectral Shield Ward prevented ${wardResult.prevented}`
+    : '';
+  const msg = netDamage > 0
+    ? `⚡ Instant Arcane (${totalPower}✨) resolved: ${state.ai.name} prevented ${p.prevented}${wardNote} and took ${netDamage} Arcane damage (${state.ai.life} HP left)!`
+    : `⚡ Instant Arcane (${totalPower}✨) resolved: ${state.ai.name} prevented all ${totalPower} Arcane damage${wardNote} (0 damage).`;
+
+  if (state.chain) {
+    state.chain.lastInstantArcane = {
+      power: totalPower,
+      prevented: p.prevented,
+      netDamage,
+      breakdown: breakdownText,
+      aiLifeAfter: state.ai.life,
+    };
+  }
+
+  state.pendingInstantArcane = null;
+  addLog(state, msg, 'player', p.firstRevealedCard);
+  checkVictoryCondition();
+  renderAll();
 }
 
 export function adjustAttackPower(delta) {
@@ -1244,7 +1775,13 @@ export function triggerIyslanderInstantCheck() {
 }
 
 function finishDeclarePlayerAttack(st, atkPayload) {
-  const { power, arcane, goAgain, dominate, overpower, onHit, onHitTokens } = atkPayload;
+  const { power, arcane, goAgain, dominate, overpower, onHit, onHitTokens, allyUid, cardLabel } = atkPayload;
+  if (allyUid && st.player.allies) {
+    const attackingAlly = st.player.allies.find((a) => a.uid === allyUid);
+    if (attackingAlly) {
+      attackingAlly.attackedThisTurn = true;
+    }
+  }
   const activeTokenNames = DISEASE_TOKEN_ORDER
     .filter((k) => onHitTokens[k])
     .map((k) => DISEASE_TOKENS[k].name);
@@ -1262,7 +1799,7 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     active: true,
     linkNumber: nextLink,
     attacker: 'player',
-    cardName: arcane ? `Arcane Spell (${power})` : `Physical Attack (${power})`,
+    cardName: cardLabel || (arcane ? `Arcane Spell (${power})` : `Physical Attack (${power})`),
     cardObj: null,
     attackPower: power,
     frailtyPenalty: 0,
@@ -1283,10 +1820,15 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     playerAtkReactBonus: 0,
     playerBlockInput: 0,
     playerDefReactInput: 0,
+    targetAllyId: null,
+    targetAllyName: '',
+    targetReason: '',
   };
 
   // Reset per-attack on-hit token toggles for the next chain link
-  st.attackForm.onHitTokens = { bloodrot: false, frailty: false, inertia: false };
+  if (!allyUid) {
+    st.attackForm.onHitTokens = { bloodrot: false, frailty: false, inertia: false };
+  }
 
   const tags = [
     arcane ? 'Arcane' : null,
@@ -1296,17 +1838,88 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     effectiveOnHit ? (activeTokenNames.length > 0 ? `On-Hit: ${activeTokenNames.join(' + ')}` : 'On-Hit') : null,
   ].filter(Boolean).join(', ');
 
+  const attackerMsg = allyUid && atkPayload.allyName
+    ? `Your ally ${atkPayload.allyName} attacks for ${power}`
+    : `You attack for ${power}`;
+
   addLog(
     st,
-    `Chain Link ${nextLink}: You attack for ${power}${tags ? ` [${tags}]` : ''}. AI blocks for ${blockResult.totalBlock}.`,
+    `Chain Link ${nextLink}: ${attackerMsg}${tags ? ` [${tags}]` : ''}. AI blocks for ${blockResult.totalBlock}.`,
     'player',
     blockResult.firstRevealedCard,
   );
 }
 
+export function attackWithPlayerAlly(allyUid) {
+  if (!state || state.activeTurn !== 'player' || state.gameOver || state.chain.active) return;
+  const ally = (state.player.allies || []).find((a) => a.uid === allyUid);
+  if (!ally) return;
+
+  saveUndoSnapshot();
+
+  if ((state.player.frostbites || 0) > 0) {
+    const fbCount = state.player.frostbites;
+    state.player.frostbites = 0;
+    addLog(
+      state,
+      `❄️ Frostbite ×${fbCount} triggered on ${ally.name}'s attack ability (+${fbCount} extra resource cost) and destroyed.`,
+      'player',
+      FROSTBITE_TOKEN,
+    );
+  }
+
+  const atkPayload = {
+    power: Math.max(0, ally.power),
+    arcane: false,
+    goAgain: !!ally.goAgain,
+    dominate: false,
+    overpower: false,
+    onHit: false,
+    onHitTokens: { bloodrot: false, frailty: false, inertia: false },
+    allyUid: ally.uid,
+    allyName: ally.name,
+    cardLabel: `${ally.icon || '🛡️'} Ally: ${ally.name} (${ally.power})`,
+  };
+
+  if ((state.ai.archetypeId === 'wizard' || state.ai.archetypeId === 'kano') && !state.ai.castInstantThisTurn) {
+    if (canIyslanderCastArsenalInstant(state)) {
+      state.player.pendingAttack = atkPayload;
+      executeIyslanderArsenalInstant(state, 'attack');
+      renderAll();
+      return;
+    }
+    const stridersCand = findStormStridersInstantCandidate(state);
+    if (stridersCand) {
+      state.player.pendingAttack = atkPayload;
+      executeIyslanderStormStridersInstant(state, stridersCand, 'attack');
+      renderAll();
+      return;
+    }
+    if (canKanoActivateInstantSpin(state, 'attack')) {
+      state.player.pendingAttack = atkPayload;
+      if (executeKanoInstantSpin(state, 'attack')) {
+        renderAll();
+        return;
+      }
+      state.player.pendingAttack = null;
+    }
+    if (canIyslanderCastWaningMoon(state, false)) {
+      state.player.pendingAttack = atkPayload;
+      state.ai.revealedCards = [];
+      executeIyslanderWaningMoonInstant(state, 'attack');
+      renderAll();
+      return;
+    }
+  }
+
+  finishDeclarePlayerAttack(state, atkPayload);
+  renderAll();
+}
+
 export function declarePlayerAttack() {
   if (state.activeTurn !== 'player' || state.gameOver) return;
   saveUndoSnapshot();
+  state.player.lastRunechantFeedback = null;
 
   // Playing an attack card triggers & destroys any active Frostbites on the player
   if ((state.player.frostbites || 0) > 0) {
@@ -1371,74 +1984,71 @@ export function computeAIBlocks(st, attack) {
   const isTurnZero = !!st.isTurnZero;
 
   if (attack.arcane) {
-    const equipHasABField = (st.ai.equipment || []).some((eq) => typeof eq.arcaneBarrier === 'number');
-    if (equipHasABField) {
-      const activeABGear = (st.ai.equipment || []).filter((eq) => !eq.broken && (eq.arcaneBarrier || 0) > 0);
-      const maxAB = activeABGear.reduce((sum, eq) => sum + (eq.arcaneBarrier || 0), 0);
-      if (maxAB <= 0) {
-        breakdown.push('Takes full Arcane damage (0 active Arcane Barrier)');
-        return { totalBlock, breakdown, firstRevealedCard };
-      }
-      if (isTurnZero || st.ai.life <= attack.power + 3 || attack.onHit) {
-        const wantPrevent = Math.min(attack.power, maxAB);
-        const availPitch = st.ai.floatingPitch + st.ai.hand.reduce((s, c) => s + (c.pitch || 0), 0);
-        const targetPay = Math.min(wantPrevent, availPitch);
-        if (targetPay > 0) {
-          const pitchedNames = [];
-          while (st.ai.floatingPitch < targetPay && st.ai.hand.length > 0) {
-            const needed = targetPay - st.ai.floatingPitch;
-            let bestIdx = 0;
-            let bestScore = -Infinity;
-            st.ai.hand.forEach((c, idx) => {
-              const covers = (c.pitch || 0) >= needed ? 20 - ((c.pitch || 0) - needed) : (c.pitch || 0);
-              if (covers > bestScore) {
-                bestScore = covers;
-                bestIdx = idx;
-              }
-            });
-            const [pitched] = st.ai.hand.splice(bestIdx, 1);
-            st.ai.floatingPitch += pitched.pitch || 0;
-            st.ai.pitchZone.push(pitched);
-            pitchedNames.push(`${pitched.name} (+${pitched.pitch})`);
-            st.ai.revealedCards.push({
-              card: pitched,
-              role: `PITCHED (+${pitched.pitch})`,
-              badgeColor: 'bg-amber-500 text-slate-950',
-            });
-            if (!firstRevealedCard) firstRevealedCard = pitched;
-          }
-          const prevented = Math.min(targetPay, st.ai.floatingPitch);
-          st.ai.floatingPitch -= prevented;
-          totalBlock += prevented;
-          const gearLabel = activeABGear.slice(0, prevented).map((eq) => eq.name).join(' + ');
-          breakdown.push(
-            `Arcane Barrier (${gearLabel}): Paid ${prevented}${pitchedNames.length ? ` via ${pitchedNames.join(', ')}` : ''} → Prevented ${prevented}`,
-          );
-          return { totalBlock, breakdown, firstRevealedCard };
-        }
-      }
-      breakdown.push('Takes full Arcane damage (declined Arcane Barrier)');
+    const activeABGear = (st.ai.equipment || []).filter((eq) => getEquipmentArcaneBarrier(eq) > 0);
+    const maxAB = activeABGear.reduce((sum, eq) => sum + getEquipmentArcaneBarrier(eq), 0);
+    if (maxAB <= 0) {
+      breakdown.push('Takes full Arcane damage (0 Arcane Barrier equipped — use ✨ AB Sideboard above!)');
       return { totalBlock, breakdown, firstRevealedCard };
     }
 
-    const pitchCardIdx = isTurnZero
-      ? st.ai.hand.reduce((best, c, i, arr) => ((c.pitch || 0) > (arr[best]?.pitch || 0) ? i : best), st.ai.hand.length > 0 ? 0 : -1)
-      : st.ai.hand.findIndex((c) => c.pitch >= 2);
-    if (pitchCardIdx !== -1 && (st.ai.hand[pitchCardIdx]?.pitch || 0) > 0 && (isTurnZero || st.ai.life <= attack.power + 3 || attack.onHit)) {
-      const pitched = st.ai.hand.splice(pitchCardIdx, 1)[0];
-      st.ai.pitchZone.push(pitched);
-      const prevented = Math.min(attack.power, pitched.pitch);
-      totalBlock += prevented;
-      breakdown.push(`Pitched ${pitched.name} for Arcane Barrier (${prevented})`);
-      st.ai.revealedCards.push({
-        card: pitched,
-        role: `PITCHED (+${pitched.pitch})`,
-        badgeColor: 'bg-amber-500 text-slate-950',
-      });
-      if (!firstRevealedCard) firstRevealedCard = pitched;
-    } else {
-      breakdown.push('Takes full Arcane damage (no barrier pitch)');
+    const availPitch = st.ai.floatingPitch + st.ai.hand.reduce((s, c) => s + (c.pitch || 0), 0);
+    const hasBlueInHand = st.ai.hand.some((c) => (c.pitch || 0) >= 3);
+    const shouldPreventArcane =
+      isTurnZero ||
+      attack.power >= st.ai.life ||
+      st.ai.life <= attack.power + 6 ||
+      attack.onHit ||
+      (attack.power >= 2 && (st.ai.floatingPitch > 0 || hasBlueInHand || (st.ai.hand.length >= 2 && attack.power >= 3)));
+
+    if (shouldPreventArcane && availPitch > 0) {
+      const wantPrevent = Math.min(attack.power, maxAB);
+      const targetPay = Math.min(wantPrevent, availPitch);
+      if (targetPay > 0) {
+        const pitchedNames = [];
+        while (st.ai.floatingPitch < targetPay && st.ai.hand.length > 0) {
+          const needed = targetPay - st.ai.floatingPitch;
+          let bestIdx = 0;
+          let bestScore = -Infinity;
+          st.ai.hand.forEach((c, idx) => {
+            const covers = (c.pitch || 0) >= needed ? 20 - ((c.pitch || 0) - needed) : (c.pitch || 0);
+            if (covers > bestScore) {
+              bestScore = covers;
+              bestIdx = idx;
+            }
+          });
+          const [pitched] = st.ai.hand.splice(bestIdx, 1);
+          st.ai.floatingPitch += pitched.pitch || 0;
+          st.ai.pitchZone.push(pitched);
+          pitchedNames.push(`${pitched.name} (+${pitched.pitch})`);
+          st.ai.revealedCards.push({
+            card: pitched,
+            role: `PITCHED (+${pitched.pitch})`,
+            badgeColor: 'bg-amber-500 text-slate-950',
+          });
+          if (!firstRevealedCard) firstRevealedCard = pitched;
+        }
+        const prevented = Math.min(targetPay, st.ai.floatingPitch);
+        st.ai.floatingPitch -= prevented;
+        totalBlock += prevented;
+        const usedGear = [];
+        let rem = prevented;
+        for (const eq of activeABGear) {
+          if (rem <= 0) break;
+          usedGear.push(eq.name);
+          rem -= getEquipmentArcaneBarrier(eq);
+        }
+        breakdown.push(
+          `Arcane Barrier (${usedGear.join(' + ')}): Paid ${prevented}${pitchedNames.length ? ` via ${pitchedNames.join(', ')}` : ''} → Prevented ${prevented}`,
+        );
+        return { totalBlock, breakdown, firstRevealedCard };
+      }
     }
+
+    breakdown.push(
+      availPitch <= 0
+        ? 'Takes full Arcane damage (no cards/pitch left for Arcane Barrier)'
+        : `Takes full Arcane damage (holds hand instead of pitching for AB ${maxAB})`,
+    );
     return { totalBlock, breakdown, firstRevealedCard };
   }
 
@@ -1498,6 +2108,9 @@ export function computeAIBlocks(st, attack) {
         if (eq.type === 'Blade Break') {
           eq.broken = true;
           eq.block = 0;
+          if (eq.name === 'Uphold Tradition' && (st.ai.spectralShields || 0) > 0) {
+            addCounterToAISpectralShield(st, 1, 'Uphold Tradition');
+          }
         } else if (eq.type === 'Temper') {
           eq.block -= 1;
           if (eq.block <= 0) eq.broken = true;
@@ -1619,14 +2232,17 @@ export function resolvePlayerAttackChainLink() {
 
   const reactBonus = state.chain.playerAtkReactBonus || 0;
   const totalAtk = state.chain.attackPower + reactBonus;
-  const netDamage = Math.max(0, totalAtk - state.chain.aiBlockedTotal);
+  const rawNetDamage = Math.max(0, totalAtk - state.chain.aiBlockedTotal);
   const reactNote = reactBonus > 0 ? `Attack Reaction (+${reactBonus}) → ${totalAtk} Atk vs ${state.chain.aiBlockedTotal} Block. ` : '';
+  const wardResult = applyAISpectralShieldWard(state, rawNetDamage, state.chain.cardName);
+  const netDamage = wardResult.remainingDamage;
 
   if (netDamage > 0) {
     state.ai.life = Math.max(0, state.ai.life - netDamage);
+    const wardTag = wardResult.prevented > 0 ? ` (Ward prevented ${wardResult.prevented})` : '';
     addLog(
       state,
-      `${reactNote}Hit! ${state.ai.name} takes ${netDamage} damage (${state.ai.life} HP left).${state.chain.onHit ? ' Resolve your On-Hit effect!' : ''}`,
+      `${reactNote}Hit! ${state.ai.name} takes ${netDamage} damage${wardTag} (${state.ai.life} HP left).${state.chain.onHit ? ' Resolve your On-Hit effect!' : ''}`,
       'player',
     );
     if (state.chain.onHitTokens) {
@@ -1644,6 +2260,13 @@ export function resolvePlayerAttackChainLink() {
         }
       }
     }
+  } else if (rawNetDamage > 0 && wardResult.prevented > 0) {
+    addLog(
+      state,
+      `${reactNote}🛡️ Spectral Shield Ward prevented all ${rawNetDamage} remaining damage (0 damage — attack did not hit!).`,
+      'ai',
+      SPECTRAL_SHIELD_TOKEN,
+    );
   } else {
     addLog(state, `${reactNote}${state.ai.name} fully blocked your attack (0 damage).`, 'system');
   }
@@ -1714,6 +2337,11 @@ function finishEndPlayerTurn(st) {
     summary.push(`😱 ${ic} Intimidated card${ic === 1 ? '' : 's'} returned to ${st.ai.name}'s hand.`);
   }
 
+  const healedMsg = healPlayerAlliesEndPhase(st);
+  if (healedMsg) {
+    summary.push(healedMsg);
+  }
+
   if (st.isTurnZero) {
     drawAICards(st, st.ai.intellect);
     summary.push(`🃏 End of Turn 0: Draw back up to your Hero's Intellect (${st.ai.name} draws to Intellect ${st.ai.intellect})!`);
@@ -1727,6 +2355,7 @@ function finishEndPlayerTurn(st) {
   st.player.ap = 1;
   st.player.pitch = 0;
   st.player.pendingAttack = null;
+  st.player.lastRunechantFeedback = null;
   st.ai.floatingPitch = 0;
   st.ai.weaponUsedThisTurn = false;
   st.ai.weaponSwingsThisTurn = 0;
@@ -1792,6 +2421,9 @@ export function beginAITurn() {
   state.ai.crosswrapUsedThisTurn = false;
   state.ai.arsenalLoadedFaceUpThisTurn = false;
   state.ai.createdAuraThisTurn = false;
+  if (Array.isArray(state.ai.spectralShieldList)) {
+    state.ai.spectralShieldList.forEach((s) => { s.attackedThisTurn = false; });
+  }
   state.ai.playedNonAttackThisTurn = false;
   state.ai.arcaneDealtThisTurn = 0;
   state.ai.wildfireBonus = 0;
@@ -1820,6 +2452,136 @@ function getEffectiveCardCost(st, card) {
     return Math.max(0, baseCost - (st.ai.runechants || 0));
   }
   return baseCost;
+}
+
+function syncAISpectralShieldStats(st) {
+  if (!Array.isArray(st.ai.spectralShieldList)) {
+    const legacyCount = st.ai.spectralShields || 0;
+    const legacyCounters = st.ai.spectralShieldCounters || 0;
+    st.ai.spectralShieldList = Array.from({ length: legacyCount }, (_, i) => ({
+      counters: i === 0 ? legacyCounters : 0,
+    }));
+  }
+  st.ai.spectralShields = st.ai.spectralShieldList.length;
+  st.ai.spectralShieldCounters = st.ai.spectralShieldList.reduce((sum, s) => sum + (s.counters || 0), 0);
+}
+
+function addCounterToAISpectralShield(st, count, reasonLabel) {
+  syncAISpectralShieldStats(st);
+  if (count <= 0 || st.ai.spectralShieldList.length === 0) return false;
+  // Prefer adding +1 counter to an unbuffed shield first, or the strongest shield
+  const target = st.ai.spectralShieldList.find((s) => (s.counters || 0) === 0) || st.ai.spectralShieldList[0];
+  target.counters = (target.counters || 0) + count;
+  syncAISpectralShieldStats(st);
+  addLog(
+    st,
+    `✨ ${reasonLabel}: Puts +${count} Power counter on ${st.ai.name}'s Spectral Shield (${st.ai.spectralShieldCounters} total +1 counter${st.ai.spectralShieldCounters === 1 ? '' : 's'} across ${st.ai.spectralShields} shield${st.ai.spectralShields === 1 ? '' : 's'}).`,
+    'ai',
+    SPECTRAL_SHIELD_TOKEN,
+  );
+  return true;
+}
+
+function createAISpectralShields(st, baseCount, reasonLabel, counters = 0) {
+  if (baseCount <= 0) return 0;
+  syncAISpectralShieldStats(st);
+  for (let i = 0; i < baseCount; i++) {
+    st.ai.spectralShieldList.push({ counters: i === 0 ? counters : 0, attackedThisTurn: false });
+  }
+  syncAISpectralShieldStats(st);
+  st.ai.createdAuraThisTurn = true;
+  const counterNote = counters > 0 ? ` with +${counters} Power counter${counters === 1 ? '' : 's'}` : '';
+  const totalCounterNote = st.ai.spectralShieldCounters > 0
+    ? `, +${st.ai.spectralShieldCounters} total counter${st.ai.spectralShieldCounters === 1 ? '' : 's'}`
+    : '';
+  addLog(
+    st,
+    `🛡️ ${reasonLabel}: ${st.ai.name} creates ${baseCount} Spectral Shield token${baseCount === 1 ? '' : 's'}${counterNote} (${st.ai.spectralShields} active — Ward ${st.ai.spectralShields}${totalCounterNote}).`,
+    'ai',
+    SPECTRAL_SHIELD_TOKEN,
+  );
+  return baseCount;
+}
+
+function applyAISpectralShieldWard(st, incomingDamage, sourceLabel) {
+  syncAISpectralShieldStats(st);
+  const shields = st.ai.spectralShields || 0;
+  if (incomingDamage <= 0 || shields <= 0) {
+    return { prevented: 0, remainingDamage: incomingDamage, destroyed: 0 };
+  }
+  const destroyed = Math.min(incomingDamage, shields);
+  // Enigma smartly destroys Spectral Shields with the fewest +1 counters first!
+  st.ai.spectralShieldList.sort((a, b) => (a.counters || 0) - (b.counters || 0));
+  st.ai.spectralShieldList.splice(0, destroyed);
+  syncAISpectralShieldStats(st);
+  addLog(
+    st,
+    `🛡️ Ward (${sourceLabel}): ${destroyed} Spectral Shield${destroyed === 1 ? '' : 's'} destroyed to prevent ${destroyed} damage (${st.ai.spectralShields} remaining).`,
+    'ai',
+    SPECTRAL_SHIELD_TOKEN,
+  );
+  return {
+    prevented: destroyed,
+    remainingDamage: incomingDamage - destroyed,
+    destroyed,
+  };
+}
+
+function tryActivateEnigmaHeroAbility(st, summary = null) {
+  if (st.ai.archetypeId !== 'enigma' || st.ai.heroAbilityUsedThisTurn) return false;
+  const reserveCount = st.ai.arsenal ? 0 : 1;
+  const expendableCount = Math.max(0, st.ai.hand.length - reserveCount);
+  if (st.ai.floatingPitch < 3 && expendableCount <= 0) return false;
+
+  const sortedIndices = st.ai.hand
+    .map((c, idx) => ({ c, idx }))
+    .sort((a, b) => (b.c.pitch || 0) - (a.c.pitch || 0));
+  const pitchableCards = sortedIndices.slice(0, expendableCount);
+  const maxPitchAvail = st.ai.floatingPitch + pitchableCards.reduce((sum, item) => sum + (item.c.pitch || 0), 0);
+  if (maxPitchAvail < 3) return false;
+
+  const pitchedNames = [];
+  let pitchedBlueOrChi = (st.ai.pitchedThisTurn || []).some((c) => (c.pitch || 0) >= 3);
+  while (st.ai.floatingPitch < 3 && st.ai.hand.length > reserveCount) {
+    let bestIdx = 0;
+    let bestPitch = -Infinity;
+    st.ai.hand.forEach((c, idx) => {
+      if ((c.pitch || 0) > bestPitch) {
+        bestPitch = c.pitch || 0;
+        bestIdx = idx;
+      }
+    });
+    const [toPitch] = st.ai.hand.splice(bestIdx, 1);
+    if ((toPitch.pitch || 0) >= 3) pitchedBlueOrChi = true;
+    st.ai.floatingPitch += toPitch.pitch || 0;
+    st.ai.pitchZone.push(toPitch);
+    if (!st.ai.pitchedThisTurn) st.ai.pitchedThisTurn = [];
+    st.ai.pitchedThisTurn.push(toPitch);
+    pitchedNames.push(`${toPitch.name} (+${toPitch.pitch})`);
+    st.ai.revealedCards.push({
+      card: toPitch,
+      role: `ENIGMA (+${toPitch.pitch})`,
+      badgeColor: 'bg-cyan-500 text-slate-950',
+    });
+  }
+
+  if (st.ai.floatingPitch < 3) return false;
+  st.ai.floatingPitch -= 3;
+  st.ai.heroAbilityUsedThisTurn = true;
+  if (pitchedNames.length > 0) {
+    addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')} for Hero Ability (Instant — Pay 3).`, 'ai');
+  }
+  const grantCounter = pitchedBlueOrChi ? 1 : 0;
+  const abilityLabel = grantCounter > 0
+    ? `${st.ai.name} Hero Ability (Pay 3 — Mystic Chi)`
+    : `${st.ai.name} Hero Ability (Pay 3)`;
+  createAISpectralShields(st, 1, abilityLabel, grantCounter);
+  if (summary) {
+    summary.push(
+      `🛡️ ${st.ai.name} activated Hero Ability (Pay 3) → Created 1 Spectral Shield${grantCounter > 0 ? ' with a +1 Power counter' : ''} (${st.ai.spectralShields} active — Ward ${st.ai.spectralShields}).`,
+    );
+  }
+  return true;
 }
 
 function createAIRunechants(st, baseCount, reasonLabel) {
@@ -1872,6 +2634,14 @@ function resolveNonAttackAction(st, card, fromArsenal) {
       card,
     );
     createAIRunechants(st, eff.count || 1, card.name);
+  } else if (eff.type === 'createSpectralShields') {
+    addLog(
+      st,
+      `🛡️ ${st.ai.name} plays ${card.name}${fromTag} (Non-Attack Action).`,
+      'ai',
+      card,
+    );
+    createAISpectralShields(st, eff.count || 1, card.name, eff.counters || 0);
   } else if (eff.type === 'tutorAndRunechant') {
     let tutorNote = '';
     const atkIdx = st.ai.deck.findIndex((c) => !c.isNonAttackAction && !c.isAttackReaction);
@@ -2106,6 +2876,240 @@ function resolveNonAttackAction(st, card, fromArsenal) {
   }
 }
 
+function activateChainWithAllyCheck(st, attackChain) {
+  st.chain = attackChain;
+  if (st.chain.targetAllyId && !st.chain.arcane && !st.chain.isRunechantTrigger) {
+    // Per FaB CR 8.2.8d, defending cards cannot be declared in the Defend Step when an ally is the attack target.
+    st.chain.aiAttackPhase = 'reaction';
+    evaluateAIAttackReactions(st);
+  }
+}
+
+function getBestAffordableAllyReactBonus(st, baseAttackPower, isWeaponChain) {
+  const cands = [];
+  st.ai.hand.forEach((card, index) => {
+    if (card.isAttackReaction) cands.push({ source: 'hand', index, card });
+  });
+  if (st.ai.arsenal && st.ai.arsenal.isAttackReaction) {
+    cands.push({ source: 'arsenal', index: -1, card: st.ai.arsenal });
+  }
+  let bestBonus = 0;
+  for (const cand of cands) {
+    if (cand.card.requiresBasePowerMax != null && (isWeaponChain || baseAttackPower > cand.card.requiresBasePowerMax)) {
+      continue;
+    }
+    const otherHand = st.ai.hand.filter((_, i) => !(cand.source === 'hand' && i === cand.index));
+    const maxAvailPitch = st.ai.floatingPitch + otherHand.reduce((sum, c) => sum + (c.pitch || 0), 0);
+    if (maxAvailPitch >= (cand.card.cost || 0)) {
+      const bonus = cand.card.reactBonus || 3;
+      if (bonus > bestBonus) bestBonus = bonus;
+    }
+  }
+  return bestBonus;
+}
+
+function estimateAIFollowUpDamage(st, futureAP) {
+  if (futureAP <= 0) return { totalFollowUp: 0, smallestAttack: 0 };
+
+  const frailty = st.ai.tokens?.frailty || 0;
+  const totalPitchPool = (st.ai.floatingPitch || 0) + st.ai.hand.reduce((sum, c) => sum + (c.pitch || 0), 0);
+  const candidates = [];
+
+  if (
+    st.ai.arsenal &&
+    !st.ai.arsenal.isNonAttackAction &&
+    !st.ai.arsenal.isAttackReaction &&
+    !st.ai.arsenal.isPureDisruptionSpell &&
+    !st.ai.arsenal.arcane
+  ) {
+    const cost = getEffectiveCardCost(st, st.ai.arsenal);
+    const pwr = Math.max(0, (st.ai.arsenal.attack || 0) + (st.ai.arsenalBonusPower || 0) - frailty);
+    if (pwr > 0 && totalPitchPool >= cost) {
+      candidates.push({ power: pwr, cost, pitchSelf: 0, goAgain: !!st.ai.arsenal.goAgain });
+    }
+  }
+
+  st.ai.hand.forEach((c) => {
+    if (c.isNonAttackAction || c.isAttackReaction || c.isPureDisruptionSpell || c.arcane) return;
+    const cost = getEffectiveCardCost(st, c);
+    const pitchSelf = c.pitch || 0;
+    const pwr = c.attack || 0;
+    if (pwr > 0 && totalPitchPool - pitchSelf >= cost) {
+      candidates.push({ power: pwr, cost, pitchSelf, goAgain: !!c.goAgain });
+    }
+  });
+
+  const arch = ARCHETYPES[st.ai.archetypeId];
+  if (arch) {
+    const weapon = getActiveWeapon(arch, st.format);
+    const waningLocked = weapon.name === 'Waning Moon' && !st.ai.playedNonAttackThisTurn;
+    const maxSwings = weapon.dualWield ? 2 : 1;
+    const remSwings = st.ai.weaponUsedThisTurn ? 0 : Math.max(0, maxSwings - (st.ai.weaponSwingsThisTurn || 0));
+    if (remSwings > 0 && !weapon.isArcaneBoost && !weapon.isBow && !weapon.arcane && !waningLocked) {
+      const wPwr = Math.max(0, (weapon.attack || 0) - frailty);
+      const wCost = weapon.cost || 0;
+      if (wPwr > 0 && totalPitchPool >= wCost) {
+        for (let s = 0; s < remSwings; s++) {
+          candidates.push({ power: wPwr, cost: wCost, pitchSelf: 0, goAgain: !!weapon.goAgain });
+        }
+      }
+    }
+  }
+
+  if (candidates.length === 0) {
+    return { totalFollowUp: 0, smallestAttack: 0 };
+  }
+
+  const smallestAttack = candidates.reduce((min, c) => (c.power < min ? c.power : min), Infinity);
+
+  // Greedily simulate remaining AP & pitch pool to compute achievable follow-up physical damage this turn
+  const sorted = [...candidates].sort((a, b) => ((b.goAgain ? 50 : 0) + b.power) - ((a.goAgain ? 50 : 0) + a.power));
+  let ap = futureAP;
+  let remPitch = totalPitchPool;
+  let totalFollowUp = 0;
+  for (const cand of sorted) {
+    if (ap <= 0) break;
+    if (remPitch - cand.pitchSelf < cand.cost) continue;
+    remPitch -= (cand.cost + cand.pitchSelf);
+    totalFollowUp += cand.power;
+    ap = ap - 1 + (cand.goAgain ? 1 : 0);
+  }
+
+  return {
+    totalFollowUp,
+    smallestAttack: Number.isFinite(smallestAttack) ? smallestAttack : 0,
+  };
+}
+
+export function chooseAIAttackTarget(st, atkInfo) {
+  const allies = st.player?.allies || [];
+  if (allies.length === 0 || atkInfo.arcane || atkInfo.isPureDisruptionSpell) {
+    return { targetAlly: null, reason: '' };
+  }
+
+  const {
+    attackPower,
+    baseAttackPower = attackPower,
+    isWeapon = false,
+    goAgain = false,
+    goAgainOnHit = false,
+    highOctaneBonusAP = false,
+    dominate = false,
+    hasHeroDisruptionOnHit = false,
+  } = atkInfo;
+
+  if (attackPower <= 0) {
+    return { targetAlly: null, reason: '' };
+  }
+
+  // 1. Mandatory Target / Taunt (e.g., Chum, Friendly First Mate activated)
+  const tauntAllies = allies.filter((a) => a.taunt && a.life > 0);
+  if (tauntAllies.length > 0) {
+    const sortedTaunt = [...tauntAllies].sort((a, b) => {
+      const aKill = attackPower >= a.life ? 1 : 0;
+      const bKill = attackPower >= b.life ? 1 : 0;
+      if (aKill !== bKill) return bKill - aKill;
+      return (b.power * 2 + (b.goAgain ? 3 : 0)) - (a.power * 2 + (a.goAgain ? 3 : 0));
+    });
+    return {
+      targetAlly: sortedTaunt[0],
+      reason: 'Forced Target (Taunt)',
+    };
+  }
+
+  // 2. Immediate Hero Lethal Priority
+  if (attackPower >= st.player.life && (dominate || st.player.life <= 4)) {
+    return { targetAlly: null, reason: '' };
+  }
+
+  const futureAP = (st.ai.ap || 0) + ((goAgain || goAgainOnHit) ? 1 : 0) + (highOctaneBonusAP ? 1 : 0);
+  const followUp = estimateAIFollowUpDamage(st, futureAP);
+  const maxReactBonus = getBestAffordableAllyReactBonus(st, baseAttackPower, isWeapon);
+
+  const arch = ARCHETYPES[st.ai.archetypeId];
+  const style = (arch?.aiStyle || '').toLowerCase();
+  const styleBias = style.includes('aggro') ? -1.0 : (style.includes('control') || style.includes('defensive') ? 1.25 : 0.35);
+
+  const totalAllyBoardPower = allies.reduce((s, a) => s + (a.power || 0), 0);
+  const lowAILifeUrgency = st.ai.life <= Math.max(8, totalAllyBoardPower + 3) ? 2.5 : 0;
+  const lowPlayerLifeFaceBias = st.player.life <= 8 ? -2.5 : 0;
+
+  let bestAlly = null;
+  let bestScore = -Infinity;
+  let bestReason = '';
+
+  for (const ally of allies) {
+    if (ally.life <= 0) continue;
+
+    const oneShot = attackPower >= ally.life;
+    const reactOneShot = !oneShot && maxReactBonus > 0 && (attackPower + maxReactBonus) >= ally.life;
+    const multiShotKillable = !oneShot && !reactOneShot && followUp.totalFollowUp > 0 && (attackPower + followUp.totalFollowUp) >= ally.life;
+
+    // CR 8.2.8b: Surviving allies heal back to full life at End Phase! Never waste chip damage on an unkillable ally.
+    if (!oneShot && !reactOneShot && !multiShotKillable) {
+      continue;
+    }
+
+    const goAgainValue = ally.goAgain ? (1.6 + Math.min(2.0, (ally.power || 0) * 0.5)) : 0;
+    const allyThreat = ((ally.power || 0) * 2.2) + goAgainValue + (ally.valueBonus || 0);
+    const alreadyDamagedBonus = ally.life < ally.maxLife ? (ally.maxLife - ally.life) * 2.2 + 3.0 : 0;
+
+    const effectivePowerUsed = reactOneShot ? (attackPower + maxReactBonus) : attackPower;
+    const overkill = Math.max(0, effectivePowerUsed - ally.life);
+    const overkillCost = overkill * 0.9;
+
+    const smallerFollowUpCanCleanKill =
+      oneShot &&
+      overkill >= 3 &&
+      followUp.smallestAttack > 0 &&
+      followUp.smallestAttack >= ally.life &&
+      followUp.smallestAttack < attackPower;
+    const saveForSmallerPingPenalty = smallerFollowUpCanCleanKill ? 5.5 : 0;
+
+    // Spending your ONLY attack of the turn (linkNumber === 0 && !hasActualFollowUp) on a tiny token leaves the player's
+    // entire physical hand untouched; only do that for genuinely dangerous allies (Cromai, Sawbones, Suraya, etc.).
+    const hasActualFollowUp = futureAP > 0 && followUp.totalFollowUp > 0;
+    const noGoAgainCost = !hasActualFollowUp
+      ? (st.chain.linkNumber === 0 ? 3.8 : 2.2)
+      : 0;
+    const heroOnHitCost = hasHeroDisruptionOnHit ? 3.4 : 0;
+    const reactCardCost = reactOneShot ? 3.2 : 0;
+    const multiShotRiskCost = multiShotKillable ? 1.8 : 0;
+
+    const score =
+      allyThreat +
+      alreadyDamagedBonus +
+      styleBias +
+      lowAILifeUrgency +
+      lowPlayerLifeFaceBias -
+      overkillCost -
+      saveForSmallerPingPenalty -
+      noGoAgainCost -
+      heroOnHitCost -
+      reactCardCost -
+      multiShotRiskCost;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestAlly = ally;
+      if (alreadyDamagedBonus > 0 && oneShot) {
+        bestReason = 'Finishing Damaged Ally';
+      } else if (oneShot) {
+        bestReason = `Clearing ${ally.power}⚔️${ally.goAgain ? ' Go Again' : ''} Threat`;
+      } else if (reactOneShot) {
+        bestReason = 'Reaction Kill on High-Value Ally';
+      } else {
+        bestReason = 'Setting Up Multi-Attack Kill';
+      }
+    }
+  }
+
+  if (bestAlly && bestScore >= 0.8) {
+    return { targetAlly: bestAlly, reason: bestReason };
+  }
+  return { targetAlly: null, reason: '' };
+}
+
 function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
   const rcCount = st.ai.runechants || 0;
   const totalArcane = rcCount + (bonusArcane || 0);
@@ -2121,6 +3125,10 @@ function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
     } else {
       triggerLabel = `Runechant Tokens (×${rcCount})`;
     }
+
+    const followUpTargetDesc = attackChain.targetAllyId
+      ? `resolving the ${attackChain.attackPower}-power attack on your ally ${attackChain.targetAllyName}`
+      : `blocking the ${attackChain.attackPower}-power physical attack`;
 
     st.chain = {
       active: true,
@@ -2138,7 +3146,7 @@ function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
       dominate: false,
       overpower: false,
       onHit: false,
-      onHitDesc: `Triggered by ${attackChain.cardName}! Resolve Arcane Barrier before blocking the ${attackChain.attackPower}-power physical attack.`,
+      onHitDesc: `Triggered by ${attackChain.cardName}! Resolve Arcane Barrier (targets your Hero) before ${followUpTargetDesc}.`,
       onHitTokens: { bloodrot: false, frailty: false, inertia: false },
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
@@ -2149,15 +3157,18 @@ function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
+      targetAllyId: null,
+      targetAllyName: '',
+      targetReason: '',
     };
     addLog(
       st,
-      `✨ ${triggerLabel} triggers for ${totalArcane} Arcane Damage before ${attackChain.cardName}'s physical attack!`,
+      `✨ ${triggerLabel} triggers for ${totalArcane} Arcane Damage to your Hero before ${attackChain.cardName}'s physical attack!`,
       'ai',
       rcCount > 0 ? RUNECHANT_TOKEN : attackChain.cardObj,
     );
   } else {
-    st.chain = attackChain;
+    activateChainWithAllyCheck(st, attackChain);
   }
 }
 
@@ -2955,6 +3966,34 @@ export function executeNextAIStep(st, depth = 0) {
     }
   }
 
+  // For Enigma (Cosmo): prioritize chaining her Go Again Spectral Shields (+1 counters) before playing a non-Go-Again closer!
+  const archPre = ARCHETYPES[st.ai.archetypeId];
+  const weaponPre = getActiveWeapon(archPre, st.format);
+  const isCosmoPre = weaponPre && (weaponPre.isCosmoScroll || weaponPre.name === 'Cosmo, Scroll of Ancestral Tapestry');
+  if (isCosmoPre && chosen && !chosen.card.goAgain && !chosen.card.isNonAttackAction) {
+    syncAISpectralShieldStats(st);
+    const readyGoAgainShields = (st.ai.spectralShieldList || []).filter(
+      (s) => !s.attackedThisTurn && (s.counters || 0) >= 1,
+    );
+    if (readyGoAgainShields.length > 0) {
+      const shieldCost = weaponPre.cost || 1;
+      const cardCost = getEffectiveCardCost(st, chosen.card);
+      const otherHandPitch = st.ai.hand.reduce(
+        (sum, c, idx) => sum + (chosen.source === 'hand' && idx === chosen.index ? 0 : (c.pitch || 0)),
+        0,
+      );
+      const pitchWithoutChosen = st.ai.floatingPitch + otherHandPitch;
+      const canStillAffordCard = pitchWithoutChosen >= cardCost + shieldCost;
+      const canChainShieldsAndArsenal =
+        !st.ai.arsenal &&
+        ((readyGoAgainShields.length >= 2 && pitchWithoutChosen >= shieldCost * 2) ||
+          ((st.ai.weaponSwingsThisTurn || 0) >= 1 && st.ai.floatingPitch >= shieldCost));
+      if (canStillAffordCard || canChainShieldsAndArsenal) {
+        chosen = null; // Defer non-Go-Again closer so Enigma swings her Go Again Spectral Shield(s) first!
+      }
+    }
+  }
+
   if (chosen) {
     const effectiveCost = getEffectiveCardCost(st, chosen.card);
     const arsenalBonusPower = chosen.source === 'arsenal' ? (st.ai.arsenalBonusPower || 0) : 0;
@@ -3058,6 +4097,14 @@ export function executeNextAIStep(st, depth = 0) {
     }
     if ((chosen.card.createsRunechantsOnPlay || 0) > 0) {
       createAIRunechants(st, chosen.card.createsRunechantsOnPlay, chosen.card.name);
+    }
+    if ((chosen.card.createsSpectralShieldsOnPlay || 0) > 0) {
+      createAISpectralShields(
+        st,
+        chosen.card.createsSpectralShieldsOnPlay,
+        chosen.card.name,
+        chosen.card.spectralShieldCountersOnPlay || 0,
+      );
     }
 
     // Florian Decompose mechanic: banish up to 3 graveyard cards & check 4+ banished threshold!
@@ -3220,6 +4267,11 @@ export function executeNextAIStep(st, depth = 0) {
       effectiveOnHitDesc = effectiveOnHitDesc ? `${effectiveOnHitDesc} | ${attackBuff.onHitDesc}` : attackBuff.onHitDesc;
     }
 
+    if (st.ai.archetypeId === 'nuu' && chosen.card.isStealth) {
+      const nuuAbilityNote = 'Nuu Hero Ability: When this chain link resolves, banish all action cards defending this!';
+      effectiveOnHitDesc = effectiveOnHitDesc ? `${effectiveOnHitDesc} | ${nuuAbilityNote}` : nuuAbilityNote;
+    }
+
     const highOctaneBonusAP = !!(st.ai.highOctaneActive && chosen.card.goAgain && !chosen.card.arcane);
     if ((isIyslander || st.ai.archetypeId === 'kano') && chosen.card.arcane) {
       st.ai.playedNonAttackThisTurn = true;
@@ -3266,9 +4318,38 @@ export function executeNextAIStep(st, depth = 0) {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
+      targetAllyId: null,
+      targetAllyName: '',
+      targetReason: '',
     };
 
     syncBoltnShotChainState(attackChain);
+
+    const cardHasHeroDisruptionOnHit = !!(
+      attackChain.createsFrostbiteOnHit ||
+      attackChain.createsBloodrotOnHit ||
+      attackChain.createsFrailtyOnHit ||
+      attackChain.createsInertiaOnHit ||
+      attackChain.bonusDamageOnHit > 0 ||
+      chosen.card.clashOnHit ||
+      (attackChain.onHit && !chosen.card.returnsToHandOnHit && !attackChain.reloadOnHit)
+    );
+    const cardTargetChoice = chooseAIAttackTarget(st, {
+      attackPower: attackChain.attackPower,
+      baseAttackPower: baseCardAttack,
+      isWeapon: false,
+      arcane: attackChain.arcane,
+      goAgain: attackChain.goAgain,
+      goAgainOnHit: attackChain.goAgainOnHit,
+      highOctaneBonusAP: attackChain.highOctaneBonusAP,
+      dominate: attackChain.dominate,
+      hasHeroDisruptionOnHit: cardHasHeroDisruptionOnHit,
+    });
+    if (cardTargetChoice.targetAlly) {
+      attackChain.targetAllyId = cardTargetChoice.targetAlly.uid;
+      attackChain.targetAllyName = cardTargetChoice.targetAlly.name;
+      attackChain.targetReason = cardTargetChoice.reason;
+    }
 
     const powerSources = [...arsenalBonusSources, ...(attackBuff?.sources || []), ...extraPowerSources];
     const totalPowerBuff = arsenalBonusPower + (attackBuff?.power || 0) + totalExtraCardBonuses;
@@ -3280,9 +4361,12 @@ export function executeNextAIStep(st, depth = 0) {
           : ` [${attackChain.attackPower} ≤ ${baseCardAttack} Base → No Go Again]`)
       : '';
     const fusionLogTag = fusionEl ? (wasFused ? ' [Fused]' : ' (Unfused)') : '';
+    const allyTargetLogTag = cardTargetChoice.targetAlly
+      ? ` → 🎯 TARGETS YOUR ALLY ${cardTargetChoice.targetAlly.name} (${cardTargetChoice.targetAlly.life}/${cardTargetChoice.targetAlly.maxLife}❤️ — ${cardTargetChoice.reason})`
+      : '';
     addLog(
       st,
-      `Chain Link ${nextLink}: ${st.ai.name} plays ${chosen.card.name}${fromArsenal ? ' from Arsenal' : ''} for ${effectivePower} ${chosen.card.arcane ? 'Arcane' : 'Attack'}${buffTag}${domTag}${boltnTag}${fusionLogTag}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}!`,
+      `Chain Link ${nextLink}: ${st.ai.name} plays ${chosen.card.name}${fromArsenal ? ' from Arsenal' : ''} for ${effectivePower} ${chosen.card.arcane ? 'Arcane' : 'Attack'}${buffTag}${domTag}${boltnTag}${fusionLogTag}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}${allyTargetLogTag}!`,
       'ai',
       chosen.card,
     );
@@ -3300,8 +4384,19 @@ export function executeNextAIStep(st, depth = 0) {
   const totalPitchAvailable = st.ai.floatingPitch + nonReservedHand.reduce((s, c) => s + c.pitch, 0);
 
   const waningMoonLocked = weapon.name === 'Waning Moon' && !st.ai.playedNonAttackThisTurn;
+  const isCosmoScroll = !!weapon.isCosmoScroll || weapon.name === 'Cosmo, Scroll of Ancestral Tapestry';
+  let cosmoShield = null;
+  if (isCosmoScroll) {
+    syncAISpectralShieldStats(st);
+    const readyShields = (st.ai.spectralShieldList || [])
+      .filter((s) => !s.attackedThisTurn)
+      .sort((a, b) => (b.counters || 0) - (a.counters || 0));
+    cosmoShield = readyShields[0] || null;
+  }
   const maxWeaponSwings = weapon.dualWield ? 2 : 1;
-  const canSwingWeapon = !st.ai.weaponUsedThisTurn && (st.ai.weaponSwingsThisTurn || 0) < maxWeaponSwings;
+  const canSwingWeapon = isCosmoScroll
+    ? !!cosmoShield
+    : (!st.ai.weaponUsedThisTurn && (st.ai.weaponSwingsThisTurn || 0) < maxWeaponSwings);
 
   if (canSwingWeapon && !weapon.isArcaneBoost && !weapon.isBow && !waningMoonLocked && totalPitchAvailable >= weapon.cost) {
     const pitchedNames = [];
@@ -3333,12 +4428,14 @@ export function executeNextAIStep(st, depth = 0) {
     st.ai.floatingPitch -= weapon.cost;
     st.ai.ap -= 1;
     st.ai.weaponSwingsThisTurn = (st.ai.weaponSwingsThisTurn || 0) + 1;
-    if (st.ai.weaponSwingsThisTurn >= maxWeaponSwings) {
+    if (isCosmoScroll && cosmoShield) {
+      cosmoShield.attackedThisTurn = true;
+    } else if (st.ai.weaponSwingsThisTurn >= maxWeaponSwings) {
       st.ai.weaponUsedThisTurn = true;
     }
 
     if (pitchedNames.length > 0) {
-      addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')} for weapon.`, 'ai');
+      addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')} for ${isCosmoScroll ? 'Spectral Shield attack (Cosmo)' : 'weapon'}.`, 'ai');
     }
 
     const nextLink = st.chain.linkNumber + 1;
@@ -3371,6 +4468,15 @@ export function executeNextAIStep(st, depth = 0) {
       weaponBonusNote = ' (⚡ Go Again — 6+ discarded)';
     } else if (weapon.name === 'Tiger Taming Khakkara') {
       st.ai.khakkaraTigerBuff = (st.ai.khakkaraTigerBuff || 0) + 1;
+    } else if (isCosmoScroll && cosmoShield) {
+      const shieldCounters = cosmoShield.counters || 0;
+      if (shieldCounters > 0) {
+        weaponBonus += shieldCounters;
+        extraWeaponGoAgain = true;
+        weaponBonusNote = ` (Ward 1 + ${shieldCounters} counter${shieldCounters === 1 ? '' : 's'} — ⚡ Go Again)`;
+      } else {
+        weaponBonusNote = ` (Ward 1)`;
+      }
     }
 
     const weaponBuff = st.ai.nextWeaponBuff;
@@ -3384,28 +4490,42 @@ export function executeNextAIStep(st, depth = 0) {
       }
     }
 
-    const basePlusBonus = weapon.attack + weaponBonus;
+    const baseWeaponAttack = isCosmoScroll ? 1 : weapon.attack;
+    const basePlusBonus = baseWeaponAttack + weaponBonus;
     const frailtyCount = !weapon.arcane ? (st.ai.tokens?.frailty || 0) : 0;
     const effectiveWeaponPower = Math.max(0, basePlusBonus - frailtyCount);
     const actualPenalty = basePlusBonus - effectiveWeaponPower;
 
     const saberTag = weapon.dualWield ? ` #${st.ai.weaponSwingsThisTurn}` : '';
+    const displayWeaponObj = isCosmoScroll
+      ? {
+          ...SPECTRAL_SHIELD_TOKEN,
+          cost: weapon.cost,
+          attack: basePlusBonus,
+          cardType: 'Illusionist Token • Aura Weapon (Cosmo)',
+          text: `${SPECTRAL_SHIELD_TOKEN.text} Attacking via Cosmo, Scroll of Ancestral Tapestry (Base Power = Ward 1${cosmoShield?.counters ? `, +${cosmoShield.counters} counter${cosmoShield.counters === 1 ? '' : 's'}, Go Again` : ''}).`,
+        }
+      : weapon;
+    const displayWeaponName = isCosmoScroll
+      ? `Spectral Shield (Cosmo)`
+      : `${weapon.name}${saberTag}`;
+
     st.ai.revealedCards.push({
-      card: weapon,
-      role: `LINK #${nextLink} WEAPON${saberTag}`,
-      badgeColor: 'bg-orange-500 text-white',
+      card: displayWeaponObj,
+      role: isCosmoScroll ? `LINK #${nextLink} AURA ATK` : `LINK #${nextLink} WEAPON${saberTag}`,
+      badgeColor: isCosmoScroll ? 'bg-cyan-500 text-slate-950' : 'bg-orange-500 text-white',
     });
 
     const weaponOnHitDesc = weaponBuff?.onHitDesc
-      ? (weapon.text ? `${weapon.text} | ${weaponBuff.onHitDesc}` : weaponBuff.onHitDesc)
-      : weapon.text;
+      ? (displayWeaponObj.text ? `${displayWeaponObj.text} | ${weaponBuff.onHitDesc}` : weaponBuff.onHitDesc)
+      : displayWeaponObj.text;
 
     const weaponChain = {
       active: true,
       linkNumber: nextLink,
       attacker: 'ai',
-      cardName: `${weapon.name}${saberTag}`,
-      cardObj: weapon,
+      cardName: displayWeaponName,
+      cardObj: displayWeaponObj,
       attackPower: effectiveWeaponPower,
       frailtyPenalty: actualPenalty,
       fromArsenal: false,
@@ -3427,13 +4547,41 @@ export function executeNextAIStep(st, depth = 0) {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerDefReactInput: 0,
+      targetAllyId: null,
+      targetAllyName: '',
+      targetReason: '',
     };
+
+    const weaponHasSelfOnlyOnHit =
+      weapon.name === 'Nebula Blade' ||
+      weapon.name === 'Beckoning Mistblade' ||
+      weaponChain.onHitDraw;
+    const weaponTargetChoice = chooseAIAttackTarget(st, {
+      attackPower: weaponChain.attackPower,
+      baseAttackPower: weapon.attack || 0,
+      isWeapon: true,
+      arcane: weaponChain.arcane,
+      goAgain: weaponChain.goAgain,
+      goAgainOnHit: weaponChain.goAgainOnHit,
+      highOctaneBonusAP: false,
+      dominate: false,
+      hasHeroDisruptionOnHit: !!(weapon.onHit && !weaponHasSelfOnlyOnHit),
+    });
+    if (weaponTargetChoice.targetAlly) {
+      weaponChain.targetAllyId = weaponTargetChoice.targetAlly.uid;
+      weaponChain.targetAllyName = weaponTargetChoice.targetAlly.name;
+      weaponChain.targetReason = weaponTargetChoice.reason;
+    }
+
+    const weaponAllyLogTag = weaponTargetChoice.targetAlly
+      ? ` → 🎯 TARGETS YOUR ALLY ${weaponTargetChoice.targetAlly.name} (${weaponTargetChoice.targetAlly.life}/${weaponTargetChoice.targetAlly.maxLife}❤️ — ${weaponTargetChoice.reason})`
+      : '';
 
     addLog(
       st,
-      `Chain Link ${nextLink}: ${st.ai.name} attacks with ${weapon.name} for ${effectiveWeaponPower}${weaponBonusNote}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}!`,
+      `Chain Link ${nextLink}: ${st.ai.name} attacks with ${displayWeaponName} for ${effectiveWeaponPower}${weaponBonusNote}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}${weaponAllyLogTag}!`,
       'ai',
-      weapon,
+      displayWeaponObj,
     );
 
     triggerRunechantsOrActivateChain(st, weaponChain);
@@ -3615,10 +4763,33 @@ function evaluateAIAttackReactions(st) {
   reactCandidates.sort((a, b) => (b.card.reactBonus || 3) - (a.card.reactBonus || 3));
 
   let chosen = null;
+  const baseAttackPower = st.chain.baseAttackPower ?? (st.chain.cardObj?.attack ?? 0);
+  const isWeaponChain = !!(st.chain.cardObj && (st.chain.cardObj.cardType || '').toLowerCase().includes('weapon'));
+  const targetAlly = st.chain.targetAllyId
+    ? (st.player.allies || []).find((a) => a.uid === st.chain.targetAllyId)
+    : null;
+
   for (const cand of reactCandidates) {
+    if (cand.card.requiresBasePowerMax != null && (isWeaponChain || baseAttackPower > cand.card.requiresBasePowerMax)) {
+      continue;
+    }
     const otherHandCards = st.ai.hand.filter((_, i) => !(cand.source === 'hand' && i === cand.index));
     const maxAvailPitch = st.ai.floatingPitch + otherHandCards.reduce((sum, c) => sum + c.pitch, 0);
     const bonus = cand.card.reactBonus || 3;
+
+    if (st.chain.targetAllyId) {
+      // When targeting an ally, only spend an Attack Reaction if it turns a non-lethal hit into a clean kill!
+      const securesAllyKill =
+        !!targetAlly &&
+        st.chain.attackPower < targetAlly.life &&
+        (st.chain.attackPower + bonus) >= targetAlly.life;
+      if (maxAvailPitch >= cand.card.cost && securesAllyKill) {
+        chosen = cand;
+        break;
+      }
+      continue;
+    }
+
     const wouldDealDamage = (st.chain.attackPower + bonus) > st.chain.playerBlockInput;
     if (maxAvailPitch >= cand.card.cost && wouldDealDamage) {
       chosen = cand;
@@ -3734,8 +4905,9 @@ export function resolveAIAttackAgainstPlayer() {
     }
 
     if (state.ai.pendingChainAttack) {
-      state.chain = state.ai.pendingChainAttack;
+      const pending = state.ai.pendingChainAttack;
       state.ai.pendingChainAttack = null;
+      activateChainWithAllyCheck(state, pending);
       renderAll();
       return;
     }
@@ -3747,6 +4919,115 @@ export function resolveAIAttackAgainstPlayer() {
   }
 
   let returnedToHand = false;
+
+  // ALLY-TARGETED ATTACK RESOLUTION (CR 8.2.8)
+  if (state.chain.targetAllyId) {
+    const prevented = state.chain.playerBlockInput;
+    const allyDamage = Math.max(0, state.chain.attackPower - prevented);
+    const allyIdx = (state.player.allies || []).findIndex((a) => a.uid === state.chain.targetAllyId);
+    const targetAlly = allyIdx !== -1 ? state.player.allies[allyIdx] : null;
+
+    if (!targetAlly) {
+      addLog(
+        state,
+        `🎯 Target ally ${state.chain.targetAllyName || 'Ally'} is no longer in the arena — ${state.chain.cardName} resolves without damaging your Hero.`,
+        'system',
+      );
+    } else if (allyDamage > 0) {
+      targetAlly.life = Math.max(0, targetAlly.life - allyDamage);
+      const prevNote = prevented > 0 ? ` (${prevented} prevented)` : '';
+      if (targetAlly.life <= 0) {
+        state.player.allies.splice(allyIdx, 1);
+        addLog(
+          state,
+          `💥 ${state.chain.cardName} deals ${allyDamage} damage${prevNote} to your ally ${targetAlly.name} — ${targetAlly.name} is DESTROYED!`,
+          'ai',
+        );
+      } else {
+        addLog(
+          state,
+          `🎯 ${state.chain.cardName} deals ${allyDamage} damage${prevNote} to your ally ${targetAlly.name} (${targetAlly.life}/${targetAlly.maxLife}❤️ remaining — heals at End Phase if it survives).`,
+          'ai',
+        );
+      }
+
+      // Generic "When this hits" attacker rewards still trigger on hitting an ally; Hero-only afflictions do NOT!
+      if (state.chain.cardObj?.returnsToHandOnHit) {
+        state.ai.hand.push(state.chain.cardObj);
+        returnedToHand = true;
+        addLog(
+          state,
+          `🏹 ${state.chain.cardName} hit → returns directly to ${state.ai.name}'s hand (${state.ai.hand.length} in hand)!`,
+          'ai',
+          state.chain.cardObj,
+        );
+      }
+      if (state.chain.reloadOnHit) {
+        performAIReload(state, `${state.chain.cardName} Hit`);
+      }
+      if (state.chain.onHitDraw) {
+        drawAICards(state, state.ai.hand.length + 1);
+        addLog(state, `${state.chain.cardName} hit (Steelblade Supremacy) → ${state.ai.name} draws 1 card!`, 'ai');
+      }
+      if ((state.ai.archetypeId === 'runeblade' || state.ai.archetypeId === 'florian') && state.chain.cardName === 'Nebula Blade') {
+        createAIRunechants(state, 1, 'Nebula Blade On-Hit');
+      }
+      if (state.ai.archetypeId === 'nuu' && state.chain.cardName === 'Beckoning Mistblade') {
+        const prevBuff = state.ai.nextAttackBuff || {
+          power: 0,
+          goAgain: false,
+          dominate: false,
+          arrowOnly: false,
+          onHit: false,
+          bonusDamageOnHit: 0,
+          createsBloodrotOnHit: false,
+          createsFrailtyOnHit: false,
+          createsInertiaOnHit: false,
+          onHitDesc: '',
+          sources: [],
+        };
+        prevBuff.power += 1;
+        prevBuff.goAgain = true;
+        prevBuff.sources.push('Beckoning Mistblade');
+        state.ai.nextAttackBuff = prevBuff;
+        addLog(state, `🗡️ Beckoning Mistblade hit → ${state.ai.name}'s next blue/Stealth attack gets +1 Power and Go Again!`, 'ai');
+      }
+    } else {
+      addLog(
+        state,
+        `🛡️ You prevented all ${state.chain.attackPower} damage from ${state.chain.cardName} to your ally ${targetAlly.name}!`,
+        'player',
+      );
+    }
+
+    const isWeaponAtk = !!(state.chain.cardObj && (state.chain.cardObj.cardType || '').toLowerCase().includes('weapon'));
+    if (state.chain.cardObj && !returnedToHand && !isWeaponAtk && !state.chain.arcane && !state.chain.isInstantInterrupt) {
+      if (!state.ai.graveyard) state.ai.graveyard = [];
+      state.ai.graveyard.push(state.chain.cardObj);
+    }
+
+    if (state.chain.goAgain) {
+      state.ai.ap += 1;
+      addLog(state, `${state.chain.cardName} had Go Again → AI gains +1 AP.`, 'ai');
+    } else if (state.chain.goAgainOnHit && allyDamage > 0 && targetAlly) {
+      state.ai.ap += 1;
+      addLog(state, `${state.chain.cardName} hit and gained Go Again → AI gains +1 AP.`, 'ai');
+    }
+
+    if (state.chain.highOctaneBonusAP) {
+      state.ai.ap += 1;
+      addLog(state, `⚡ High Octane triggers on Boost → AI gains +1 bonus AP!`, 'ai');
+    }
+
+    state.chain.active = false;
+    checkVictoryCondition();
+
+    if (!state.gameOver) {
+      executeNextAIStep(state);
+    }
+    renderAll();
+    return;
+  }
 
   if (netDamage > 0) {
     state.player.life = Math.max(0, state.player.life - netDamage);
@@ -3850,6 +5131,9 @@ export function resolveAIAttackAgainstPlayer() {
       drawAICards(state, state.ai.hand.length + 1);
       addLog(state, `${state.chain.cardName} hit (Steelblade Supremacy) → ${state.ai.name} draws 1 card!`, 'ai');
     }
+    if ((state.chain.cardObj?.createsSpectralShieldsOnHit || 0) > 0) {
+      createAISpectralShields(state, state.chain.cardObj.createsSpectralShieldsOnHit, `${state.chain.cardName} On-Hit`);
+    }
     if (state.ai.archetypeId === 'runeblade' || state.ai.archetypeId === 'florian') {
       if (state.chain.cardName === 'Nebula Blade') {
         createAIRunechants(state, 1, 'Nebula Blade On-Hit');
@@ -3872,9 +5156,10 @@ export function resolveAIAttackAgainstPlayer() {
         sources: [],
       };
       prevBuff.power += 1;
+      prevBuff.goAgain = true;
       prevBuff.sources.push('Beckoning Mistblade');
       state.ai.nextAttackBuff = prevBuff;
-      addLog(state, `🗡️ Beckoning Mistblade hit → ${state.ai.name}'s next Stealth attack gets +1 Power!`, 'ai');
+      addLog(state, `🗡️ Beckoning Mistblade hit → ${state.ai.name}'s next blue/Stealth attack gets +1 Power and Go Again!`, 'ai');
     }
   } else if (!state.chain.isPureDisruptionSpell) {
     addLog(state, `You completely ${state.chain.arcane ? 'prevented' : 'blocked'} ${state.chain.cardName} (${totalDef} def vs ${state.chain.attackPower} ${state.chain.arcane ? 'arcane' : 'atk'})!`, 'player');
@@ -3952,11 +5237,18 @@ export function finishAITurn(st) {
     st.ai.turnHitTriggers = [];
   }
 
-  // Beginning of AI End Phase: Return Intimidated cards, then resolve Disease Tokens (Bloodrot Pox -> Inertia -> Frailty)
+  // Beginning of AI End Phase: Enigma Hero Ability (Instant — Pay 3), return Intimidated cards, then resolve Disease Tokens
+  tryActivateEnigmaHeroAbility(st, summary);
+
   if (st.ai.intimidated && st.ai.intimidated.length > 0) {
     const ic = st.ai.intimidated.length;
     returnIntimidatedCards(st);
     summary.push(`😱 ${ic} Intimidated card${ic === 1 ? '' : 's'} returned to ${st.ai.name}'s hand.`);
+  }
+
+  const healedMsg = healPlayerAlliesEndPhase(st);
+  if (healedMsg) {
+    summary.push(healedMsg);
   }
   if (!st.ai.tokens) st.ai.tokens = { bloodrot: 0, frailty: 0, inertia: 0 };
 
@@ -3994,16 +5286,22 @@ export function finishAITurn(st) {
           DISEASE_TOKENS.bloodrot,
         );
       } else {
-        st.ai.life = Math.max(0, st.ai.life - 2);
-        summary.push(`🩸 Bloodrot Pox dealt 2 damage to ${st.ai.name} (${st.ai.life} HP left).`);
-        addLog(
-          st,
-          `🩸 Bloodrot Pox triggers! Destroyed — ${st.ai.name} cannot/does not pay 3 and takes 2 damage (${st.ai.life} HP left)!`,
-          'player',
-          DISEASE_TOKENS.bloodrot,
-        );
-        checkVictoryCondition();
-        if (st.gameOver) return;
+        const wardRes = applyAISpectralShieldWard(st, 2, 'Bloodrot Pox');
+        if (wardRes.remainingDamage > 0) {
+          st.ai.life = Math.max(0, st.ai.life - wardRes.remainingDamage);
+          const wardTag = wardRes.prevented > 0 ? ` (Ward prevented ${wardRes.prevented})` : '';
+          summary.push(`🩸 Bloodrot Pox dealt ${wardRes.remainingDamage} damage${wardTag} to ${st.ai.name} (${st.ai.life} HP left).`);
+          addLog(
+            st,
+            `🩸 Bloodrot Pox triggers! Destroyed — ${st.ai.name} takes ${wardRes.remainingDamage} damage${wardTag} (${st.ai.life} HP left)!`,
+            'player',
+            DISEASE_TOKENS.bloodrot,
+          );
+          checkVictoryCondition();
+          if (st.gameOver) return;
+        } else {
+          summary.push(`🛡️ Bloodrot Pox destroyed — Spectral Shield Ward prevented all 2 damage!`);
+        }
       }
     }
   }
@@ -4109,6 +5407,9 @@ export function finishAITurn(st) {
   st.ai.ap = 1;
   st.ai.weaponSwingsThisTurn = 0;
   st.ai.createdAuraThisTurn = false;
+  if (Array.isArray(st.ai.spectralShieldList)) {
+    st.ai.spectralShieldList.forEach((s) => { s.attackedThisTurn = false; });
+  }
   st.ai.playedNonAttackThisTurn = false;
   st.ai.arcaneDealtThisTurn = 0;
   st.ai.wildfireBonus = 0;
@@ -4131,6 +5432,11 @@ export function finishAITurn(st) {
       `😱 End of ${st.ai.name}'s Turn: Return your ${retCount} Intimidated card${retCount > 1 ? 's' : ''} back to your hand!`,
       'player',
     );
+  }
+
+  const healedAlliesMsg = healPlayerAlliesEndPhase(st);
+  if (healedAlliesMsg) {
+    summary.push(healedAlliesMsg);
   }
 
   if (st.isTurnZero) {
@@ -4157,6 +5463,11 @@ export function beginPlayerTurn() {
   state.player.ap = 1;
   state.player.pitch = 0;
   state.player.pendingAttack = null;
+  if (state.player.allies) {
+    state.player.allies.forEach((ally) => {
+      ally.attackedThisTurn = false;
+    });
+  }
   state.ai.floatingPitch = 0;
   state.ai.weaponUsedThisTurn = false;
   state.ai.weaponSwingsThisTurn = 0;

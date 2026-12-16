@@ -65,3 +65,15 @@ export const FROSTBITE_TOKEN = {
   img: 'https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR150.png',
   text: 'Cards and activated abilities you control cost {r}1 more to play or activate. When you play a card or activate an ability, destroy Frostbite. At the beginning of your end phase, destroy Frostbite.',
 };
+
+export const SPECTRAL_SHIELD_TOKEN = {
+  id: 'spectral_shield',
+  name: 'Spectral Shield',
+  icon: '🛡️',
+  shortEffect: 'Ward 1 (Destroy to prevent 1 damage)',
+  cardType: 'Illusionist Token • Aura',
+  rarity: 'T',
+  art: 'spectral_aura',
+  img: 'https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST158.png',
+  text: 'Ward 1 (If your hero would be dealt damage, destroy this to prevent 1 of that damage.)',
+};

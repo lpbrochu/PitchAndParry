@@ -1,5 +1,6 @@
 import './style.css';
-import { filters, setupConfig } from './state.js';
+import ARCHETYPES from './data/heroes.json';
+import { filters, getHeroLife, setupConfig } from './state.js';
 import {
   closeCardInspectModal,
   inspectHeroCard,
@@ -9,6 +10,7 @@ import {
 } from './cards.js';
 import {
   closeGameOverModal,
+  renderPlayerHeroPicker,
   renderSetupArchetypes,
   toggleRulesModal,
   updateHeaderFormatBadge,
@@ -17,13 +19,19 @@ import {
   adjustAIAttackPower,
   adjustAIToken,
   adjustAttackPower,
+  adjustCustomAllyStat,
+  adjustInstantArcanePower,
   adjustLife,
+  adjustPendingInstantArcane,
+  adjustPlayerAllyStat,
   adjustPlayerAtkReact,
   adjustPlayerBlockInput,
   adjustPlayerDefReact,
   adjustPlayerStat,
+  attackWithPlayerAlly,
   beginAITurn,
   beginPlayerTurn,
+  castPlayerInstantArcane,
   closePeekDeckModal,
   closePlayerCombatChain,
   confirmNewMatch,
@@ -36,25 +44,37 @@ import {
   openPeekAIDeck,
   proceedToAIReactionStep,
   rematch,
+  removePlayerAlly,
   resetAIAttackPowerAdj,
   resetPlayerAtkReact,
   resetPlayerDefReact,
   resolveAIAttackAgainstPlayer,
   resolvePeekAIDeck,
+  resolvePendingInstantArcane,
   resolvePlayerAttackChainLink,
   resolvePlayerBloodrot,
   resolvePlayerFrailties,
   resolvePlayerFrostbites,
   resolvePlayerInertias,
   setAttackPower,
+  setCustomAllyField,
+  setInMatchAIArcaneBarrier,
+  setInstantArcanePower,
   setPlayerBlockInput,
   startMatch,
+  summonCustomAlly,
+  summonPresetAlly,
+  toggleAllySummonPanel,
   toggleAttackKeyword,
   toggleAttackOnHitToken,
   toggleChainGoAgain,
   toggleChainOnHitToken,
+  toggleCustomAllyFlag,
+  toggleInstantArcaneOnHit,
+  togglePlayerAllyFlag,
   togglePlayerArsenal,
   triggerIyslanderInstantCheck,
+  triggerPlayerRunechant,
   undoAction,
 } from './engine.js';
 
@@ -68,6 +88,19 @@ function selectHeroClassFilter(cls) {
   renderSetupArchetypes();
 }
 
+function selectPlayerHero(heroId) {
+  const arch = ARCHETYPES[heroId];
+  if (!arch) return;
+  setupConfig.playerHeroId = arch.id;
+  setupConfig.playerName = setupConfig.format === 'sage' ? arch.youngName : arch.adultName;
+  const heroLife = getHeroLife(arch, setupConfig.format);
+  setupConfig.startingLife = heroLife;
+  const lifeInput = document.getElementById('customLifeInput');
+  if (lifeInput) lifeInput.value = heroLife;
+  updateHeaderFormatBadge();
+  renderPlayerHeroPicker();
+}
+
 function selectArchetype(id) {
   setupConfig.archetypeId = id;
   renderSetupArchetypes();
@@ -75,8 +108,10 @@ function selectArchetype(id) {
 
 function selectFormatPreset(format, life) {
   setupConfig.format = format;
-  setupConfig.startingLife = life;
-  document.getElementById('customLifeInput').value = life;
+  const playerArch = ARCHETYPES[setupConfig.playerHeroId];
+  const resolvedLife = playerArch ? getHeroLife(playerArch, format) : life;
+  setupConfig.startingLife = resolvedLife;
+  document.getElementById('customLifeInput').value = resolvedLife;
 
   document.getElementById('presetSage').className = `py-2 px-3 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center leading-tight ${
     format === 'sage' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-obsidian border-slate-700 text-slate-300 hover:border-slate-500'
@@ -119,15 +154,32 @@ function flipCoinFirst() {
   setFirstPlayer(Math.random() < 0.5 ? 'player' : 'ai');
 }
 
+function setAIArcaneBarrierSideboard(level) {
+  setupConfig.aiArcaneBarrier = Math.max(0, Math.min(4, parseInt(level, 10) || 0));
+  [0, 2, 3, 4].forEach((val) => {
+    const btn = document.getElementById(`abSideboard${val}`);
+    if (!btn) return;
+    const active = setupConfig.aiArcaneBarrier === val;
+    btn.className = `px-3 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
+      active
+        ? (val === 0 ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-purple-500/25 border-purple-400 text-purple-100')
+        : 'bg-slateforge border-slate-700 text-slate-300 hover:border-purple-400'
+    }`;
+  });
+}
+
 // Expose UI handlers for HTML event bindings
 Object.assign(window, {
   onHeroSearchInput,
   selectHeroClassFilter,
+  selectPlayerHero,
   selectArchetype,
   selectFormatPreset,
   onCustomLifeChange,
   setFirstPlayer,
   flipCoinFirst,
+  setAIArcaneBarrierSideboard,
+  setInMatchAIArcaneBarrier,
   startMatch,
   confirmNewMatch,
   rematch,
@@ -135,7 +187,24 @@ Object.assign(window, {
   adjustLife,
   adjustPlayerStat,
   togglePlayerArsenal,
+  toggleAllySummonPanel,
+  summonPresetAlly,
+  setCustomAllyField,
+  adjustCustomAllyStat,
+  toggleCustomAllyFlag,
+  summonCustomAlly,
+  adjustPlayerAllyStat,
+  togglePlayerAllyFlag,
+  removePlayerAlly,
+  attackWithPlayerAlly,
   setAttackPower,
+  setInstantArcanePower,
+  adjustInstantArcanePower,
+  toggleInstantArcaneOnHit,
+  castPlayerInstantArcane,
+  triggerPlayerRunechant,
+  adjustPendingInstantArcane,
+  resolvePendingInstantArcane,
   adjustAttackPower,
   toggleAttackKeyword,
   toggleAttackOnHitToken,

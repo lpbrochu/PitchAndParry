@@ -76,9 +76,13 @@
         <!-- Player Hero & Format Selection -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5">
-            <label for="playerHeroInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Physical Hero Name</label>
-            <input id="playerHeroInput" type="text" value="Dorinthea / Your Hero" placeholder="e.g., Fai, Bravo, Dash, Enigma..."
-              class="w-full bg-obsidian border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500 transition" />
+            <label for="playerHeroSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Physical Hero</label>
+            <div class="flex items-center gap-2.5">
+              <div id="playerHeroThumb" class="shrink-0"></div>
+              <select id="playerHeroSelect" onchange="selectPlayerHero(this.value)"
+                class="flex-1 min-w-0 bg-obsidian border border-slate-700 rounded-xl px-3.5 py-2.5 text-white text-sm font-semibold focus:outline-none focus:border-amber-500 transition cursor-pointer">
+              </select>
+            </div>
           </div>
 
           <div class="lg:col-span-7">
@@ -123,6 +127,34 @@
           </search>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[430px] overflow-y-auto pr-1" id="archetypeGrid"></div>
+        </div>
+
+        <!-- Opponent Arcane Barrier Sideboard (Nullrune vs. Wizard / Runeblade) -->
+        <div class="bg-obsidian/85 border border-purple-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-white flex items-center gap-1.5">
+              <span>✨</span> Opponent Arcane Barrier Sideboard (Nullrune)
+            </div>
+            <div class="text-xs text-slate-400">Playing Blaze, Kano, Oscilio, or Runeblade? Sideboard Common Nullrune gear onto the AI (legal in SAGE &amp; CC).</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="setAIArcaneBarrierSideboard(0)" id="abSideboard0"
+              class="px-3 py-2 rounded-lg text-xs font-bold border transition bg-amber-500/20 border-amber-500 text-amber-300 cursor-pointer">
+              Standard
+            </button>
+            <button type="button" onclick="setAIArcaneBarrierSideboard(2)" id="abSideboard2"
+              class="px-3 py-2 rounded-lg text-xs font-bold border transition bg-slateforge border-slate-700 text-slate-300 hover:border-purple-400 cursor-pointer">
+              ✨ AB 2
+            </button>
+            <button type="button" onclick="setAIArcaneBarrierSideboard(3)" id="abSideboard3"
+              class="px-3 py-2 rounded-lg text-xs font-bold border transition bg-slateforge border-slate-700 text-slate-300 hover:border-purple-400 cursor-pointer">
+              ✨ AB 3 (vs. Wizard)
+            </button>
+            <button type="button" onclick="setAIArcaneBarrierSideboard(4)" id="abSideboard4"
+              class="px-3 py-2 rounded-lg text-xs font-bold border transition bg-slateforge border-slate-700 text-slate-300 hover:border-purple-400 cursor-pointer">
+              ✨ AB 4 (Full Nullrune)
+            </button>
+          </div>
         </div>
 
         <!-- First Turn Selector -->
@@ -227,8 +259,9 @@
           </div>
 
           <div class="md:col-span-7">
-            <div class="flex items-center justify-between mb-1">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
               <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">AI Weapon &amp; Equipment (Click Any Card to Zoom)</span>
+              <div id="aiArcaneBarrierControls" class="flex items-center gap-1"></div>
             </div>
             <div id="aiEquipmentGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
           </div>
@@ -315,7 +348,7 @@
       <section class="bg-slateforge border border-slate-800 rounded-2xl p-4 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-900 to-slate-900 border border-emerald-500/40 flex items-center justify-center text-2xl shadow-inner">
+            <div id="playerHeroPortrait" class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-900 to-slate-900 border border-emerald-500/40 flex items-center justify-center text-2xl shadow-inner overflow-hidden shrink-0">
               🧙‍♂️
             </div>
             <div>
@@ -368,6 +401,9 @@
             </button>
           </div>
         </div>
+
+        <!-- Player Arena Allies (Necromancer / Illusionist / Draconic / Warrior Allies) -->
+        <div id="playerAlliesSection" class="mt-3 pt-3 border-t border-slate-800/80"></div>
 
         <!-- Player Active Tokens (e.g. Frostbite) -->
         <div id="playerTokensBar" class="hidden mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-2"></div>
@@ -494,6 +530,14 @@
             <li><strong>Bloodrot Pox:</strong> At the start of the controller's end phase, destroy it and deal 2 damage unless they pay 3 resources.</li>
             <li><strong>Frailty:</strong> Attack action cards played from Arsenal and weapon attacks have -1 Power. Destroyed at the start of the controller's end phase.</li>
             <li><strong>Inertia:</strong> At the start of the controller's end phase, destroy it and put all cards from hand and Arsenal on the bottom of their deck.</li>
+          </ul>
+        </div>
+        <div class="bg-obsidian/80 p-3.5 rounded-xl border border-emerald-500/30">
+          <h4 class="font-bold text-emerald-300 mb-1">6. Arena Allies &amp; AI Targeting (CR 8.2.8)</h4>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Summon &amp; Attack:</strong> Use <strong>+ Summon Ally</strong> in your Hero panel to deploy preset allies (Gravy Bones crew, Dromai dragons, Prism angels, Kassai sellswords, Shadow allies) or custom allies, and click <strong>⚔️ Attack</strong> on your turn.</li>
+            <li><strong>No Card Blocks on Allies (CR 8.2.8d):</strong> When the AI targets one of your Allies, you <strong>cannot</strong> declare defending cards from hand/equipment or play Defense Reactions — only Damage Prevention (Ward, Quell, Sawbones, etc.) or Instant power modifiers apply.</li>
+            <li><strong>End Phase Healing (CR 8.2.8b):</strong> Surviving Allies reset to their full Life during <strong>every End Phase</strong>, so the AI evaluates threat, overkill, and follow-up damage before choosing between your Allies and your Hero (unless forced by <strong>🛡️ Taunt</strong>, e.g. Chum).</li>
           </ul>
         </div>
       </div>

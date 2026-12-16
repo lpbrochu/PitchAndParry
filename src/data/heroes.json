@@ -254,6 +254,56 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
         "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Mask of Many Faces",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT049.png",
+        "text": "Attack Reaction — Destroy this: Name a card. The next attack action card you play this turn gets that name. Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Heartened Cross Strap",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP351.width-450.png",
+        "text": "Action — Destroy this: Your next attack costs 2 less."
+      },
+      {
+        "slot": "Arms",
+        "name": "Breaking Scales",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP096.width-450.png",
+        "text": "Attack Reaction — Destroy this: Target Combo attack gains +1 Power. Battleworn."
+      },
+      {
+        "slot": "Legs",
+        "name": "Snapdragon Scalers",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP353.width-450.png",
+        "text": "Attack Reaction — Destroy this: Target attack action card with cost 1 or less gains Go Again."
+      }
     ]
   },
   "guardian": {
@@ -499,6 +549,56 @@
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
         "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Helm of Isen's Peak",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP048.width-450.png",
+        "text": "Action — Destroy this: Gain +1 Intellect until end of turn. Battleworn."
+      },
+      {
+        "slot": "Chest",
+        "name": "Ironrot Plate",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP343.width-450.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Arms",
+        "name": "Goliath Gauntlet",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP352.width-450.png",
+        "text": "Action — Destroy this: Next 2+ cost attack gains +2 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Ironrot Legs",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP345.width-450.png",
+        "text": "Blade Break."
       }
     ]
   },
@@ -748,6 +848,56 @@
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
         "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Knucklehead",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "rarity": "R",
+        "art": "armor_gear",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AKO003.webp",
+        "text": "Instant — Destroy this: Roll a die for extra Intellect after taking heavy damage. Battleworn."
+      },
+      {
+        "slot": "Chest",
+        "name": "Barkbone Strapping",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP008.width-450.png",
+        "text": "Action — Destroy this: Roll a die, gain half resources. Battleworn."
+      },
+      {
+        "slot": "Arms",
+        "name": "Goliath Gauntlet",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP352.width-450.png",
+        "text": "Action — Destroy this: Next 2+ cost attack gains +2 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Ironrot Legs",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP345.width-450.png",
+        "text": "Blade Break."
       }
     ]
   },
@@ -1036,6 +1186,58 @@
         "fusedOnHitDesc": "Ice Fusion Hit: Creates a Frostbite token!",
         "text": "Deal 2 arcane damage. (Ice Fusion: If fused and deals damage, create a Frostbite token under opponent's control.)"
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Ragamuffin's Hat",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "arcaneBarrier": 1,
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/ELE233.width-450.png",
+        "text": "Arcane Barrier 1. Action — Put a card from hand on top of deck & draw a random card."
+      },
+      {
+        "slot": "Chest",
+        "name": "Robe of Rapture",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP306.width-450.png",
+        "text": "Arcane Barrier 1. Instant — Destroy this: Gain resources equal to arcane dealt."
+      },
+      {
+        "slot": "Arms",
+        "name": "Nullrune Gloves",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "arcaneBarrier": 1,
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP348.webp",
+        "text": "Arcane Barrier 1."
+      },
+      {
+        "slot": "Legs",
+        "name": "Mage Master Boots",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "R",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP357.width-450.png",
+        "text": "Action — Destroy this: The next action card you play this turn gains Go Again."
+      }
     ]
   },
   "warrior": {
@@ -1261,6 +1463,56 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP176.width-450.png",
         "text": "Your next weapon attack gains Go Again."
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Helm of Sharp Eye",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/EVR053.width-450.png",
+        "text": "Attack Reaction — Destroy this: Weapon attack gains +1 Power. Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Ironrot Plate",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP343.width-450.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Arms",
+        "name": "Gallantry Gold",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/BOL007.width-450.png",
+        "text": "Action — 1, Destroy this: Weapon attacks gain +1 Power this turn. Battleworn."
+      },
+      {
+        "slot": "Legs",
+        "name": "Refraction Bolters",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP145.width-450.png",
+        "text": "Attack Reaction — Destroy this: Target weapon attack gains Go Again. Battleworn."
+      }
     ]
   },
   "mechanologist": {
@@ -1465,6 +1717,56 @@
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR075.width-450.png",
         "onHitDesc": "Boost + Target equipment gets -1 defense!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Cogwerx Base Head",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-EVO/EN/EVO014.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Cogwerx Base Chest",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-EVO/EN/EVO015.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Arms",
+        "name": "Goliath Gauntlet",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP352.width-450.png",
+        "text": "Action — Destroy this: Next 2+ cost attack gains +2 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Achilles Accelerator",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP186.width-450.png",
+        "text": "Arcane Barrier 1. Instant — Destroy this: Gain 1 AP if you Boosted."
       }
     ]
   },
@@ -1682,6 +1984,56 @@
         "cardType": "Runeblade Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/CHN026.width-450.png",
         "text": "Deals 3 Physical + 2 Arcane Damage."
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Crown of Dichotomy",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP263.width-450.png",
+        "text": "Arcane Barrier 1. Action — Destroy this: Return a Runeblade card from graveyard."
+      },
+      {
+        "slot": "Chest",
+        "name": "Runebleed Robe",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN094.webp",
+        "text": "Arcane Barrier 1."
+      },
+      {
+        "slot": "Arms",
+        "name": "Vexing Quillhand",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/EVR103.width-450.png",
+        "text": "Action — Destroy this: Create a Runechant token. Go again."
+      },
+      {
+        "slot": "Legs",
+        "name": "Sutcliffe's Suede Hides",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/ELE225.width-450.png",
+        "text": "Action — Destroy this: Target Runeblade attack gains Go Again. Battleworn."
       }
     ]
   },
@@ -1952,6 +2304,57 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP231.width-450.png",
         "text": "Search your deck for an arrow card, reveal it, then shuffle your deck and put it on top of your deck. Reload (if your arsenal is empty, you may put a card from your hand face-down into your arsenal). Go again."
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Wayfinder's Crest",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-AZL/EN/AZL004.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Deep Blue",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/DRO006.width-450.png",
+        "text": "Action — Put a card from your hand on the bottom of your deck, destroy Deep Blue: Gain 3 resources. Go again."
+      },
+      {
+        "slot": "Arms",
+        "name": "Bull's Eye Bracers",
+        "block": 0,
+        "maxBlock": 0,
+        "arcaneBarrier": 1,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP226.width-450.png",
+        "text": "Action — Destroy Bull's Eye Bracers: If you have no cards in your arsenal, you may put an arrow card from your hand face-up into your arsenal. It gains +1 Power until end of turn. Go again. Arcane Barrier 1."
+      },
+      {
+        "slot": "Legs",
+        "name": "Bolt'n Boots",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "R",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN082.webp",
+        "text": "Attack Reaction — 1, destroy this: Target arrow attack with Power greater than its base gets Go Again. Battleworn."
+      }
     ]
   },
   "fai": {
@@ -2174,6 +2577,56 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
         "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Mask of Many Faces",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT049.png",
+        "text": "Attack Reaction — Destroy this: Name a card. The next attack action card you play this turn gets that name. Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Heartened Cross Strap",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP351.width-450.png",
+        "text": "Action — Destroy this: Your next attack costs 2 less."
+      },
+      {
+        "slot": "Arms",
+        "name": "Heat Wave",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR047.png",
+        "text": "Quell 1. Instant — Destroy this: Phoenix Flame gets +1 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Ironrot Legs",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP345.width-450.png",
+        "text": "Blade Break."
+      }
     ]
   },
   "enigma": {
@@ -2193,18 +2646,19 @@
     "youngLife": 20,
     "weapon": {
       "name": "Cosmo, Scroll of Ancestral Tapestry",
-      "cost": 2,
-      "attack": 4,
+      "cost": 1,
+      "attack": 1,
       "block": 0,
       "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
+      "isCosmoScroll": true,
       "art": "spectral_aura",
       "rarity": "C",
       "cardType": "Illusionist Weapon • Scroll (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG002.png",
-      "text": "Action — 2: Attack with a Spectral Shield aura with +1 Power counters!"
+      "text": "During your turn, auras you control with ward are weapons with base Power equal to their ward and 'Once per Turn Action — 1: Attack'. Your aura attacks with one or more +1 Power counters get Go Again."
     },
     "equipment": [
       {
@@ -2285,6 +2739,8 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "createsSpectralShieldsOnPlay": 1,
+        "spectralShieldCountersOnPlay": 2,
         "art": "spectral_aura",
         "rarity": "M",
         "cardType": "Mystic Illusionist Aura",
@@ -2303,8 +2759,9 @@
         "onHit": false,
         "isNonAttackAction": true,
         "nonAttackEffect": {
-          "type": "nextWeaponBuff",
-          "power": 1
+          "type": "createSpectralShields",
+          "count": 1,
+          "counters": 1
         },
         "art": "spectral_aura",
         "rarity": "R",
@@ -2323,6 +2780,7 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "createsSpectralShieldsOnPlay": 1,
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Illusionist Action • Attack",
@@ -2358,14 +2816,65 @@
         "onHit": false,
         "isNonAttackAction": true,
         "nonAttackEffect": {
-          "type": "nextWeaponBuff",
-          "power": 1
+          "type": "createSpectralShields",
+          "count": 2
         },
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Illusionist Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST154.png",
         "text": "Create Spectral Shield tokens (Ward 1 each). Go again."
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Halo of Illumination",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/BOL005.width-450.png",
+        "text": "Spellvoid 2. Action — Destroy this: Put a card into your Soul and draw a card."
+      },
+      {
+        "slot": "Chest",
+        "name": "Heirloom of Rabbit Hide",
+        "block": 2,
+        "maxBlock": 2,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG004.png",
+        "text": "Cloaked. Ward 4."
+      },
+      {
+        "slot": "Arms",
+        "name": "Uphold Tradition",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG005.png",
+        "text": "Cloaked. Ward 1. Put a +1 counter on an aura."
+      },
+      {
+        "slot": "Legs",
+        "name": "Silent Stilettos",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "arcaneBarrier": 1,
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR152.png",
+        "text": "Arcane Barrier 1."
       }
     ]
   },
@@ -2683,6 +3192,7 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "createsSpectralShieldsOnHit": 1,
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Light Illusionist Action • Attack",
@@ -2768,6 +3278,7 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "createsSpectralShieldsOnHit": 1,
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Light Illusionist Action • Attack",
@@ -3982,8 +4493,8 @@
     "shortName": "One-Armed Might",
     "defenseStyle": "bruiser",
     "heroArt": "kayo_hero",
-    "youngImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY002.png",
-    "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY001.png",
+    "youngImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY002.webp",
+    "adultImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AKO001.webp",
     "subtitle": "+1 Power in deck/hand for reliable 6+ discards, Might surges & Mandible Claw chains",
     "intellect": 4,
     "adultLife": 40,
@@ -4000,7 +4511,7 @@
       "art": "slash_red",
       "rarity": "T",
       "cardType": "Brute Weapon • Claw (1H)",
-      "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY005.png",
+      "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP004.webp",
       "text": "Once per Turn Action — 2: Attack. If you have discarded a card with 6 or more Power this turn, this has Go Again."
     },
     "equipment": [
@@ -4013,7 +4524,7 @@
         "broken": false,
         "art": "armor_gear",
         "rarity": "R",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY009.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AKO003.webp",
         "text": "Instant — Destroy this: Roll a die for extra Intellect after taking heavy damage. Battleworn."
       },
       {
@@ -4037,7 +4548,7 @@
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY008.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY008-RF.webp",
         "text": "Whenever this defends with 1+ Brute card, create a Might token. Temper."
       },
       {
@@ -4071,7 +4582,7 @@
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Brute Action",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY014.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY014.webp",
         "text": "Kayo Specialization. Reveal 2 random cards from deck — create Might & Agility for each 6+ Power revealed! Go again."
       },
       {
@@ -4090,7 +4601,7 @@
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Brute Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY007.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AKO007.webp",
         "text": "Discard a random card. If a card with 6+ Power is discarded this way, Bare Fangs gets +2 Power (8 total)!"
       },
       {
@@ -4164,7 +4675,7 @@
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Brute Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY012.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY012.webp",
         "onHitDesc": "Hit: Banish a card from YOUR Arsenal!",
         "text": "Discard a random card. When this hits a hero, banish a card in their arsenal."
       },
@@ -4182,7 +4693,7 @@
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Brute Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY163.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY163.webp",
         "text": "Instant discard for Agility, or attack for 6 with Agility tempo."
       },
       {
@@ -4199,7 +4710,7 @@
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Brute Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY145.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AKO020.webp",
         "text": "5 base Power (+1 in Kayo's hand/deck for 6+ discard checks!)."
       },
       {
@@ -4220,6 +4731,56 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP039.width-450.png",
         "text": "Discard a random card."
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Knucklehead",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "rarity": "R",
+        "art": "armor_gear",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AKO003.webp",
+        "text": "Instant — Destroy this: Roll a die for extra Intellect after taking heavy damage. Battleworn."
+      },
+      {
+        "slot": "Chest",
+        "name": "Barkbone Strapping",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP008.width-450.png",
+        "text": "Action — Destroy this: Roll a die, gain half resources. Battleworn."
+      },
+      {
+        "slot": "Arms",
+        "name": "Goliath Gauntlet",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP352.width-450.png",
+        "text": "Action — Destroy this: Next 2+ cost attack gains +2 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Ironrot Legs",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP345.width-450.png",
+        "text": "Blade Break."
+      }
     ]
   },
   "nuu": {
@@ -4233,13 +4794,13 @@
     "heroArt": "nuu_hero",
     "youngImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST002.png",
     "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST001.png",
-    "subtitle": "Elusive Stealth daggers, Venomous Bite reactions & hand-banishing disruption",
+    "subtitle": "Stealth attacks that banish defending action cards, sharp Attack Reactions & deck/hand disruption",
     "intellect": 4,
     "adultLife": 40,
     "youngLife": 20,
     "weapon": {
       "name": "Beckoning Mistblade",
-      "cost": 1,
+      "cost": 2,
       "attack": 1,
       "block": 0,
       "goAgain": true,
@@ -4248,9 +4809,9 @@
       "onHit": true,
       "art": "slash_red",
       "rarity": "T",
-      "cardType": "Assassin Weapon • Dagger (1H)",
+      "cardType": "Mystic Assassin Weapon • Dagger (1H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST003.png",
-      "text": "Once per Turn Action — 1: Attack. Go again. Hit: Next card with Stealth you play this turn gets +1 Power."
+      "text": "Once per Turn Action — 2: Attack. Go again. When this hits, your next blue attack this turn gets +1 Power and Go Again."
     },
     "equipment": [
       {
@@ -4274,7 +4835,7 @@
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP349.width-450.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP341.webp",
         "text": "Instant — Remove 3 energy counters: Gain 1 resource. Blade Break."
       },
       {
@@ -4305,6 +4866,61 @@
     ],
     "cardPool": [
       {
+        "name": "Art of Desire: Body (Red)",
+        "cost": 0,
+        "attack": 3,
+        "block": 3,
+        "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isStealth": true,
+        "art": "slash_red",
+        "rarity": "M",
+        "cardType": "Assassin Action • Attack",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST106.png",
+        "onHitDesc": "Stealth Hit: Banish the top card of YOUR deck (if Red, Nuu draws 1 & gains 1 life)!",
+        "text": "Stealth. When this hits a hero, banish the top card of their deck. Whenever this banishes a red card, draw a card and gain 1 life."
+      },
+      {
+        "name": "Leave No Witnesses (Red)",
+        "cost": 0,
+        "attack": 4,
+        "block": 3,
+        "pitch": 1,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "art": "slash_red",
+        "rarity": "M",
+        "cardType": "Assassin Action • Attack",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN120.png",
+        "onHitDesc": "Contract Hit: Banish the top card of YOUR deck and up to 1 card in YOUR Arsenal!",
+        "text": "Contract — Red cards. When this hits a hero, banish the top card of their deck and up to 1 card in their arsenal."
+      },
+      {
+        "name": "Surgical Extraction (Blue)",
+        "cost": 2,
+        "attack": 4,
+        "block": 3,
+        "pitch": 3,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "art": "slash_red",
+        "rarity": "M",
+        "cardType": "Assassin Action • Attack",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN122.png",
+        "onHitDesc": "Contract Hit: Banish the top card of YOUR deck, then banish a card from YOUR hand!",
+        "text": "Contract — Blue cards. When this hits a hero, banish the top card of their deck, then look at their hand and banish a card."
+      },
+      {
         "name": "Persuasive Prognosis (Blue)",
         "cost": 0,
         "attack": 1,
@@ -4315,63 +4931,13 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "isStealth": true,
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST104.png",
-        "onHitDesc": "Stealth Hit: Reveal hand — put an action card from YOUR hand on bottom of your deck!"
-      },
-      {
-        "name": "Bonds of Agony (Blue)",
-        "cost": 0,
-        "attack": 4,
-        "block": 3,
-        "pitch": 3,
-        "goAgain": false,
-        "arcane": false,
-        "dominate": false,
-        "overpower": false,
-        "onHit": true,
-        "art": "slash_red",
-        "rarity": "M",
-        "cardType": "Assassin Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST103.png",
-        "onHitDesc": "Stealth Hit: Look at hand & banish up to 3 copies of a card from hand/deck/graveyard!"
-      },
-      {
-        "name": "Sirens of Safe Harbor (Red)",
-        "cost": 0,
-        "attack": 4,
-        "block": 3,
-        "pitch": 1,
-        "goAgain": true,
-        "arcane": false,
-        "dominate": false,
-        "overpower": false,
-        "onHit": false,
-        "art": "slash_red",
-        "rarity": "C",
-        "cardType": "Assassin Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2025-SEA/EN/SEA226.png",
-        "text": "Stealth. Go again."
-      },
-      {
-        "name": "Hiss (Red)",
-        "cost": 0,
-        "attack": 3,
-        "block": 3,
-        "pitch": 1,
-        "goAgain": true,
-        "arcane": false,
-        "dominate": false,
-        "overpower": false,
-        "onHit": true,
-        "createsFrailtyOnHit": true,
-        "art": "slash_red",
-        "rarity": "C",
-        "cardType": "Mystic Assassin Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST014.png",
-        "onHitDesc": "Stealth Hit: Create a Frailty token under YOUR control (-1 Power on Arsenal & Weapon attacks)!"
+        "onHitDesc": "Stealth Hit: Banish top card of YOUR deck, then banish a matching-color card from YOUR hand (Nuu gains 1 life per action banished)!",
+        "text": "Stealth. When this hits a hero, banish the top card of their deck, then banish a card of the same color from their hand."
       },
       {
         "name": "Infect (Red)",
@@ -4384,46 +4950,73 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "isStealth": true,
         "createsBloodrotOnHit": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Assassin Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-ARA/EN/ARA008.png",
-        "onHitDesc": "Stealth Hit: Create a Bloodrot Pox token under YOUR control (End Phase: pay 3 or take 2 damage)!"
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT024.png",
+        "onHitDesc": "Stealth Hit: Create a Bloodrot Pox token under YOUR control (End Phase: pay 3 or take 2 damage)!",
+        "text": "Stealth. When this hits a hero, create a Bloodrot Pox token under their control."
       },
       {
-        "name": "Isolate (Red)",
+        "name": "Wither (Red)",
         "cost": 0,
         "attack": 3,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
-        "onHit": false,
+        "onHit": true,
+        "isStealth": true,
+        "createsFrailtyOnHit": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Assassin Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-ARA/EN/ARA009.png",
-        "text": "Stealth. Dominate."
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT039.png",
+        "onHitDesc": "Stealth Hit: Create a Frailty token under YOUR control (-1 Power on Arsenal & Weapon attacks)!",
+        "text": "Stealth. When this hits a hero, create a Frailty token under their control."
       },
       {
-        "name": "Knife Through (Red)",
+        "name": "Sedate (Red)",
         "cost": 0,
         "attack": 3,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
+        "arcane": false,
+        "dominate": false,
+        "overpower": false,
+        "onHit": true,
+        "isStealth": true,
+        "createsInertiaOnHit": true,
+        "art": "slash_red",
+        "rarity": "C",
+        "cardType": "Assassin Action • Attack",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT036.png",
+        "onHitDesc": "Stealth Hit: Create an Inertia token under YOUR control (End Phase: put hand & Arsenal on bottom of deck)!",
+        "text": "Stealth. When this hits a hero, create an Inertia token under their control."
+      },
+      {
+        "name": "Hiss (Red)",
+        "cost": 1,
+        "attack": 0,
+        "reactBonus": 3,
+        "block": 3,
+        "pitch": 1,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isAttackReaction": true,
         "art": "slash_red",
-        "rarity": "R",
-        "cardType": "Assassin Action • Attack",
-        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/GEM113.webp",
-        "text": "Stealth. Go again."
+        "rarity": "C",
+        "cardType": "Mystic Assassin Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST014.png",
+        "text": "Target Assassin or Mystic attack action card gets +3 Power. If you've pitched a blue card this turn, create a Slither in your hand."
       },
       {
         "name": "Venomous Bite (Red)",
@@ -4436,21 +5029,22 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "isAttackReaction": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Mystic Assassin Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST020.png",
-        "onHitDesc": "Target Stealth attack gets +3 Power & banishes top Blue card of YOUR deck on hit!"
+        "text": "Target Assassin or Mystic attack action card gets +3 Power. If you've pitched a blue card this turn, create a Fang Strike in your hand."
       },
       {
-        "name": "Venomous Bite (Blue)",
-        "cost": 1,
+        "name": "Just a Nick (Red)",
+        "cost": 0,
         "attack": 0,
-        "reactBonus": 1,
+        "reactBonus": 5,
+        "requiresBasePowerMax": 1,
         "block": 3,
-        "pitch": 3,
+        "pitch": 1,
         "goAgain": false,
         "arcane": false,
         "dominate": false,
@@ -4458,10 +5052,62 @@
         "onHit": true,
         "isAttackReaction": true,
         "art": "slash_red",
+        "rarity": "M",
+        "cardType": "Assassin Attack Reaction",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST105.png",
+        "onHitDesc": "Target 1-or-less base Power attack gets +5 Power & Stealth On-Hit: Banish top card of YOUR deck!",
+        "text": "Choose 1 or both: Target attack action card with 1 or less base Power gets +5 Power; Target attack with Stealth gets 'When this hits a hero, banish the top card of their deck.'"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Ironrot Helm",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
         "rarity": "C",
-        "cardType": "Mystic Assassin Attack Reaction",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST022.png",
-        "onHitDesc": "Target Stealth attack gets +1 Power & banishes top Blue card of YOUR deck on hit!"
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP342.width-450.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Blossom of Spring",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/DVR004.width-450.png",
+        "text": "Action — Destroy this: Gain 1 resource. Go again."
+      },
+      {
+        "slot": "Arms",
+        "name": "Arousing Wave",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST006.png",
+        "text": "Attack Reaction — 1, Destroy this: Target Stealth attack gains +1 Power & Go Again. Battleworn."
+      },
+      {
+        "slot": "Legs",
+        "name": "Undertow Stilettos",
+        "block": 1,
+        "maxBlock": 1,
+        "arcaneBarrier": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST007.png",
+        "text": "Arcane Barrier 1. Blade Break."
       }
     ]
   },
@@ -4564,7 +5210,7 @@
         "onHitDesc": "Combo Hit: Banish a card from graveyard to tutor a matching-name attack!"
       },
       {
-        "name": "Descendant Gustwave (Red)",
+        "name": "Descendent Gustwave (Red)",
         "cost": 1,
         "attack": 5,
         "block": 3,
@@ -4577,7 +5223,7 @@
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Ninja Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST143.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/KAT008.webp",
         "text": "Combo — Costs 1 less & gains +2 Power (5 total) with Go Again!"
       },
       {
@@ -4632,25 +5278,24 @@
         "text": "Combo — If Crouching Tiger was last attack, gets +4 Power!"
       },
       {
-        "name": "Crouching Tiger",
+        "name": "Snatch (Red)",
         "cost": 0,
-        "attack": 2,
-        "block": 0,
-        "pitch": 0,
-        "goAgain": true,
-        "isCrouchingTiger": true,
+        "attack": 4,
+        "block": 2,
+        "pitch": 1,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": false,
+        "onHit": true,
         "art": "slash_red",
-        "rarity": "T",
-        "cardType": "Ninja Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST188.png",
-        "text": "Go again. (Buffed by Tiger Stripe Shuko & Khakkara!)"
+        "rarity": "R",
+        "cardType": "Generic Action • Attack",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP371.width-450.png",
+        "onHitDesc": "On-Hit: Draw a card!"
       },
       {
-        "name": "Descendant Gustwave (Blue)",
+        "name": "Descendent Gustwave (Blue)",
         "cost": 1,
         "attack": 3,
         "block": 3,
@@ -4663,7 +5308,7 @@
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Ninja Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST145.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OUT076.webp",
         "text": "Combo — Go again."
       },
       {
@@ -4702,6 +5347,56 @@
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
         "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Mask of Many Faces",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT049.png",
+        "text": "Attack Reaction — Destroy this: Name a card. The next attack action card you play this turn gets that name. Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Heartened Cross Strap",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP351.width-450.png",
+        "text": "Action — Destroy this: Your next attack costs 2 less."
+      },
+      {
+        "slot": "Arms",
+        "name": "Breaking Scales",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP096.width-450.png",
+        "text": "Attack Reaction — Destroy this: Target Combo attack gains +1 Power. Battleworn."
+      },
+      {
+        "slot": "Legs",
+        "name": "Stride of Reprisal",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ZEN/EN/ZEN006.png",
+        "text": "Defense Reaction — Destroy this: Create a Crouching Tiger in hand. Blade Break."
       }
     ]
   },
@@ -4923,7 +5618,7 @@
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Earth Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/ELE129.width-450.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/ELE128.webp",
         "text": "Heavy 7-power Earth strike that fuels Decompose in graveyard."
       },
       {
@@ -4941,7 +5636,7 @@
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Earth Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/ELE131.width-450.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AJV014.webp",
         "text": "Blue Earth pitch & Decompose fodder."
       },
       {
@@ -4960,6 +5655,58 @@
         "cardType": "Runeblade Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR104.width-450.png",
         "onHitDesc": "On-Hit: Banish an aura & create 2 Runechants!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Crown of Dichotomy",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "arcaneBarrier": 1,
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP263.width-450.png",
+        "text": "Arcane Barrier 1. Action — Destroy this: Return a Runeblade card from graveyard."
+      },
+      {
+        "slot": "Chest",
+        "name": "Runebleed Robe",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "arcaneBarrier": 1,
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN094.webp",
+        "text": "Arcane Barrier 1."
+      },
+      {
+        "slot": "Arms",
+        "name": "Vexing Quillhand",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/EVR103.width-450.png",
+        "text": "Action — Destroy this: Create a Runechant token. Go again."
+      },
+      {
+        "slot": "Legs",
+        "name": "Sutcliffe's Suede Hides",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/ELE225.width-450.png",
+        "text": "Action — Destroy this: Target Runeblade attack gains Go Again. Battleworn."
       }
     ]
   },
@@ -5189,21 +5936,21 @@
         "text": "Deal 2 arcane damage. Opt X."
       },
       {
-        "name": "Gaze the Ages (Blue)",
-        "cost": 0,
-        "attack": 2,
+        "name": "Aether Flare (Blue)",
+        "cost": 1,
+        "attack": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": true,
         "dominate": false,
         "overpower": false,
         "onHit": false,
         "art": "arcane_ice",
-        "rarity": "M",
+        "rarity": "C",
         "cardType": "Wizard Action",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/CRU163.width-450.png",
-        "text": "Opt 2, fuel Kano's aether chain & put back in hand."
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP325.width-450.png",
+        "text": "Deal 1 arcane damage & boost next Wizard spell by damage dealt."
       },
       {
         "name": "Zap (Blue)",
@@ -5222,6 +5969,59 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP340.width-450.png",
         "text": "Deal 1 arcane damage."
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Ragamuffin's Hat",
+        "block": 0,
+        "maxBlock": 0,
+        "arcaneBarrier": 1,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/ELE233.width-450.png",
+        "text": "Arcane Barrier 1. Action — Put a card from hand on top of deck & draw a random card."
+      },
+      {
+        "slot": "Chest",
+        "name": "Robe of Rapture",
+        "block": 0,
+        "maxBlock": 0,
+        "arcaneBarrier": 1,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP306.width-450.png",
+        "text": "Arcane Barrier 1. Instant — Destroy this: Gain resources equal to arcane dealt."
+      },
+      {
+        "slot": "Arms",
+        "name": "Nullrune Gloves",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "arcaneBarrier": 1,
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP348.webp",
+        "text": "Arcane Barrier 1."
+      },
+      {
+        "slot": "Legs",
+        "name": "Mage Master Boots",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "R",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP357.width-450.png",
+        "text": "Action — Destroy this: The next action card you play this turn gains Go Again."
+      }
     ]
   },
   "victor": {
@@ -5233,8 +6033,8 @@
     "shortName": "Clash & Gold Control",
     "defenseStyle": "control",
     "heroArt": "victor_hero",
-    "youngImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY048.png",
-    "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY047.png",
+    "youngImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY048.webp",
+    "adultImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY047.webp",
     "subtitle": "High-power deck Clashes, Gold card-draw advantage & Overpower Golden Son haymakers",
     "intellect": 4,
     "adultLife": 40,
@@ -5252,7 +6052,7 @@
       "art": "crush_heavy",
       "rarity": "R",
       "cardType": "Guardian Weapon • Hammer (1H)",
-      "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY050.png",
+      "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY050.webp",
       "text": "Once per Turn Action — 3: Attack. Hit: Clash with defending hero — winner puts loser's top card on bottom!"
     },
     "equipment": [
@@ -5289,7 +6089,7 @@
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY051.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY051-RF.webp",
         "text": "Victor Specialization Shield. When destroyed, draw a card if you created Gold! Temper."
       },
       {
@@ -5320,7 +6120,7 @@
         "art": "crush_heavy",
         "rarity": "M",
         "cardType": "Guardian Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY059.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY059.webp",
         "text": "Victor Specialization — Destroys a Gold for +3 Power (10 total) & Overpower!"
       },
       {
@@ -5358,7 +6158,7 @@
         "art": "crush_heavy",
         "rarity": "C",
         "cardType": "Guardian Action • Attack",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY077.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY077.webp",
         "text": "When this attacks, Clash with defending hero — winner creates a Might or Gold advantage!"
       },
       {
@@ -5428,7 +6228,7 @@
         "art": "armor_gear",
         "rarity": "M",
         "cardType": "Guardian Block",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY061.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY061.webp",
         "text": "When this defends, Clash twice! Winning both Clashes creates Gold (draws 1!), Might & Vigor."
       },
       {
@@ -5447,7 +6247,7 @@
         "art": "armor_gear",
         "rarity": "R",
         "cardType": "Generic Block",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY239.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY239.webp",
         "text": "4 Defense Block! When this defends, Clash — winner creates a Gold token."
       },
       {
@@ -5485,6 +6285,56 @@
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
         "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Helm of Isen's Peak",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP048.width-450.png",
+        "text": "Action — Destroy this: Gain +1 Intellect until end of turn. Battleworn."
+      },
+      {
+        "slot": "Chest",
+        "name": "Ironrot Plate",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP343.width-450.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Arms",
+        "name": "Goliath Gauntlet",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP352.width-450.png",
+        "text": "Action — Destroy this: Next 2+ cost attack gains +2 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Civic Steps",
+        "block": 2,
+        "maxBlock": 2,
+        "type": "Temper",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-TCC/EN/TCC033.png",
+        "text": "When destroyed, grants defending opponent Quicken. Temper."
       }
     ]
   },
@@ -5724,6 +6574,57 @@
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR020.png",
         "text": "Blue pitch fuel for Dragon invocations."
       }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Hope Merchant's Hood",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP350.width-450.png",
+        "text": "Instant — Destroy this: Shuffle your hand into your deck, then draw that many cards."
+      },
+      {
+        "slot": "Chest",
+        "name": "Deep Blue",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/DRO006.width-450.png",
+        "text": "Action — 0, Destroy this: Gain 3 resources."
+      },
+      {
+        "slot": "Arms",
+        "name": "Dream Weavers",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Arcane",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/MON090.width-450.png",
+        "text": "Spellvoid 1. Action — Destroy this: Next Illusionist attack loses Phantasm."
+      },
+      {
+        "slot": "Legs",
+        "name": "Silken Form",
+        "block": 0,
+        "maxBlock": 0,
+        "arcaneBarrier": 1,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR004.png",
+        "text": "Quell 1 / Arcane protection & Ash cost reduction."
+      }
     ]
   },
   "kassai": {
@@ -5735,8 +6636,8 @@
     "shortName": "Dual Sabers & Gold",
     "defenseStyle": "midrange",
     "heroArt": "kassai_hero",
-    "youngImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY091.png",
-    "adultImg": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY090.png",
+    "youngImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY091.webp",
+    "adultImg": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY090.webp",
     "subtitle": "Twin Cintari Sabers, Blood on Her Hands flurries & razor-sharp Reprise traps",
     "intellect": 4,
     "adultLife": 40,
@@ -5754,7 +6655,7 @@
       "art": "slash_red",
       "rarity": "C",
       "cardType": "Warrior Weapon • Dual Swords (1H ×2)",
-      "img": "https://storage.googleapis.com/fabmaster/media/images/1HP144.width-450.png",
+      "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP141.webp",
       "text": "Dual-Wielded Sabers — Once per Turn Action (each): 1: Attack (+1 Power if defended by an Attack Action)."
     },
     "equipment": [
@@ -5767,7 +6668,7 @@
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY099.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY099.webp",
         "text": "Instant — Destroy Gold & this: Draw 2 cards! Blade Break."
       },
       {
@@ -5779,7 +6680,7 @@
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
-        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-HVY/EN/HVY097.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY097-RF.webp",
         "text": "Whenever a weapon attack hits, pay 1 to create a Vigor token. Temper."
       },
       {
@@ -5851,7 +6752,7 @@
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Warrior Action",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/CRU084.width-450.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/1HP151.webp",
         "text": "Your next weapon attack gains +2 Power, Go Again, and creates 2 Copper on hit. Go again."
       },
       {
@@ -5915,7 +6816,7 @@
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Warrior Action",
-        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP171.width-450.png",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/DVR012.webp",
         "text": "Your next weapon attack gains +3 Power. Go again."
       },
       {
@@ -5995,6 +6896,56 @@
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP162.width-450.png",
         "text": "Reprise — Target weapon attack gains +3 Power!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Helm of Sharp Eye",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/EVR053.width-450.png",
+        "text": "Attack Reaction — Destroy this: Weapon attack gains +1 Power. Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Ironrot Plate",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP343.width-450.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Arms",
+        "name": "Gallantry Gold",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/BOL007.width-450.png",
+        "text": "Action — 1, Destroy this: Weapon attacks gain +1 Power this turn. Battleworn."
+      },
+      {
+        "slot": "Legs",
+        "name": "Refraction Bolters",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP145.width-450.png",
+        "text": "Attack Reaction — Destroy this: Target weapon attack gains Go Again. Battleworn."
       }
     ]
   },
@@ -6257,6 +7208,57 @@
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR075.width-450.png",
         "onHitDesc": "Boost — Forces an equipment piece to defend!"
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Cogwerx Base Head",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-EVO/EN/EVO014.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Cogwerx Base Chest",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-EVO/EN/EVO015.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Arms",
+        "name": "Goliath Gauntlet",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP352.width-450.png",
+        "text": "Action — Destroy this: Next 2+ cost attack gains +2 Power."
+      },
+      {
+        "slot": "Legs",
+        "name": "Achilles Accelerator",
+        "block": 0,
+        "maxBlock": 0,
+        "arcaneBarrier": 1,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP186.width-450.png",
+        "text": "Arcane Barrier 1. Instant — Destroy this: Gain 1 AP if you Boosted."
       }
     ]
   },
@@ -6554,6 +7556,57 @@
         "cardType": "Ranger Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR102.width-450.png",
         "text": "Your next arrow attack gets +1 Power. Opt 1. Go again."
+      }
+    ],
+    "sageEquipment": [
+      {
+        "slot": "Head",
+        "name": "Wayfinder's Crest",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-AZL/EN/AZL004.png",
+        "text": "Blade Break."
+      },
+      {
+        "slot": "Chest",
+        "name": "Deep Blue",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
+        "broken": false,
+        "rarity": "C",
+        "art": "armor_gear",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/DRO006.width-450.png",
+        "text": "Action — 0, Destroy this: Gain 3 resources."
+      },
+      {
+        "slot": "Arms",
+        "name": "Bull's Eye Bracers",
+        "block": 0,
+        "maxBlock": 0,
+        "arcaneBarrier": 1,
+        "type": "Arcane",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "C",
+        "img": "https://storage.googleapis.com/fabmaster/media/images/1HP226.width-450.png",
+        "text": "Action — Destroy Bull's Eye Bracers: Load an arrow from hand face-up into empty Arsenal with +1 Power. Go again. Arcane Barrier 1."
+      },
+      {
+        "slot": "Legs",
+        "name": "Bolt'n Boots",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Battleworn",
+        "broken": false,
+        "art": "armor_gear",
+        "rarity": "R",
+        "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN082.webp",
+        "text": "Attack Reaction — 1, destroy this: Target arrow attack with Power greater than its base gets Go Again. Battleworn."
       }
     ]
   }
