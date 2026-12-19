@@ -141,6 +141,9 @@ function normalizeMatchState(rawState) {
   st.pendingInstantArcane = st.pendingInstantArcane && typeof st.pendingInstantArcane === 'object'
     ? st.pendingInstantArcane
     : null;
+  st.pendingContract = st.pendingContract && typeof st.pendingContract === 'object'
+    ? st.pendingContract
+    : null;
   st.gameOver = !!st.gameOver;
   st.winner = st.winner === 'player' || st.winner === 'ai' ? st.winner : null;
 
@@ -156,6 +159,7 @@ function normalizeMatchState(rawState) {
   st.player.bloodrots = Number.isFinite(st.player.bloodrots) ? st.player.bloodrots : 0;
   st.player.frailties = Number.isFinite(st.player.frailties) ? st.player.frailties : 0;
   st.player.inertias = Number.isFinite(st.player.inertias) ? st.player.inertias : 0;
+  st.player.marked = !!st.player.marked;
   st.player.allies = Array.isArray(st.player.allies) ? st.player.allies : [];
   st.player.allyPanelOpen = !!st.player.allyPanelOpen;
   st.player.allyForm = {
@@ -197,6 +201,12 @@ function normalizeMatchState(rawState) {
   };
   st.ai.spectralShieldList = Array.isArray(st.ai.spectralShieldList) ? st.ai.spectralShieldList : [];
   st.ai.turnHitTriggers = Array.isArray(st.ai.turnHitTriggers) ? st.ai.turnHitTriggers : [];
+  st.ai.marked = !!st.ai.marked;
+  st.ai.silver = Number.isFinite(st.ai.silver) ? Math.max(0, st.ai.silver) : 0;
+  st.ai.hitWithDaggerThisChain = !!st.ai.hitWithDaggerThisChain;
+  st.ai.soul = Array.isArray(st.ai.soul) ? st.ai.soul : [];
+  st.ai.chargedThisTurn = !!st.ai.chargedThisTurn;
+  st.ai.pendingSolflareResource = Number.isFinite(st.ai.pendingSolflareResource) ? Math.max(0, st.ai.pendingSolflareResource) : 0;
 
   // Attack builder & Combat chain defaults
   st.attackForm = {

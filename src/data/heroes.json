@@ -2895,7 +2895,7 @@
     "youngLife": 20,
     "weapon": {
       "name": "Spider's Bite",
-      "cost": 1,
+      "cost": 2,
       "attack": 1,
       "block": 0,
       "goAgain": true,
@@ -2906,56 +2906,61 @@
       "rarity": "C",
       "cardType": "Assassin Weapon • Dagger (1H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-ARA/EN/ARA002.png",
-      "text": "Once per Turn Action — 1: Attack. On-Hit: Opponent's next defending card gets -1 Defense."
+      "onHitDesc": "Hit: Next time you defend with attack action card(s) this turn, they get -1 Defense.",
+      "text": "Once per Turn Action — 2: Attack. Go again. Piercing 1. When this hits a hero, the next time they defend with 1 or more attack action cards this turn, those cards have -1 Defense while defending."
     },
     "equipment": [
       {
         "slot": "Head",
         "name": "Graven Cowl",
-        "block": 2,
+        "block": 1,
         "maxBlock": 2,
+        "reequipSilverCost": 2,
         "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN137.webp",
-        "text": "Blade Break."
+        "text": "Starts with a -1 Defense counter (1 Defense). While in graveyard, at start of turn destroy 2 Silver to equip this (2 Defense). Blade Break."
       },
       {
         "slot": "Chest",
         "name": "Graven Vestment",
-        "block": 2,
+        "block": 1,
         "maxBlock": 2,
+        "reequipSilverCost": 2,
         "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN138.webp",
-        "text": "Blade Break."
+        "text": "Starts with a -1 Defense counter (1 Defense). While in graveyard, at start of turn destroy 2 Silver to equip this (2 Defense). Blade Break."
       },
       {
         "slot": "Arms",
         "name": "Graven Gloves",
-        "block": 2,
+        "block": 1,
         "maxBlock": 2,
+        "reequipSilverCost": 2,
         "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN139.webp",
-        "text": "Blade Break."
+        "text": "Starts with a -1 Defense counter (1 Defense). While in graveyard, at start of turn destroy 2 Silver to equip this (2 Defense). Blade Break."
       },
       {
         "slot": "Legs",
         "name": "Graven Walkers",
-        "block": 2,
+        "block": 1,
         "maxBlock": 2,
+        "reequipSilverCost": 2,
         "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN140.webp",
-        "text": "Blade Break."
+        "text": "Starts with a -1 Defense counter (1 Defense). While in graveyard, at start of turn destroy 2 Silver to equip this (2 Defense). Blade Break."
       }
     ],
     "cardPool": [
@@ -2969,12 +2974,13 @@
         "arcane": false,
         "dominate": true,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
+        "isStealth": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-ARA/EN/ARA009.png",
-        "onHitDesc": "Stealth + Dominate! Uzuri can swap in a 6-power Assassin attack!"
+        "text": "Stealth. Dominate."
       },
       {
         "name": "Infect (Red)",
@@ -2987,11 +2993,14 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "isStealth": true,
+        "createsBloodrotOnHit": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-ARA/EN/ARA008.png",
-        "onHitDesc": "Stealth Hit: Creates a Bloodrot Pox token (2 dmg at end of turn)!"
+        "onHitDesc": "Stealth Hit: Creates a Bloodrot Pox token under YOUR control (End Phase: pay 3 or take 2 damage)!",
+        "text": "Stealth. When this hits a hero, create a Bloodrot Pox token under their control."
       },
       {
         "name": "Death Touch (Red)",
@@ -3004,10 +3013,13 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
+        "cantPlayFromHand": true,
+        "createsDiseaseChoiceOnHit": true,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Assassin Ranger Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT-UZU/EN/UZU008.png",
+        "text": "You can't play Death Touch from your hand.",
         "onHitDesc": "Hit: Creates Bloodrot Pox, Frailty, or Inertia token!"
       },
       {
@@ -3025,7 +3037,14 @@
         "rarity": "C",
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN133.png",
-        "onHitDesc": "Contract: Banish top card of opponent deck on hit!"
+        "onHitDesc": "Contract (Attack Action): Banish top card of your deck; if Attack Action, create Silver!",
+        "text": "Contract — You are contracted to banish opponents' attack action cards. Whenever you complete this contract, create a Silver token. When this hits a hero, banish the top card of their deck.",
+        "contract": {
+          "propertyLabel": "Attack Action card",
+          "banishInstruction": "Banish the top card of your deck.",
+          "question": "Was the banished card an Attack Action card?",
+          "maxSilver": 1
+        }
       },
       {
         "name": "Knife Through (Red)",
@@ -3033,16 +3052,18 @@
         "attack": 3,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
+        "goAgainIfHitWithDagger": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isStealth": true,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Assassin Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/GEM113.webp",
-        "text": "Stealth. Go again."
+        "text": "Stealth. If you've hit with a dagger this combat chain, this gets go again."
       },
       {
         "name": "Rob the Rich (Yellow)",
@@ -3059,7 +3080,14 @@
         "rarity": "R",
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN128.png",
-        "onHitDesc": "Contract: Banish top card of deck & create Silver!"
+        "onHitDesc": "Contract (Cost 2+): Banish top card of your deck; if Cost 2 or greater, create Silver!",
+        "text": "Contract — You are contracted to banish opponents' cards with cost 2 or greater. Whenever you complete this contract, create a Silver token. When this hits a hero, banish the top card of their deck.",
+        "contract": {
+          "propertyLabel": "Cost 2 or greater",
+          "banishInstruction": "Banish the top card of your deck.",
+          "question": "Did the banished card have Cost 2 or greater?",
+          "maxSilver": 1
+        }
       },
       {
         "name": "Scuttle the Canal (Blue)",
@@ -3067,16 +3095,18 @@
         "attack": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
+        "goAgainIfMarked": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
+        "isStealth": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2025-HNT/EN/HNT049.png",
-        "text": "Stealth. Go again."
+        "text": "Stealth. When this attacks a marked hero, this gets go again."
       },
       {
         "name": "Razor Reflex (Red)",
@@ -3087,6 +3117,7 @@
         "pitch": 1,
         "goAgain": false,
         "grantsGoAgainOnHit": true,
+        "requiresTargetCostMax": 1,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3096,7 +3127,8 @@
         "rarity": "C",
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
-        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
+        "onHitDesc": "Target weapon or attack action card (cost ≤ 1) gets +3 Power. If it hits, it gains Go Again!",
+        "text": "Target weapon or attack action card with cost 1 or less gets +3 Power. If it hits, it gains go again."
       }
     ]
   },
@@ -3913,7 +3945,8 @@
     "weapon": {
       "name": "Raydn, Duskbane",
       "cost": 0,
-      "attack": 3,
+      "attack": 0,
+      "powerIfCharged": 3,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -3923,7 +3956,7 @@
       "rarity": "C",
       "cardType": "Light Warrior Weapon • Sword (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-ASB/EN/ASB002.png",
-      "text": "Once per Turn Action — 0: Attack (3 Power if you Charged this turn!)."
+      "text": "Once per Turn Action — 0: Attack. If you've charged this turn, Raydn gets +3 Power."
     },
     "equipment": [
       {
@@ -3936,7 +3969,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/BOL005.width-450.png",
-        "text": "Spellvoid 2. Put a card into your Soul and draw a card."
+        "text": "Spellvoid 2. Instant — Destroy Halo of Illumination: Put a card from your hand into your hero's soul and draw a card."
       },
       {
         "slot": "Chest",
@@ -3948,7 +3981,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN180.webp",
-        "text": "Blade Break."
+        "text": "If you would be dealt damage, you may banish a card from your soul to prevent 1 of that damage. If you do, destroy this at the beginning of the end phase. Blade Break."
       },
       {
         "slot": "Arms",
@@ -3960,7 +3993,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/BOL007.width-450.png",
-        "text": "Action — 1, Destroy this: Weapon attacks gain +1 Power. Battleworn."
+        "text": "Action — 1, destroy Gallantry Gold: Your weapon attacks gain +1 Power this turn. Go again. Battleworn."
       },
       {
         "slot": "Legs",
@@ -3972,7 +4005,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP145.width-450.png",
-        "text": "Attack Reaction — Destroy this: Target weapon attack gains Go Again. Battleworn."
+        "text": "When your weapon attack hits, you may destroy Refraction Bolters. If you do, the attack gains go again. Battleworn."
       }
     ],
     "cardPool": [
@@ -3982,7 +4015,8 @@
         "attack": 5,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
+        "goAgainIfCharged": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3991,7 +4025,7 @@
         "rarity": "R",
         "cardType": "Light Warrior Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/BOL010.width-450.png",
-        "text": "Go again. Fast Light Warrior strike."
+        "text": "If you've charged this turn, Battlefield Blitz gains go again."
       },
       {
         "name": "Cross the Line (Red)",
@@ -4000,6 +4034,7 @@
         "block": 3,
         "pitch": 1,
         "goAgain": false,
+        "canCharge": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4008,7 +4043,7 @@
         "rarity": "C",
         "cardType": "Light Warrior Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/BOL013.width-450.png",
-        "text": "Charge — Put a card from hand into your Soul!"
+        "text": "As an additional cost to play Cross the Line, you may charge your hero's soul."
       },
       {
         "name": "Bolt of Courage (Red)",
@@ -4017,15 +4052,17 @@
         "block": 3,
         "pitch": 1,
         "goAgain": false,
+        "canCharge": true,
+        "drawOnHitIfCharged": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Light Warrior Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-ASB/EN/ASB008.png",
-        "onHitDesc": "Charge + Hit: Draw a card!"
+        "text": "As an additional cost to play Bolt of Courage, you may charge your hero's soul. If you've charged this turn, Bolt of Courage gains 'If this hits, draw a card.'"
       },
       {
         "name": "Beaming Bravado (Red)",
@@ -4034,6 +4071,8 @@
         "block": 3,
         "pitch": 1,
         "goAgain": false,
+        "canCharge": true,
+        "bonusPowerIfYellowCharged": 1,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4042,7 +4081,7 @@
         "rarity": "C",
         "cardType": "Light Warrior Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-ASB/EN/ASB007.png",
-        "text": "Charge — Costs 1 less & buffs Soul!"
+        "text": "As an additional cost to play this, you may charge your hero's soul. If a yellow card is charged this way, this gets +1 Power."
       },
       {
         "name": "Banneret of Vigor (Yellow)",
@@ -4051,6 +4090,7 @@
         "block": 3,
         "pitch": 2,
         "goAgain": false,
+        "solflareGainResourceOnHit": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4059,7 +4099,7 @@
         "rarity": "R",
         "cardType": "Light Warrior Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-ASB/EN/ASB018.png",
-        "text": "Solflare — Creates a Vigor token when Charged!"
+        "text": "Solflare — When this is charged to your hero's soul, the next time you hit this turn, gain 1 resource."
       },
       {
         "name": "Battlefield Blitz (Blue)",
@@ -4067,7 +4107,8 @@
         "attack": 3,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
+        "goAgainIfCharged": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4076,7 +4117,7 @@
         "rarity": "R",
         "cardType": "Light Warrior Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/MON038.width-450.png",
-        "text": "Go again."
+        "text": "If you've charged this turn, Battlefield Blitz gains go again."
       }
     ]
   },
@@ -4900,7 +4941,13 @@
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN120.png",
         "onHitDesc": "Contract Hit: Banish the top card of YOUR deck and up to 1 card in YOUR Arsenal!",
-        "text": "Contract — Red cards. When this hits a hero, banish the top card of their deck and up to 1 card in their arsenal."
+        "text": "Contract — Red cards. When this hits a hero, banish the top card of their deck and up to 1 card in their arsenal.",
+        "contract": {
+          "propertyLabel": "Red card",
+          "banishInstruction": "Banish the top card of your deck and up to 1 card in your Arsenal.",
+          "question": "How many banished cards were Red?",
+          "maxSilver": 2
+        }
       },
       {
         "name": "Surgical Extraction (Blue)",
@@ -4918,7 +4965,13 @@
         "cardType": "Assassin Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN122.png",
         "onHitDesc": "Contract Hit: Banish the top card of YOUR deck, then banish a card from YOUR hand!",
-        "text": "Contract — Blue cards. When this hits a hero, banish the top card of their deck, then look at their hand and banish a card."
+        "text": "Contract — Blue cards. When this hits a hero, banish the top card of their deck, then look at their hand and banish a card.",
+        "contract": {
+          "propertyLabel": "Blue card",
+          "banishInstruction": "Banish the top card of your deck, then banish a card from your hand.",
+          "question": "How many banished cards were Blue?",
+          "maxSilver": 2
+        }
       },
       {
         "name": "Persuasive Prognosis (Blue)",

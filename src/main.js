@@ -17,6 +17,7 @@ import {
 } from './render.js';
 import {
   adjustAIAttackPower,
+  adjustAISilver,
   adjustAIToken,
   adjustAttackPower,
   adjustCustomAllyStat,
@@ -50,6 +51,7 @@ import {
   resetPlayerDefReact,
   resolveAIAttackAgainstPlayer,
   resolvePeekAIDeck,
+  resolvePendingContract,
   resolvePendingInstantArcane,
   resolvePlayerAttackChainLink,
   resolvePlayerBloodrot,
@@ -70,6 +72,7 @@ import {
   toggleChainGoAgain,
   toggleChainOnHitToken,
   toggleCustomAllyFlag,
+  toggleHeroMarked,
   toggleInstantArcaneOnHit,
   togglePlayerAllyFlag,
   togglePlayerArsenal,
@@ -256,6 +259,9 @@ Object.assign(window, {
   resolvePlayerFrailties,
   resolvePlayerFrostbites,
   resolvePlayerInertias,
+  adjustAISilver,
+  resolvePendingContract,
+  toggleHeroMarked,
   triggerIyslanderInstantCheck,
   openCardInspectByKey,
   inspectHeroCard,

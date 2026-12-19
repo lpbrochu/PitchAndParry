@@ -1,7 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -582,6 +582,68 @@ export function renderAIDiseaseTokens() {
     `);
   }
 
+  const aiMarkedBtn = document.getElementById('aiMarkedToggleBtn');
+  if (aiMarkedBtn) {
+    aiMarkedBtn.textContent = state.ai.marked ? '🎯 Marked' : '🎯 Mark';
+    aiMarkedBtn.className = state.ai.marked
+      ? 'px-2 py-1 rounded-lg bg-red-600/30 border border-red-400 text-[10px] font-extrabold text-red-100 transition cursor-pointer'
+      : 'px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-red-500/70 text-[10px] font-bold text-red-300 transition cursor-pointer';
+  }
+  if (state.ai.marked) {
+    const mkKey = registerInspectableCard(MARKED_TOKEN, 'MARKED', 'bg-red-500 text-white');
+    extraBadges.push(`
+      <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${MARKED_TOKEN.badgeClass}">
+        <button type="button" onclick="openCardInspectByKey('${mkKey}')" title="Click to inspect Marked"
+          class="flex items-center gap-1.5 text-left cursor-zoom-in">
+          <span class="text-sm leading-none">${MARKED_TOKEN.icon}</span>
+          <div>
+            <div class="text-xs font-extrabold text-white leading-tight">Marked</div>
+            <div class="text-[10px] text-red-200/90 leading-tight">Clears when hit</div>
+          </div>
+        </button>
+        <button type="button" onclick="toggleHeroMarked('ai')" title="Clear Marked from opponent"
+          class="ml-1 px-2 py-1 rounded-lg bg-black/40 hover:bg-black/70 text-[10px] font-bold text-red-100 cursor-pointer">
+          Clear
+        </button>
+      </div>
+    `);
+  }
+  const soulCount = Array.isArray(state.ai.soul) ? state.ai.soul.length : 0;
+  if (soulCount > 0 || state.ai.chargedThisTurn) {
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-400/60 text-amber-100 text-xs font-bold">
+        <span>☀️ Soul</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${soulCount}</span>
+        ${state.ai.chargedThisTurn ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-[10px] font-extrabold text-amber-200">Charged</span>' : ''}
+      </div>
+    `);
+  }
+  if (state.ai.silver > 0) {
+    const slKey = registerInspectableCard(SILVER_TOKEN, `ACTIVE ×${state.ai.silver}`, 'bg-slate-200 text-slate-950');
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2 rounded-xl border bg-slate-800/80 border-slate-400/50 text-slate-100">
+        <button type="button" onclick="openCardInspectByKey('${slKey}')" title="Click to zoom Silver"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(SILVER_TOKEN.img)}" alt="Silver" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-white/25 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">🪙 Silver</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${state.ai.silver}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">${SILVER_TOKEN.shortEffect}</div>
+          </div>
+        </button>
+        <div class="flex flex-col gap-0.5 ml-1">
+          <button type="button" onclick="adjustAISilver(1)" title="Add Silver"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-white flex items-center justify-center cursor-pointer">+</button>
+          <button type="button" onclick="adjustAISilver(-1)" title="Remove Silver"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-slate-300 flex items-center justify-center cursor-pointer">-</button>
+        </div>
+      </div>
+    `);
+  }
   if (activeKeys.length === 0 && extraBadges.length === 0) {
     bar.innerHTML = '<span class="text-xs text-slate-500 italic">No active disease tokens on opponent.</span>';
     return;
@@ -747,11 +809,13 @@ export function renderChainArea() {
     return;
   }
 
-  if (state.chain.active || state.pendingInstantArcane) {
+  if (state.chain.active || state.pendingInstantArcane || state.pendingContract) {
     box.classList.add('chain-active', 'border-amber-500/50');
     linkBadge.textContent = state.pendingInstantArcane
       ? '(Instant on Stack)'
-      : `(Link #${state.chain.linkNumber})`;
+      : state.pendingContract
+        ? '(Contract Check)'
+        : `(Link #${state.chain.linkNumber})`;
   } else {
     box.classList.remove('chain-active', 'border-amber-500/50');
     linkBadge.textContent = state.chain.linkNumber > 0 ? `(${state.chain.linkNumber} Links Open)` : '(Ready)';
@@ -865,6 +929,99 @@ export function renderChainArea() {
           class="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-amber-600 hover:from-purple-500 hover:via-fuchsia-500 hover:to-amber-500 text-white font-extrabold text-sm tracking-wide shadow-lg transition cursor-pointer">
           ⚡ RESOLVE ARCANE (${netDmg > 0 ? `Deal ${netDmg} Damage to ${state.ai.name} → ${Math.max(0, state.ai.life - netDmg)} HP` : '0 Damage — Fully Prevented'}) &amp; RETURN TO COMBAT
         </button>
+      </div>
+    `;
+    return;
+  }
+
+  // CASE 0B: AI ASSASSIN CONTRACT RESOLUTION (CHECK BANISHED CARD PROPERTY FOR SILVER)
+  if (state.pendingContract) {
+    const c = state.pendingContract;
+    const maxSilver = Math.max(1, c.maxSilver || 1);
+    const cardKey = c.cardObj ? registerInspectableCard(c.cardObj, 'CONTRACT', 'bg-amber-500 text-slate-950') : null;
+    const silverKey = registerInspectableCard(SILVER_TOKEN, 'CONTRACT REWARD', 'bg-slate-200 text-slate-950');
+
+    const buttonsHtml = maxSilver === 1
+      ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="resolvePendingContract(0)"
+            class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm transition cursor-pointer">
+            No — Did Not Match (0 Silver)
+          </button>
+          <button type="button" onclick="resolvePendingContract(1)"
+            class="py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg transition cursor-pointer">
+            🪙 Yes — Create 1 Silver Token
+          </button>
+        </div>
+      `
+      : `
+        <div class="grid grid-cols-3 gap-2.5">
+          ${Array.from({ length: maxSilver + 1 }, (_, n) => {
+            if (n === 0) {
+              return `
+                <button type="button" onclick="resolvePendingContract(0)"
+                  class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm transition cursor-pointer">
+                  0 Matches (0 Silver)
+                </button>
+              `;
+            }
+            return `
+              <button type="button" onclick="resolvePendingContract(${n})"
+                class="py-3 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg transition cursor-pointer">
+                🪙 ${n} Match${n > 1 ? 'es' : ''} (+${n} Silver)
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+    content.innerHTML = `
+      <div class="bg-amber-950/30 border-2 border-amber-500/70 rounded-xl p-4 space-y-4 shadow-lg shadow-amber-950/30">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            ${c.cardObj?.img ? `
+              <button type="button" onclick="openCardInspectByKey('${cardKey}')" title="Click to inspect ${escapeAttr(c.cardName)}"
+                class="shrink-0 cursor-zoom-in group">
+                <img src="${escapeAttr(c.cardObj.img)}" alt="${escapeAttr(c.cardName)}" width="450" height="628"
+                  class="w-14 h-20 rounded-lg object-cover border border-amber-400/60 group-hover:scale-105 transition"
+                  onerror="this.style.display='none';" />
+              </button>
+            ` : ''}
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/60 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                  📜 Assassin Contract Triggered
+                </span>
+                <span class="text-[11px] font-semibold text-slate-300">${state.ai.name}</span>
+              </div>
+              <h4 class="font-display text-xl font-bold text-white mt-1">${c.cardName}</h4>
+              <p class="text-xs text-amber-200/95 mt-1 font-semibold">
+                1. ${c.banishInstruction}
+              </p>
+            </div>
+          </div>
+
+          <button type="button" onclick="openCardInspectByKey('${silverKey}')" title="Click to inspect Silver token"
+            class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-obsidian/90 border border-slate-700 hover:border-amber-400/60 transition cursor-zoom-in">
+            <img src="${escapeAttr(SILVER_TOKEN.img)}" alt="Silver" width="450" height="628"
+              class="w-7 h-10 rounded object-cover border border-white/20 shrink-0"
+              onerror="this.style.display='none';" />
+            <div class="text-left">
+              <div class="text-[10px] uppercase font-bold text-slate-400">AI Silver</div>
+              <div class="font-mono text-base font-extrabold text-amber-300">🪙 ${state.ai.silver || 0}</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="bg-obsidian/80 border border-amber-500/35 rounded-xl p-3.5 space-y-3">
+          <div class="text-sm font-bold text-white">
+            2. ${c.question}
+          </div>
+          <div class="text-[11px] text-slate-400">
+            Contract condition: <span class="text-amber-300 font-semibold">${c.propertyLabel}</span> — creates 1 Silver token per matching card banished.
+          </div>
+          ${buttonsHtml}
+        </div>
       </div>
     `;
     return;
@@ -2058,6 +2215,16 @@ export function renderAll() {
       : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500'
   }`;
 
+  const markedBtn = document.getElementById('playerMarkedBtn');
+  if (markedBtn) {
+    markedBtn.textContent = state.player.marked ? '🎯 Marked' : 'Not Marked';
+    markedBtn.className = `mt-1.5 px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+      state.player.marked
+        ? 'bg-red-500/25 border-red-400 text-red-200'
+        : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-red-500'
+    }`;
+  }
+
   renderPlayerAlliesSection();
 
   const playerTokensBar = document.getElementById('playerTokensBar');
@@ -2066,7 +2233,32 @@ export function renderAll() {
     const brCount = state.player.bloodrots || 0;
     const frCount = state.player.frailties || 0;
     const inCount = state.player.inertias || 0;
+    const isPlayerMarked = !!state.player.marked;
     const tokenCards = [];
+
+    if (isPlayerMarked) {
+      const hudMkKey = registerInspectableCard(MARKED_TOKEN, 'YOUR HERO', 'bg-red-500 text-white');
+      tokenCards.push(`
+        <div class="flex flex-wrap items-center justify-between gap-2 w-full p-2 rounded-xl border bg-red-950/75 border-red-500/60 text-red-100">
+          <button type="button" onclick="openCardInspectByKey('${hudMkKey}')" title="Click to inspect Marked"
+            class="flex items-center gap-2 text-left cursor-zoom-in group">
+            <div class="w-7 h-10 rounded bg-red-900/70 border border-red-400/60 flex items-center justify-center text-base shrink-0 group-hover:scale-105 transition">
+              ${MARKED_TOKEN.icon}
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">🎯 Marked (Your Hero)</span>
+              </div>
+              <div class="text-[10px] text-red-200/90 leading-tight">Remains marked until hit by an opponent source (enables Marked triggers like Scuttle the Canal).</div>
+            </div>
+          </button>
+          <button type="button" onclick="toggleHeroMarked('player')"
+            class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-extrabold transition cursor-pointer shrink-0">
+            Clear
+          </button>
+        </div>
+      `);
+    }
 
     if (fbCount > 0) {
       const hudFbKey = registerInspectableCard(FROSTBITE_TOKEN, `YOUR ARENA ×${fbCount}`, 'bg-cyan-400 text-slate-950');
@@ -2198,6 +2390,10 @@ export function renderAll() {
     banner.textContent = '✨ INSTANT ARCANE ON THE STACK — Resolve & Return to Combat';
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-purple-500/25 text-purple-200 border border-purple-400/60';
     tipText.textContent = `Review ${state.ai.name}'s Arcane Barrier pitch response, apply any Amp modifiers if needed, then click Resolve Arcane to deal damage and resume your combat step.`;
+  } else if (state.pendingContract) {
+    banner.textContent = `📜 CONTRACT CHECK — ${state.pendingContract.cardName}`;
+    banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/25 text-amber-200 border border-amber-400/60';
+    tipText.textContent = `${state.pendingContract.banishInstruction} Then answer "${state.pendingContract.question}" to determine whether ${state.ai.name} creates Silver.`;
   } else if (state.awaitingPlayerTurnStart) {
     banner.textContent = `🏁 ${state.ai.name.toUpperCase()} ENDED TURN — Ready for Your Turn`;
     banner.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';

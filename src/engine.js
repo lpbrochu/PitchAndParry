@@ -1,6 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESETS_BY_ID } from './data/allies.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, RUNECHANT_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { closeCardInspectModal, renderFabCard } from './cards.js';
 import {
   addLog,
@@ -215,6 +215,7 @@ export function startMatch() {
     awaitingAITurnStart: false,
     playerEndSummary: [],
     pendingInstantArcane: null,
+    pendingContract: null,
     gameOver: false,
     winner: null,
     player: {
@@ -230,6 +231,7 @@ export function startMatch() {
       bloodrots: 0,
       frailties: 0,
       inertias: 0,
+      marked: false,
       pendingAttack: null,
       allies: [],
       allyPanelOpen: false,
@@ -305,6 +307,12 @@ export function startMatch() {
       pendingChainAttack: null,
       discardedSixThisTurn: false,
       turnHitTriggers: [],
+      marked: false,
+      silver: 0,
+      hitWithDaggerThisChain: false,
+      soul: [],
+      chargedThisTurn: false,
+      pendingSolflareResource: 0,
     },
     attackForm: {
       power: 4,
@@ -1338,6 +1346,16 @@ function createPlayerInertia(st, count, sourceLabel) {
   return count;
 }
 
+function chooseAIDiseaseTokenForPlayer(st) {
+  const p = st?.player || {};
+  if ((p.life || 0) <= 6) return 'bloodrot';
+  if (p.arsenal && (p.inertias || 0) === 0) return 'inertia';
+  if ((p.bloodrots || 0) === 0) return 'bloodrot';
+  if ((p.frailties || 0) === 0) return 'frailty';
+  if ((p.inertias || 0) === 0) return 'inertia';
+  return 'bloodrot';
+}
+
 export function resolvePlayerInertias() {
   if (!state || !(state.player.inertias > 0)) return;
   saveUndoSnapshot();
@@ -1350,6 +1368,85 @@ export function resolvePlayerInertias() {
     'player',
     DISEASE_TOKENS.inertia,
   );
+  renderAll();
+}
+
+function setHeroMarked(st, target, isMarked, sourceLabel = '') {
+  const hero = target === 'ai' ? st?.ai : st?.player;
+  if (!hero) return false;
+  const next = !!isMarked;
+  const prev = !!hero.marked;
+  hero.marked = next;
+  if (next && !prev) {
+    const label = target === 'ai' ? st.ai.name : 'Your hero';
+    addLog(
+      st,
+      `🎯 ${label} is now MARKED${sourceLabel ? ` (${sourceLabel})` : ''}! Remains marked until hit by an opponent source.`,
+      target === 'ai' ? 'player' : 'ai',
+      MARKED_TOKEN,
+    );
+  } else if (!next && prev) {
+    const label = target === 'ai' ? st.ai.name : 'Your hero';
+    addLog(
+      st,
+      `🎯 Marked cleared from ${label}${sourceLabel ? ` (${sourceLabel})` : ''}.`,
+      target === 'ai' ? 'ai' : 'player',
+      MARKED_TOKEN,
+    );
+  }
+  return next;
+}
+
+export function toggleHeroMarked(target = 'player') {
+  if (!state) return;
+  const hero = target === 'ai' ? state.ai : state.player;
+  if (!hero) return;
+  saveUndoSnapshot();
+  setHeroMarked(state, target, !hero.marked, 'manual toggle');
+  renderAll();
+}
+
+export function adjustAISilver(delta) {
+  if (!state || !delta) return;
+  saveUndoSnapshot();
+  const next = Math.max(0, (state.ai.silver || 0) + delta);
+  if (next === (state.ai.silver || 0)) return;
+  state.ai.silver = next;
+  addLog(
+    state,
+    delta > 0
+      ? `🪙 Added ${delta} Silver token to ${state.ai.name} (${state.ai.silver} total).`
+      : `🪙 Removed ${Math.abs(delta)} Silver token from ${state.ai.name} (${state.ai.silver} remaining).`,
+    'system',
+    SILVER_TOKEN,
+  );
+  renderAll();
+}
+
+export function resolvePendingContract(silverCount = 0) {
+  if (!state?.pendingContract) return;
+  saveUndoSnapshot();
+  const pending = state.pendingContract;
+  const maxSilver = Math.max(1, pending.maxSilver || 1);
+  const count = Math.max(0, Math.min(maxSilver, Number(silverCount) || 0));
+
+  if (count > 0) {
+    state.ai.silver = (state.ai.silver || 0) + count;
+    const msg = `🪙 Contract completed (${pending.cardName} — ${pending.propertyLabel})! ${state.ai.name} creates ${count} Silver token${count > 1 ? 's' : ''} (${state.ai.silver} total).`;
+    addLog(state, msg, 'ai', SILVER_TOKEN);
+    if (state.activeTurn === 'ai') {
+      if (!state.ai.turnHitTriggers) state.ai.turnHitTriggers = [];
+      state.ai.turnHitTriggers.push(msg);
+    }
+  } else {
+    const msg = `📜 Contract (${pending.cardName}): Banished card did not match "${pending.propertyLabel}" — 0 Silver created.`;
+    addLog(state, msg, 'player', pending.cardObj || null);
+  }
+
+  state.pendingContract = null;
+  if (!state.gameOver && state.activeTurn === 'ai') {
+    executeNextAIStep(state);
+  }
   renderAll();
 }
 
@@ -2319,6 +2416,9 @@ export function resolvePlayerAttackChainLink() {
 
   if (netDamage > 0) {
     state.ai.life = Math.max(0, state.ai.life - netDamage);
+    if (state.ai.marked) {
+      setHeroMarked(state, 'ai', false, `hit by ${state.chain.cardName}`);
+    }
     const wardTag = wardResult.prevented > 0 ? ` (Ward prevented ${wardResult.prevented})` : '';
     addLog(
       state,
@@ -2439,6 +2539,9 @@ function finishEndPlayerTurn(st) {
   st.ai.floatingPitch = 0;
   st.ai.weaponUsedThisTurn = false;
   st.ai.weaponSwingsThisTurn = 0;
+  st.ai.hitWithDaggerThisChain = false;
+  st.ai.chargedThisTurn = false;
+  st.ai.pendingSolflareResource = 0;
   st.ai.playedNonAttackThisTurn = false;
   st.ai.arcaneDealtThisTurn = 0;
   st.ai.wildfireBonus = 0;
@@ -2522,6 +2625,22 @@ export function beginAITurn() {
   state.ai.castInstantThisTurn = false;
   state.ai.revealedCards = [];
   state.ai.turnHitTriggers = [];
+
+  if ((state.ai.silver || 0) >= 2 && Array.isArray(state.ai.equipment)) {
+    for (const eq of state.ai.equipment) {
+      if (eq.broken && eq.reequipSilverCost && (state.ai.silver || 0) >= eq.reequipSilverCost) {
+        state.ai.silver -= eq.reequipSilverCost;
+        eq.broken = false;
+        eq.block = eq.maxBlock ?? 2;
+        addLog(
+          state,
+          `🪙 Start of Turn: ${state.ai.name} destroys ${eq.reequipSilverCost} Silver to re-equip ${eq.name} from graveyard (${eq.block}🛡️, ${state.ai.silver} Silver left)!`,
+          'ai',
+          eq,
+        );
+      }
+    }
+  }
 
   addLog(state, `--- Turn ${state.turnNumber}: ${state.ai.name}'s Turn ---`, 'ai');
   initiateAITurnLogic(state);
@@ -4110,7 +4229,7 @@ export function executeNextAIStep(st, depth = 0) {
   const candidates = [];
   if (!isBowArsenalRanger) {
     st.ai.hand.forEach((card, idx) => {
-      if (!card.isAttackReaction && !card.isBlockOnly && (!reservedArsenalUid || card.uid !== reservedArsenalUid)) {
+      if (!card.isAttackReaction && !card.isBlockOnly && !card.cantPlayFromHand && (!reservedArsenalUid || card.uid !== reservedArsenalUid)) {
         candidates.push({ source: 'hand', index: idx, card });
       }
     });
@@ -4142,8 +4261,14 @@ export function executeNextAIStep(st, depth = 0) {
     const bNonAtkNoGA = b.card.isNonAttackAction && !b.card.goAgain ? 1 : 0;
     if (aNonAtkNoGA !== bNonAtkNoGA) return aNonAtkNoGA - bNonAtkNoGA;
 
-    const aHasGA = !!(a.card.goAgain || a.card.goAgainOnSixDiscard);
-    const bHasGA = !!(b.card.goAgain || b.card.goAgainOnSixDiscard);
+    if (st.ai.archetypeId === 'boltyn' && !st.ai.chargedThisTurn) {
+      const aCharge = a.card.canCharge ? 1 : 0;
+      const bCharge = b.card.canCharge ? 1 : 0;
+      if (aCharge !== bCharge) return bCharge - aCharge;
+    }
+
+    const aHasGA = !!(a.card.goAgain || a.card.goAgainOnSixDiscard || (a.card.goAgainIfCharged && st.ai.chargedThisTurn));
+    const bHasGA = !!(b.card.goAgain || b.card.goAgainOnSixDiscard || (b.card.goAgainIfCharged && st.ai.chargedThisTurn));
     if (aHasGA !== bHasGA) return aHasGA ? -1 : 1;
     return (b.card.attack || 0) - (a.card.attack || 0);
   });
@@ -4433,6 +4558,61 @@ export function executeNextAIStep(st, depth = 0) {
       );
     }
 
+    let chargePowerBonus = 0;
+    if (chosen.card.canCharge && st.ai.hand.length > 0) {
+      let bestChargeIdx = -1;
+      let bestChargeScore = -Infinity;
+      st.ai.hand.forEach((c, idx) => {
+        const isYellow = c.pitch === 2;
+        const score =
+          (c.solflareGainResourceOnHit ? 50 : 0) +
+          (isYellow && chosen.card.bonusPowerIfYellowCharged ? 35 : 0) +
+          (isYellow ? 12 : 0) -
+          (c.goAgainIfCharged ? 15 : 0) -
+          (c.attack || 0);
+        if (score > bestChargeScore) {
+          bestChargeScore = score;
+          bestChargeIdx = idx;
+        }
+      });
+      if (bestChargeIdx !== -1) {
+        const [chargedCard] = st.ai.hand.splice(bestChargeIdx, 1);
+        if (!st.ai.soul) st.ai.soul = [];
+        st.ai.soul.push(chargedCard);
+        st.ai.chargedThisTurn = true;
+        st.ai.revealedCards.push({
+          card: chargedCard,
+          role: 'CHARGED TO SOUL',
+          badgeColor: 'bg-amber-400 text-slate-950',
+        });
+        addLog(
+          st,
+          `☀️ Charge (${chosen.card.name}): ${st.ai.name} puts ${chargedCard.name} into Soul (${st.ai.soul.length} in Soul)!`,
+          'ai',
+          chargedCard,
+        );
+        if (chosen.card.bonusPowerIfYellowCharged && chargedCard.pitch === 2) {
+          chargePowerBonus += chosen.card.bonusPowerIfYellowCharged;
+          extraPowerSources.push('Yellow Charged');
+          addLog(
+            st,
+            `☀️ ${chosen.card.name}: Yellow card charged → +${chosen.card.bonusPowerIfYellowCharged} Power!`,
+            'ai',
+            chosen.card,
+          );
+        }
+        if (chargedCard.solflareGainResourceOnHit) {
+          st.ai.pendingSolflareResource = (st.ai.pendingSolflareResource || 0) + 1;
+          addLog(
+            st,
+            `☀️ Solflare (${chargedCard.name}): Next time ${st.ai.name} hits this turn, gains +1 resource!`,
+            'ai',
+            chargedCard,
+          );
+        }
+      }
+    }
+
     const nextLink = st.chain.linkNumber + 1;
     const fromArsenal = chosen.source === 'arsenal';
     const rawBuff = !chosen.card.arcane ? st.ai.nextAttackBuff : null;
@@ -4462,7 +4642,7 @@ export function executeNextAIStep(st, depth = 0) {
     const baseCardAttack = rawCardAttack;
     const crucibleBonus = chosen.card.arcane ? tryActivateCrucibleBoost(st) : 0;
     const wildfireBonus = chosen.card.arcane ? (st.ai.wildfireBonus || 0) : 0;
-    const totalExtraCardBonuses = decomposePowerBonus + discardSelfPowerBonus + zenGearBonus + wildfireBonus;
+    const totalExtraCardBonuses = decomposePowerBonus + discardSelfPowerBonus + zenGearBonus + wildfireBonus + chargePowerBonus;
     const baseAttack = baseCardAttack + arsenalBonusPower + (attackBuff?.power || 0) + totalExtraCardBonuses + crucibleBonus;
     const frailtyCount = (!chosen.card.arcane && fromArsenal) ? (st.ai.tokens?.frailty || 0) : 0;
     const effectivePower = Math.max(0, baseAttack - frailtyCount);
@@ -4474,12 +4654,29 @@ export function executeNextAIStep(st, depth = 0) {
       badgeColor: 'bg-red-500 text-white',
     });
 
-    const effectiveGoAgain = !!chosen.card.goAgain || (wasFused && !!chosen.card.fusedGoAgain) || gainedGoAgainFromDiscard || !!attackBuff?.goAgain;
+    const gainedGoAgainFromMarked = !!(chosen.card.goAgainIfMarked && st.player.marked);
+    const gainedGoAgainFromDaggerHit = !!(chosen.card.goAgainIfHitWithDagger && st.ai.hitWithDaggerThisChain);
+    const gainedGoAgainFromCharged = !!(chosen.card.goAgainIfCharged && st.ai.chargedThisTurn);
+    const effectiveGoAgain = !!chosen.card.goAgain || (wasFused && !!chosen.card.fusedGoAgain) || gainedGoAgainFromMarked || gainedGoAgainFromDaggerHit || gainedGoAgainFromCharged || gainedGoAgainFromDiscard || !!attackBuff?.goAgain;
+    if (gainedGoAgainFromMarked) {
+      addLog(st, `🎯 ${chosen.card.name} attacks a marked hero → gains Go Again!`, 'ai', MARKED_TOKEN);
+    }
+    if (gainedGoAgainFromDaggerHit) {
+      addLog(st, `🗡️ ${chosen.card.name} gains Go Again (hit with a dagger this combat chain)!`, 'ai', chosen.card);
+    }
+    if (gainedGoAgainFromCharged) {
+      addLog(st, `☀️ ${chosen.card.name} gains Go Again (charged this turn)!`, 'ai', chosen.card);
+    }
+    const boltDrawOnHit = !!(chosen.card.drawOnHitIfCharged && st.ai.chargedThisTurn);
     const effectiveDominate = !!chosen.card.dominate || arsenalDominate || !!attackBuff?.dominate;
-    const effectiveOnHit = !!chosen.card.onHit || (wasFused && !!chosen.card.fusedOnHit) || !!attackBuff?.onHit;
+    const effectiveOnHit = !!chosen.card.onHit || boltDrawOnHit || (wasFused && !!chosen.card.fusedOnHit) || !!attackBuff?.onHit;
     let effectiveOnHitDesc = fusionEl
       ? (wasFused ? (chosen.card.fusedOnHitDesc || '') : '')
       : (chosen.card.onHitDesc || '');
+    if (boltDrawOnHit) {
+      const boltNote = 'Hit (Charged): Draw a card!';
+      effectiveOnHitDesc = effectiveOnHitDesc ? `${effectiveOnHitDesc} | ${boltNote}` : boltNote;
+    }
     if (attackBuff?.onHitDesc) {
       effectiveOnHitDesc = effectiveOnHitDesc ? `${effectiveOnHitDesc} | ${attackBuff.onHitDesc}` : attackBuff.onHitDesc;
     }
@@ -4508,6 +4705,7 @@ export function executeNextAIStep(st, depth = 0) {
       goAgain: effectiveGoAgain,
       goAgainFromEffect: effectiveGoAgain,
       goAgainOnHit: !!chosen.card.goAgainOnHit,
+      onHitDraw: boltDrawOnHit,
       reloadOnHit: false,
       highOctaneBonusAP,
       intimidatedPlayer: intimidateTriggers,
@@ -4525,6 +4723,8 @@ export function executeNextAIStep(st, depth = 0) {
       createsBloodrotOnHit: !!chosen.card.createsBloodrotOnHit || !!attackBuff?.createsBloodrotOnHit,
       createsFrailtyOnHit: !!chosen.card.createsFrailtyOnHit || !!attackBuff?.createsFrailtyOnHit,
       createsInertiaOnHit: !!chosen.card.createsInertiaOnHit || !!attackBuff?.createsInertiaOnHit,
+      createsDiseaseChoiceOnHit: !!chosen.card.createsDiseaseChoiceOnHit,
+      marksOnHit: !!chosen.card.marksOnHit || !!attackBuff?.marksOnHit,
       onHitTokens: { bloodrot: false, frailty: false, inertia: false },
       aiBlockedTotal: 0,
       aiBlockBreakdown: [],
@@ -4547,6 +4747,7 @@ export function executeNextAIStep(st, depth = 0) {
       attackChain.createsBloodrotOnHit ||
       attackChain.createsFrailtyOnHit ||
       attackChain.createsInertiaOnHit ||
+      attackChain.createsDiseaseChoiceOnHit ||
       attackChain.bonusDamageOnHit > 0 ||
       chosen.card.clashOnHit ||
       (attackChain.onHit && !chosen.card.returnsToHandOnHit && !attackChain.reloadOnHit)
@@ -4615,7 +4816,10 @@ export function executeNextAIStep(st, depth = 0) {
     ? !!cosmoShield
     : (!st.ai.weaponUsedThisTurn && (st.ai.weaponSwingsThisTurn || 0) < maxWeaponSwings);
 
-  if (canSwingWeapon && !weapon.isArcaneBoost && !weapon.isBow && !waningMoonLocked && totalPitchAvailable >= weapon.cost) {
+  const raydnChargeBonus = weapon.powerIfCharged && st.ai.chargedThisTurn ? weapon.powerIfCharged : 0;
+  const weaponHasPositivePower = isCosmoScroll || ((weapon.attack || 0) + raydnChargeBonus + (st.ai.nextWeaponBuff?.power || 0)) > 0;
+
+  if (canSwingWeapon && weaponHasPositivePower && !weapon.isArcaneBoost && !weapon.isBow && !waningMoonLocked && totalPitchAvailable >= weapon.cost) {
     const pitchedNames = [];
     while (st.ai.floatingPitch < weapon.cost && st.ai.hand.length > 0) {
       let pitchIdx = -1;
@@ -4653,6 +4857,61 @@ export function executeNextAIStep(st, depth = 0) {
 
     if (pitchedNames.length > 0) {
       addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')} for ${isCosmoScroll ? 'Spectral Shield attack (Cosmo)' : 'weapon'}.`, 'ai');
+    }
+
+    let chargePowerBonus = 0;
+    if (chosen.card.canCharge && st.ai.hand.length > 0) {
+      let bestChargeIdx = -1;
+      let bestChargeScore = -Infinity;
+      st.ai.hand.forEach((c, idx) => {
+        const isYellow = c.pitch === 2;
+        const score =
+          (c.solflareGainResourceOnHit ? 50 : 0) +
+          (isYellow && chosen.card.bonusPowerIfYellowCharged ? 35 : 0) +
+          (isYellow ? 12 : 0) -
+          (c.goAgainIfCharged ? 15 : 0) -
+          (c.attack || 0);
+        if (score > bestChargeScore) {
+          bestChargeScore = score;
+          bestChargeIdx = idx;
+        }
+      });
+      if (bestChargeIdx !== -1) {
+        const [chargedCard] = st.ai.hand.splice(bestChargeIdx, 1);
+        if (!st.ai.soul) st.ai.soul = [];
+        st.ai.soul.push(chargedCard);
+        st.ai.chargedThisTurn = true;
+        st.ai.revealedCards.push({
+          card: chargedCard,
+          role: 'CHARGED TO SOUL',
+          badgeColor: 'bg-amber-400 text-slate-950',
+        });
+        addLog(
+          st,
+          `☀️ Charge (${chosen.card.name}): ${st.ai.name} puts ${chargedCard.name} into Soul (${st.ai.soul.length} in Soul)!`,
+          'ai',
+          chargedCard,
+        );
+        if (chosen.card.bonusPowerIfYellowCharged && chargedCard.pitch === 2) {
+          chargePowerBonus += chosen.card.bonusPowerIfYellowCharged;
+          extraPowerSources.push('Yellow Charged');
+          addLog(
+            st,
+            `☀️ ${chosen.card.name}: Yellow card charged → +${chosen.card.bonusPowerIfYellowCharged} Power!`,
+            'ai',
+            chosen.card,
+          );
+        }
+        if (chargedCard.solflareGainResourceOnHit) {
+          st.ai.pendingSolflareResource = (st.ai.pendingSolflareResource || 0) + 1;
+          addLog(
+            st,
+            `☀️ Solflare (${chargedCard.name}): Next time ${st.ai.name} hits this turn, gains +1 resource!`,
+            'ai',
+            chargedCard,
+          );
+        }
+      }
     }
 
     const nextLink = st.chain.linkNumber + 1;
@@ -4707,6 +4966,11 @@ export function executeNextAIStep(st, depth = 0) {
       }
     }
 
+    if (raydnChargeBonus > 0) {
+      weaponBonus += raydnChargeBonus;
+      weaponBonusNote += ` (+${raydnChargeBonus} from Charge)`;
+    }
+
     const baseWeaponAttack = isCosmoScroll ? 1 : weapon.attack;
     const basePlusBonus = baseWeaponAttack + weaponBonus;
     const frailtyCount = !weapon.arcane ? (st.ai.tokens?.frailty || 0) : 0;
@@ -4743,6 +5007,7 @@ export function executeNextAIStep(st, depth = 0) {
       attacker: 'ai',
       cardName: displayWeaponName,
       cardObj: displayWeaponObj,
+      baseAttackPower: baseWeaponAttack,
       attackPower: effectiveWeaponPower,
       frailtyPenalty: actualPenalty,
       fromArsenal: false,
@@ -4959,6 +5224,34 @@ function evaluateAIAttackReactions(st) {
 
   const usedBoltnBoots = tryActivateBoltnBootsReaction(st);
 
+  // Ser Boltyn Hero Ability: Attack Reaction — Banish a card from Soul: Target attack with power > base gets Go Again!
+  let usedBoltynSoulGA = false;
+  if (
+    st.ai.archetypeId === 'boltyn' &&
+    !st.chain.goAgain &&
+    !st.chain.arcane &&
+    (st.ai.soul?.length || 0) > 0 &&
+    st.chain.attackPower > (st.chain.baseAttackPower ?? (st.chain.cardObj?.attack ?? 0))
+  ) {
+    const hasFollowUp =
+      st.ai.hand.length > 0 ||
+      !!st.ai.arsenal ||
+      (!st.ai.weaponUsedThisTurn && st.ai.chargedThisTurn);
+    if (hasFollowUp) {
+      const banishedFromSoul = st.ai.soul.pop();
+      if (!st.ai.banished) st.ai.banished = [];
+      st.ai.banished.push(banishedFromSoul);
+      st.chain.goAgain = true;
+      usedBoltynSoulGA = true;
+      addLog(
+        st,
+        `☀️ Reaction Step (Ser Boltyn): Banishes ${banishedFromSoul.name} from Soul → ${st.chain.cardName} (${st.chain.attackPower} > ${st.chain.baseAttackPower ?? 0} base) gains Go Again! (${st.ai.soul.length} left in Soul)`,
+        'ai',
+        banishedFromSoul,
+      );
+    }
+  }
+
   const reactCandidates = [];
   st.ai.hand.forEach((card, idx) => {
     if (card.isAttackReaction) {
@@ -4970,7 +5263,7 @@ function evaluateAIAttackReactions(st) {
   }
 
   if (reactCandidates.length === 0) {
-    if (!usedBoltnBoots) {
+    if (!usedBoltnBoots && !usedBoltynSoulGA) {
       addLog(st, `Reaction Step: ${st.ai.name} passes Attack Reaction.`, 'system');
     }
     return;
@@ -4988,6 +5281,10 @@ function evaluateAIAttackReactions(st) {
 
   for (const cand of reactCandidates) {
     if (cand.card.requiresBasePowerMax != null && (isWeaponChain || baseAttackPower > cand.card.requiresBasePowerMax)) {
+      continue;
+    }
+    const targetCost = st.chain.cardObj?.cost ?? 0;
+    if (cand.card.requiresTargetCostMax != null && !isWeaponChain && targetCost > cand.card.requiresTargetCostMax) {
       continue;
     }
     const otherHandCards = st.ai.hand.filter((_, i) => !(cand.source === 'hand' && i === cand.index));
@@ -5248,6 +5545,25 @@ export function resolveAIAttackAgainstPlayer() {
 
   if (netDamage > 0) {
     state.player.life = Math.max(0, state.player.life - netDamage);
+    if ((state.chain.cardObj?.cardType || '').toLowerCase().includes('dagger')) {
+      state.ai.hitWithDaggerThisChain = true;
+    }
+    const wasPlayerMarked = !!state.player.marked;
+    if (wasPlayerMarked) {
+      if (state.chain.marksOnHit) {
+        addLog(state, `🎯 Hit clears Marked, then ${state.chain.cardName} re-marks your hero (you remain Marked)!`, 'ai', MARKED_TOKEN);
+      } else {
+        setHeroMarked(state, 'player', false, `hit by ${state.chain.cardName}`);
+      }
+    } else if (state.chain.marksOnHit) {
+      setHeroMarked(state, 'player', true, `${state.chain.cardName} On-Hit`);
+      if (state.activeTurn === 'ai') {
+        if (!state.ai.turnHitTriggers) state.ai.turnHitTriggers = [];
+        state.ai.turnHitTriggers.push(
+          `🎯 MARKED (${state.chain.cardName} Hit): Your hero is now Marked until hit by an opponent source!`,
+        );
+      }
+    }
     if (state.chain.arcane) {
       state.ai.arcaneDealtThisTurn = (state.ai.arcaneDealtThisTurn || 0) + netDamage;
       if (state.chain.cardObj?.isAetherWildfire && state.chain.isInstantInterrupt) {
@@ -5309,13 +5625,41 @@ export function resolveAIAttackAgainstPlayer() {
         );
       }
     }
+    if (state.chain.createsDiseaseChoiceOnHit) {
+      const chosenKey = chooseAIDiseaseTokenForPlayer(state);
+      if (chosenKey === 'bloodrot') {
+        createPlayerBloodrot(state, 1, `${state.chain.cardName} On-Hit`);
+        if (state.activeTurn === 'ai') {
+          if (!state.ai.turnHitTriggers) state.ai.turnHitTriggers = [];
+          state.ai.turnHitTriggers.push(
+            `🩸 BLOODROT POX CHOSEN (${state.chain.cardName} Hit): Create a Bloodrot Pox token under YOUR control (End Phase: pay 3 resources or take 2 damage)!`,
+          );
+        }
+      } else if (chosenKey === 'frailty') {
+        createPlayerFrailty(state, 1, `${state.chain.cardName} On-Hit`);
+        if (state.activeTurn === 'ai') {
+          if (!state.ai.turnHitTriggers) state.ai.turnHitTriggers = [];
+          state.ai.turnHitTriggers.push(
+            `🦴 FRAILTY CHOSEN (${state.chain.cardName} Hit): Create a Frailty token under YOUR control (-1 Power on Arsenal & Weapon attacks)!`,
+          );
+        }
+      } else {
+        createPlayerInertia(state, 1, `${state.chain.cardName} On-Hit`);
+        if (state.activeTurn === 'ai') {
+          if (!state.ai.turnHitTriggers) state.ai.turnHitTriggers = [];
+          state.ai.turnHitTriggers.push(
+            `🌀 INERTIA CHOSEN (${state.chain.cardName} Hit): Create an Inertia token under YOUR control (End Phase: put all cards from hand & Arsenal on bottom of deck)!`,
+          );
+        }
+      }
+    }
     if (state.chain.cardObj?.clashOnHit) {
       performVictorClash(state, `${state.chain.cardName} Hit`);
     }
-    if (state.chain.onHit && !state.chain.createsFrostbiteOnHit) {
+    if (state.chain.onHit && !state.chain.createsFrostbiteOnHit && !state.chain.cardObj?.contract) {
       if (!state.ai.turnHitTriggers) state.ai.turnHitTriggers = [];
       const hadPummel = (state.chain.aiAtkReactCards || []).some((c) => c.name.toLowerCase().includes('pummel'));
-      const createdDiseaseOnHit = !!(state.chain.createsBloodrotOnHit || state.chain.createsFrailtyOnHit || state.chain.createsInertiaOnHit);
+      const createdDiseaseOnHit = !!(state.chain.createsBloodrotOnHit || state.chain.createsFrailtyOnHit || state.chain.createsInertiaOnHit || state.chain.createsDiseaseChoiceOnHit);
       if (hadPummel) {
         const pummelMsg = '🪦 Pummel Hit! Discard 1 card from YOUR hand!';
         state.ai.turnHitTriggers.push(pummelMsg);
@@ -5326,7 +5670,7 @@ export function resolveAIAttackAgainstPlayer() {
         } else {
           addLog(state, `⚠️ On-Hit (${state.chain.cardName}): ${state.chain.onHitDesc}`, 'ai');
         }
-      } else if (createdDiseaseOnHit && !state.chain.cardObj?.createsBloodrotOnHit && !state.chain.cardObj?.createsFrailtyOnHit && !state.chain.cardObj?.createsInertiaOnHit && state.chain.cardObj?.onHitDesc) {
+      } else if (createdDiseaseOnHit && !state.chain.cardObj?.createsBloodrotOnHit && !state.chain.cardObj?.createsFrailtyOnHit && !state.chain.cardObj?.createsInertiaOnHit && !state.chain.cardObj?.createsDiseaseChoiceOnHit && state.chain.cardObj?.onHitDesc) {
         // e.g. Lace buff on an arrow with its own separate On-Hit: record the arrow's own On-Hit too!
         state.ai.turnHitTriggers.push(`⚠️ On-Hit (${state.chain.cardName}): ${state.chain.cardObj.onHitDesc}`);
       }
@@ -5346,7 +5690,17 @@ export function resolveAIAttackAgainstPlayer() {
     }
     if (state.chain.onHitDraw) {
       drawAICards(state, state.ai.hand.length + 1);
-      addLog(state, `${state.chain.cardName} hit (Steelblade Supremacy) → ${state.ai.name} draws 1 card!`, 'ai');
+      addLog(state, `🃏 ${state.chain.cardName} hit → ${state.ai.name} draws 1 card!`, 'ai');
+    }
+    if ((state.ai.pendingSolflareResource || 0) > 0) {
+      const gain = state.ai.pendingSolflareResource;
+      state.ai.pendingSolflareResource = 0;
+      state.ai.floatingPitch = (state.ai.floatingPitch || 0) + gain;
+      addLog(
+        state,
+        `☀️ Solflare (Banneret of Vigor) hit → ${state.ai.name} gains +${gain} resource (${state.ai.floatingPitch} floating)!`,
+        'ai',
+      );
     }
     if ((state.chain.cardObj?.createsSpectralShieldsOnHit || 0) > 0) {
       createAISpectralShields(state, state.chain.cardObj.createsSpectralShieldsOnHit, `${state.chain.cardName} On-Hit`);
@@ -5430,7 +5784,9 @@ export function resolveAIAttackAgainstPlayer() {
     addLog(state, `${state.chain.cardName} had Go Again → AI gains +1 AP.`, 'ai');
   } else if (state.chain.goAgainOnHit && netDamage > 0) {
     state.ai.ap += 1;
-    addLog(state, `${state.chain.cardName} hit and gained Go Again → AI gains +1 AP.`, 'ai');
+    const reactGrant = (state.chain.aiAtkReactCards || []).find((c) => c.grantsGoAgainOnHit);
+    const sourceTag = reactGrant ? ` (${reactGrant.name})` : '';
+    addLog(state, `${state.chain.cardName} hit and gained Go Again${sourceTag} → AI gains +1 AP.`, 'ai');
   }
 
   if (state.chain.highOctaneBonusAP) {
@@ -5438,8 +5794,31 @@ export function resolveAIAttackAgainstPlayer() {
     addLog(state, `⚡ High Octane triggers on Boost → AI gains +1 bonus AP!`, 'ai');
   }
 
+  const hitContract = netDamage > 0 ? (state.chain.cardObj?.contract || null) : null;
+  const hitContractCardName = state.chain.cardName;
+  const hitContractCardObj = hitContract && state.chain.cardObj ? cloneState(state.chain.cardObj) : null;
+
   state.chain.active = false;
   checkVictoryCondition();
+
+  if (!state.gameOver && hitContract) {
+    state.pendingContract = {
+      cardName: hitContractCardName,
+      cardObj: hitContractCardObj,
+      propertyLabel: hitContract.propertyLabel || 'matching card',
+      banishInstruction: hitContract.banishInstruction || 'Banish the top card of your deck.',
+      question: hitContract.question || 'Did the banished card match the Contract condition?',
+      maxSilver: hitContract.maxSilver || 1,
+    };
+    addLog(
+      state,
+      `📜 Contract triggered (${hitContractCardName}): ${hitContract.banishInstruction} Answer whether it matched "${hitContract.propertyLabel}" to resolve Silver.`,
+      'ai',
+      hitContractCardObj,
+    );
+    renderAll();
+    return;
+  }
 
   if (!state.gameOver) {
     executeNextAIStep(state);
@@ -5615,7 +5994,12 @@ export function finishAITurn(st) {
       });
       st.ai.arsenal = st.ai.hand.splice(bestIdx, 1)[0];
     } else {
-      st.ai.arsenal = st.ai.hand.pop();
+      const arsenalOnlyIdx = st.ai.hand.findIndex((c) => c.cantPlayFromHand);
+      if (arsenalOnlyIdx !== -1) {
+        st.ai.arsenal = st.ai.hand.splice(arsenalOnlyIdx, 1)[0];
+      } else {
+        st.ai.arsenal = st.ai.hand.pop();
+      }
     }
     clearAIArsenalModifiers(st);
     summary.push(`📥 ${st.ai.name} placed a card face-down into Arsenal.`);
@@ -5626,6 +6010,9 @@ export function finishAITurn(st) {
   st.ai.floatingPitch = 0;
   st.ai.ap = 1;
   st.ai.weaponSwingsThisTurn = 0;
+  st.ai.hitWithDaggerThisChain = false;
+  st.ai.chargedThisTurn = false;
+  st.ai.pendingSolflareResource = 0;
   st.ai.createdAuraThisTurn = false;
   if (Array.isArray(st.ai.spectralShieldList)) {
     st.ai.spectralShieldList.forEach((s) => { s.attackedThisTurn = false; });

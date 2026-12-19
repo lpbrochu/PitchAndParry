@@ -89,3 +89,27 @@ export const EMBODIMENT_OF_EARTH_TOKEN = {
   img: 'https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS025.png',
   text: 'Non-attack action cards you control have +1 Defense while defending. At the beginning of your action phase, destroy Embodiment of Earth.',
 };
+
+export const MARKED_TOKEN = {
+  id: 'marked',
+  name: 'Marked',
+  icon: '🎯',
+  shortEffect: 'Clears when hit by an opponent source',
+  cardType: 'Condition • Hero State',
+  rarity: 'T',
+  art: 'slash_red',
+  text: 'A hero remains marked until they are hit by a source controlled by an opponent (CR 9.3.2b). If a marked hero would become marked again by an on-hit effect, they remain marked.',
+  badgeClass: 'bg-red-950/75 border-red-500/60 text-red-100',
+};
+
+export const SILVER_TOKEN = {
+  id: 'silver',
+  name: 'Silver',
+  icon: '🪙',
+  shortEffect: 'Contract reward token',
+  cardType: 'Generic Token • Item',
+  rarity: 'T',
+  art: 'armor_gear',
+  img: 'https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN245.png',
+  text: 'Created when an Assassin completes a Contract. Can be spent on Assassin equipment and effects that require Silver.',
+};

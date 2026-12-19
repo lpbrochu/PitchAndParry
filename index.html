@@ -324,6 +324,11 @@
                 class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-violet-500/70 text-[10px] font-bold text-violet-300 transition cursor-pointer">
                 + 🌀 Inertia
               </button>
+              <button id="aiMarkedToggleBtn" type="button" onclick="toggleHeroMarked('ai')"
+                title="Toggle Marked condition on opponent (clears when hit by an opponent source)"
+                class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-red-500/70 text-[10px] font-bold text-red-300 transition cursor-pointer">
+                🎯 Mark
+              </button>
             </div>
           </div>
           <div id="aiDiseaseTokensBar" class="flex flex-wrap items-center gap-2"></div>
@@ -386,8 +391,8 @@
           </div>
         </div>
 
-        <!-- Player Action Points, Floating Pitch & Arsenal -->
-        <div class="grid grid-cols-3 gap-2.5 pt-3">
+        <!-- Player Action Points, Floating Pitch, Arsenal & Marked -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3">
           <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-2.5 flex flex-col items-center justify-center">
             <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Action Points</span>
             <div class="flex items-center gap-2.5 mt-1">
@@ -411,6 +416,15 @@
             <button id="playerArsenalBtn" type="button" onclick="togglePlayerArsenal()"
               class="mt-1.5 px-3 py-1 rounded-lg text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500">
               Empty
+            </button>
+          </div>
+
+          <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-2.5 flex flex-col items-center justify-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Marked</span>
+            <button id="playerMarkedBtn" type="button" onclick="toggleHeroMarked('player')"
+              title="Toggle Marked condition on your hero (clears when hit by an opponent source)"
+              class="mt-1.5 px-3 py-1 rounded-lg text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-300 hover:border-red-500 cursor-pointer">
+              Not Marked
             </button>
           </div>
         </div>
