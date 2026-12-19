@@ -90,6 +90,18 @@ export const EMBODIMENT_OF_EARTH_TOKEN = {
   text: 'Non-attack action cards you control have +1 Defense while defending. At the beginning of your action phase, destroy Embodiment of Earth.',
 };
 
+export const EMBODIMENT_OF_LIGHTNING_TOKEN = {
+  id: 'embodiment_of_lightning',
+  name: 'Embodiment of Lightning',
+  icon: '⚡',
+  shortEffect: 'Next Lightning attack gains Go Again',
+  cardType: 'Lightning Token • Aura',
+  rarity: 'T',
+  art: 'rune_spell',
+  img: 'https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS026.png',
+  text: 'The next Lightning attack action card you play this turn gains go again. At the beginning of your end phase, destroy Embodiment of Lightning.',
+};
+
 export const MARKED_TOKEN = {
   id: 'marked',
   name: 'Marked',

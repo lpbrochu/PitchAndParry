@@ -19,7 +19,7 @@
       "cost": 0,
       "attack": 1,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -27,7 +27,8 @@
       "rarity": "C",
       "cardType": "Ninja Weapon • Dagger (1H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/1HP091.width-450.png",
-      "text": "Once per Turn Action — 0: Attack. If you have a card in your pitch zone with cost 0, this gains Go Again."
+      "text": "Once per Turn Action — 0: Attack. If you have a card in your pitch zone with cost 0, this gains Go Again.",
+      "goAgainIfZeroCostPitched": true
     },
     "equipment": [
       {
@@ -71,12 +72,12 @@
         "name": "Breeze Rider Boots",
         "block": 1,
         "maxBlock": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "M",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP097.width-450.png",
-        "text": "When a Combo attack hits, destroy this: Ninja attacks gain Go Again this turn. Blade Break."
+        "text": "When a Ninja attack action hits, destroy this: Combo attacks gain Go Again this turn. Battleworn."
       }
     ],
     "cardPool": [
@@ -90,12 +91,12 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP125.width-450.png",
-        "onHitDesc": "Combo: Chains into Whelming Gustwave!"
+        "text": "Go again."
       },
       {
         "name": "Whelming Gustwave (Red)",
@@ -103,16 +104,21 @@
         "attack": 3,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP131.width-450.png",
-        "onHitDesc": "Combo Hit: Draw a card!"
+        "onHitDesc": "Combo Hit (after Surging Strike): Draw a card!",
+        "comboFrom": "Surging Strike",
+        "comboPowerBonus": 1,
+        "comboGoAgain": true,
+        "comboDrawOnHit": true,
+        "text": "Combo — If Surging Strike was the last attack this combat chain, this gets +1 Power, go again, and \"If this hits, draw a card.\""
       },
       {
         "name": "Leg Tap (Red)",
@@ -206,16 +212,18 @@
         "attack": 2,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": false,
+        "onHit": true,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP124.width-450.png",
-        "text": "Go again."
+        "text": "If Soulbead Strike hits, it gains go again.",
+        "goAgainOnHit": true,
+        "onHitDesc": "Hit: Gains Go Again!"
       },
       {
         "name": "Snatch (Red)",
@@ -252,7 +260,8 @@
         "rarity": "C",
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
-        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
+        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!",
+        "requiresTargetCostMax": 1
       }
     ],
     "sageEquipment": [
@@ -355,12 +364,12 @@
         "name": "Tectonic Plating",
         "block": 2,
         "maxBlock": 2,
-        "type": "Temper",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP047.width-450.png",
-        "text": "Action — 1: Create a Seismic Surge token. Temper."
+        "text": "Action — 1: Create a Seismic Surge token. Go again. Battleworn."
       },
       {
         "slot": "Arms",
@@ -396,7 +405,7 @@
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": true,
         "art": "crush_heavy",
@@ -413,7 +422,7 @@
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": true,
         "art": "crush_heavy",
@@ -475,7 +484,7 @@
       },
       {
         "name": "Tear Asunder (Blue)",
-        "cost": 1,
+        "cost": 3,
         "block": 3,
         "pitch": 3,
         "goAgain": true,
@@ -489,13 +498,13 @@
           "power": 1,
           "dominate": true,
           "onHit": true,
-          "onHitDesc": "Crush (4+ dmg): Discard 2 cards!"
+          "onHitDesc": "On-Hit: Discard 2 cards!"
         },
         "art": "crush_heavy",
         "rarity": "M",
         "cardType": "Guardian Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE205.width-450.png",
-        "text": "Your next Guardian attack this turn gains +1 Power, Dominate, and Crush — Discard 2 cards. Go again."
+        "text": "Your next Guardian attack action card this turn gets +1 Power, dominate, and \"If this hits a hero, they discard 2 cards.\" Go again."
       },
       {
         "name": "Zealous Belting (Yellow)",
@@ -503,7 +512,7 @@
         "attack": 4,
         "block": 2,
         "pitch": 2,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -512,7 +521,8 @@
         "rarity": "C",
         "cardType": "Generic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/MON294.width-450.png",
-        "text": "Go again."
+        "text": "While there is a card in your pitch zone with Power greater than its base Power, this has go again.",
+        "goAgainIfHighPowerPitched": true
       },
       {
         "name": "Macho Grande (Blue)",
@@ -643,7 +653,8 @@
         "art": "armor_gear",
         "rarity": "M",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP009.width-450.png",
-        "text": "Arcane Barrier 1. Action — Destroy this: Draw a card then discard a random card."
+        "text": "Arcane Barrier 2. When you discard a card with 6 or more Power, you may destroy Skullhorn. If you do, draw a card.",
+        "arcaneBarrier": 2
       },
       {
         "slot": "Chest",
@@ -760,11 +771,11 @@
         "name": "Pulping (Red)",
         "cost": 2,
         "attack": 6,
-        "block": 3,
+        "block": 0,
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": false,
         "discardRandom": true,
@@ -772,7 +783,8 @@
         "rarity": "R",
         "cardType": "Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-AKO/EN/AKO010.png",
-        "text": "Dominate. Discard a random card."
+        "text": "As an additional cost to play this, draw a card then discard a random card. If a 6+ Power card is discarded this way, this gains Dominate.",
+        "dominateOnSixDiscard": true
       },
       {
         "name": "Alpha Rampage (Red)",
@@ -847,16 +859,17 @@
         "rarity": "C",
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP399.width-450.png",
-        "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!"
+        "onHitDesc": "Target 2+ cost attack gets +4 Power and On-Hit: Discard a card!",
+        "requiresTargetCostMin": 2
       }
     ],
     "sageEquipment": [
       {
         "slot": "Head",
         "name": "Knucklehead",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Battleworn",
+        "block": 2,
+        "maxBlock": 2,
+        "type": "Temper",
         "broken": false,
         "rarity": "R",
         "art": "armor_gear",
@@ -982,7 +995,8 @@
         "art": "armor_gear",
         "rarity": "M",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP307.width-450.png",
-        "text": "When a Wizard card deals arcane damage, pay 1 to deal +1."
+        "text": "When a Wizard card deals arcane damage, pay 1 to deal +1. Arcane Barrier 1.",
+        "arcaneBarrier": 1
       },
       {
         "slot": "Legs",
@@ -994,7 +1008,8 @@
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP305.width-450.png",
-        "text": "Instant — Destroy this: Play next Wizard action as an Instant."
+        "text": "Instant — Destroy this: Play next Wizard action as an Instant. Arcane Barrier 2.",
+        "arcaneBarrier": 2
       }
     ],
     "cardPool": [
@@ -1075,21 +1090,26 @@
       {
         "name": "Frost Hex (Blue)",
         "cost": 3,
-        "attack": 3,
+        "attack": 0,
         "block": 3,
         "pitch": 3,
         "goAgain": false,
-        "arcane": true,
+        "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
-        "createsFrostbiteOnHit": true,
+        "onHit": false,
+        "createsFrostbiteOnHit": false,
         "art": "arcane_ice",
         "rarity": "M",
-        "cardType": "Ice Wizard Action",
+        "cardType": "Elemental Wizard Action • Aura",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR126.png",
         "onHitDesc": "Creates a Frostbite token (+1 cost to your next card)!",
-        "element": "ice"
+        "element": "ice",
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "frostHexAura"
+        },
+        "text": "Affliction — Play into opponent's arena: At the beginning of their end phase, each Frostbite they control deals 1 arcane damage to them."
       },
       {
         "name": "Ice Bolt (Blue)",
@@ -1193,13 +1213,12 @@
         "name": "Ragamuffin's Hat",
         "block": 0,
         "maxBlock": 0,
-        "type": "Arcane",
-        "arcaneBarrier": 1,
+        "type": "Action",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE233.width-450.png",
-        "text": "Arcane Barrier 1. Action — Put a card from hand on top of deck & draw a random card."
+        "text": "Instant — Destroy this (only if you have 1 card in hand): Draw a card, then put a card from your hand on top or bottom of your deck."
       },
       {
         "slot": "Chest",
@@ -1268,7 +1287,7 @@
       "rarity": "C",
       "cardType": "Warrior Weapon • Sword (2H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/1HP143.width-450.png",
-      "text": "Once per Turn Action — 1: Attack. On-Hit: Put a +1 Power counter on Dawnblade & gain Go Again!"
+      "text": "Once per Turn Action — 1: Attack. Whenever Dawnblade hits a hero for the second time in a turn, put a +1 Power counter on it. At the beginning of your end phase, if Dawnblade hasn't hit a hero this turn, remove all +1 Power counters from it."
     },
     "equipment": [
       {
@@ -1276,12 +1295,12 @@
         "name": "Helm of Sharp Eye",
         "block": 1,
         "maxBlock": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR053.width-450.png",
-        "text": "Attack Reaction — Destroy this: Weapon attack gains +1 Power. Blade Break."
+        "text": "Attack Reaction — 1, destroy this: Banish the top card of your deck; if weapon Power > 2× base, you may play it. Battleworn."
       },
       {
         "slot": "Chest",
@@ -1335,7 +1354,7 @@
         "nonAttackEffect": {
           "type": "nextWeaponBuff",
           "power": 2,
-          "onHitGoAgain": true,
+          "onHitGoAgain": false,
           "onHitDraw": true,
           "onHitDesc": "Steelblade Supremacy Hit: Draw a card & Go Again!"
         },
@@ -1343,12 +1362,12 @@
         "rarity": "M",
         "cardType": "Warrior Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP152.width-450.png",
-        "text": "Your next weapon attack this turn gains +2 Power and 'On-Hit: Draw a card & Go Again.' Go again."
+        "text": "Target weapon gains +2 Power and \"Whenever this hits a hero, draw a card\" this turn. Go again."
       },
       {
         "name": "Ironsong Response (Red)",
         "cost": 0,
-        "attack": 5,
+        "attack": 0,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -1360,33 +1379,35 @@
         "rarity": "C",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP162.width-450.png",
-        "text": "Reprise — Target weapon attack gains +3 Power!",
+        "text": "Reprise — If the defending hero has defended with a card from their hand this chain link, target weapon attack gets +3 Power.",
         "isAttackReaction": true,
-        "reactBonus": 3
+        "reactBonus": 3,
+        "requiresReprise": true
       },
       {
         "name": "Stroke of Foresight (Red)",
         "cost": 1,
-        "attack": 4,
+        "attack": 0,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "slash_red",
         "rarity": "C",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP168.width-450.png",
         "onHitDesc": "Reprise: Draw a card & put a card on bottom!",
         "isAttackReaction": true,
-        "reactBonus": 3
+        "reactBonus": 3,
+        "text": "Target weapon attack gets +3 Power. Reprise — If defending hero defended with a card from hand, draw a card then put a card from hand on bottom of deck."
       },
       {
         "name": "Out for Blood (Red)",
         "cost": 1,
-        "attack": 4,
+        "attack": 0,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -1395,29 +1416,29 @@
         "overpower": false,
         "onHit": false,
         "art": "slash_red",
-        "rarity": "C",
+        "rarity": "R",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP165.width-450.png",
-        "text": "Target weapon attack gains +3 Power.",
+        "text": "Target weapon attack gets +3 Power. Reprise — Your next attack this turn gets +1 Power.",
         "isAttackReaction": true,
         "reactBonus": 3
       },
       {
         "name": "Overpower (Red)",
         "cost": 3,
-        "attack": 6,
+        "attack": 0,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": false,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP153.width-450.png",
-        "text": "Reprise — Target weapon gains +4 Power & Dominate!",
+        "text": "Target weapon attack gets +4 Power. Reprise — If defending hero defended with a card from hand, it gets an additional +2 Power.",
         "isAttackReaction": true,
         "reactBonus": 4
       },
@@ -1470,12 +1491,12 @@
         "name": "Helm of Sharp Eye",
         "block": 1,
         "maxBlock": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR053.width-450.png",
-        "text": "Attack Reaction — Destroy this: Weapon attack gains +1 Power. Blade Break."
+        "text": "Attack Reaction — 1, destroy this: Banish the top card of your deck; if weapon Power > 2× base, you may play it. Battleworn."
       },
       {
         "slot": "Chest",
@@ -1535,7 +1556,7 @@
       "cost": 1,
       "attack": 2,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -1543,7 +1564,7 @@
       "rarity": "C",
       "cardType": "Mechanologist Weapon • Pistol (2H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/1HP184.width-450.png",
-      "text": "Action — 1: Put a steam counter. Action — 1, Remove counter: Attack 2."
+      "text": "Once per Turn Action — 1: Put a steam counter on this. Go again. Action — 1, remove a steam counter: Attack."
     },
     "equipment": [
       {
@@ -1556,19 +1577,20 @@
         "art": "armor_gear",
         "rarity": "M",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP187.width-450.png",
-        "text": "Arcane Barrier 1. Action — Destroy this: Opt 2."
+        "text": "Arcane Barrier 2.",
+        "arcaneBarrier": 2
       },
       {
         "slot": "Chest",
         "name": "Teklo Foundry Heart",
         "block": 2,
         "maxBlock": 2,
-        "type": "Temper",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP185.width-450.png",
-        "text": "Action — 1: Banish top 2 cards, gain 1 resource per Mech card. Temper."
+        "text": "Once per Turn Action — 1, banish top 2 cards of deck: Gain 1 resource for each Mechanologist card banished. Battleworn."
       },
       {
         "slot": "Arms",
@@ -1602,7 +1624,7 @@
         "attack": 4,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -1611,7 +1633,8 @@
         "rarity": "C",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP211.width-450.png",
-        "text": "Boost — Banish top card of deck to gain Go Again."
+        "text": "Boost — Banish top card of deck to gain Go Again.",
+        "hasBoost": true
       },
       {
         "name": "Zipper Hit (Red)",
@@ -1619,7 +1642,7 @@
         "attack": 5,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -1628,7 +1651,8 @@
         "rarity": "C",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP214.width-450.png",
-        "text": "Boost — Banish top card of deck to gain Go Again."
+        "text": "Boost — Banish top card of deck to gain Go Again.",
+        "hasBoost": true
       },
       {
         "name": "Throttle (Red)",
@@ -1636,7 +1660,7 @@
         "attack": 6,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -1645,7 +1669,8 @@
         "rarity": "C",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP208.width-450.png",
-        "text": "Boost — Banish top card of deck to gain Go Again."
+        "text": "Boost — Banish top card of deck to gain Go Again.",
+        "hasBoost": true
       },
       {
         "name": "High Octane (Red)",
@@ -1682,7 +1707,8 @@
         "rarity": "M",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2020-ARC/ARC008.png",
-        "text": "Play only if you have Boosted 3+ times this turn!"
+        "text": "Play only if you have Boosted 3+ times this turn!",
+        "requiresBoostsMin": 3
       },
       {
         "name": "Combustible Courier (Yellow)",
@@ -1690,7 +1716,7 @@
         "attack": 3,
         "block": 3,
         "pitch": 2,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -1699,7 +1725,8 @@
         "rarity": "C",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP203.width-450.png",
-        "onHitDesc": "Boost + Next attack gets +3 Power!"
+        "onHitDesc": "Boost + Next attack gets +3 Power!",
+        "hasBoost": true
       },
       {
         "name": "T-Bone (Blue)",
@@ -1707,25 +1734,26 @@
         "attack": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "tech_boost",
         "rarity": "R",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR075.width-450.png",
-        "onHitDesc": "Boost + Target equipment gets -1 defense!"
+        "hasBoost": true,
+        "text": "Boost. If a boosted card is on the combat chain, defending hero must defend this with an equipment if able."
       }
     ],
     "sageEquipment": [
       {
         "slot": "Head",
         "name": "Cogwerx Base Head",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
@@ -1735,9 +1763,9 @@
       {
         "slot": "Chest",
         "name": "Cogwerx Base Chest",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
@@ -1788,7 +1816,7 @@
     "weapon": {
       "name": "Nebula Blade",
       "cost": 2,
-      "attack": 4,
+      "attack": 1,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -1798,7 +1826,8 @@
       "rarity": "C",
       "cardType": "Runeblade Weapon • Sword (2H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/1HP260.width-450.png",
-      "text": "Once per Turn Action — 2: Attack. On-Hit: Create a Runechant token."
+      "text": "Once per Turn Action — 2: Attack. If you have played a non-attack action card this turn, Nebula Blade gets +3 Power. On-Hit: Create a Runechant.",
+      "bonusPowerIfNonAttackPlayed": 3
     },
     "equipment": [
       {
@@ -1874,7 +1903,7 @@
       },
       {
         "name": "Become the Arknight (Blue)",
-        "cost": 1,
+        "cost": 0,
         "block": 3,
         "pitch": 3,
         "goAgain": true,
@@ -1885,13 +1914,13 @@
         "isNonAttackAction": true,
         "nonAttackEffect": {
           "type": "tutorAndRunechant",
-          "runechants": 1
+          "runechants": 0
         },
         "art": "rune_spell",
         "rarity": "M",
         "cardType": "Runeblade Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP267.width-450.png",
-        "text": "Discard a card to tutor an Attack + Non-Attack & create Runechant. Go again."
+        "text": "As an additional cost to play this, discard an attack or non-attack action card. Search your deck for the opposite type, reveal it, put it into hand, then shuffle. Go again."
       },
       {
         "name": "Amplify the Arknight (Red)",
@@ -1926,7 +1955,7 @@
         "rarity": "M",
         "cardType": "Runeblade Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR104.width-450.png",
-        "onHitDesc": "On-Hit: Banish an aura & create 2 Runechants!"
+        "onHitDesc": "On-Hit: Destroy an aura you control & create 1 Runechant!"
       },
       {
         "name": "Rune Flash (Red)",
@@ -1959,13 +1988,13 @@
         "isNonAttackAction": true,
         "nonAttackEffect": {
           "type": "createRunechants",
-          "count": 3
+          "count": 1
         },
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Runeblade Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP296.width-450.png",
-        "text": "Create 3 Runechant tokens."
+        "text": "Create 1 Runechant token."
       },
       {
         "name": "Vexing Malice (Red)",
@@ -2026,14 +2055,14 @@
       {
         "slot": "Legs",
         "name": "Sutcliffe's Suede Hides",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Battleworn",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE225.width-450.png",
-        "text": "Action — Destroy this: Target Runeblade attack gains Go Again. Battleworn."
+        "text": "Attack Reaction — 1, destroy this: Target attack action card gains go again. Activate only if you have played a non-attack action card this turn."
       }
     ]
   },
@@ -2374,10 +2403,10 @@
     "youngLife": 20,
     "weapon": {
       "name": "Searing Emberblade",
-      "cost": 1,
+      "cost": 2,
       "attack": 3,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -2385,7 +2414,8 @@
       "rarity": "C",
       "cardType": "Draconic Ninja Weapon • Sword (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR046.png",
-      "text": "Once per Turn Action — 1: Attack. Gains Go Again if you control 2+ Draconic chain links."
+      "text": "Once per Turn Action — 2: Attack. If you control 2 or more Draconic chain links, Searing Emberblade has go again.",
+      "goAgainIfDraconicLinksMin": 2
     },
     "equipment": [
       {
@@ -2441,7 +2471,7 @@
       {
         "name": "Lava Burst (Red)",
         "cost": 0,
-        "attack": 5,
+        "attack": 2,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -2453,12 +2483,13 @@
         "rarity": "C",
         "cardType": "Draconic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/DRO010.width-450.png",
-        "text": "Rupture — If played as Chain Link 4+, gets +3 Power (5 total)!"
+        "text": "Rupture — If played as Chain Link 4 or higher, this gets +3 Power.",
+        "rupturePowerBonus": 3
       },
       {
         "name": "Phoenix Flame (Red)",
         "cost": 0,
-        "attack": 2,
+        "attack": 0,
         "block": 0,
         "pitch": 1,
         "goAgain": true,
@@ -2467,10 +2498,12 @@
         "overpower": false,
         "onHit": false,
         "art": "slash_red",
-        "rarity": "C",
+        "rarity": "T",
         "cardType": "Draconic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR101.png",
-        "text": "Go again. Gets +1 Power if you control a Draconic link."
+        "text": "If you control 2 or more Draconic chain links, Phoenix Flame gets +1 Power.",
+        "bonusPowerIfDraconicLinksMin": 2,
+        "draconicPowerBonus": 1
       },
       {
         "name": "Ronin Renegade (Red)",
@@ -2529,7 +2562,7 @@
         "attack": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -2538,7 +2571,8 @@
         "rarity": "C",
         "cardType": "Draconic Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR071.png",
-        "text": "Go again."
+        "text": "If you control 2 or more Draconic chain links, this gets go again.",
+        "goAgainIfDraconicLinksMin": 2
       },
       {
         "name": "Blaze Headlong (Red)",
@@ -2546,7 +2580,7 @@
         "attack": 4,
         "block": 2,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -2555,7 +2589,8 @@
         "rarity": "C",
         "cardType": "Draconic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2025-HNT/EN/HNT157.png",
-        "text": "If you played another red card this turn, Go again."
+        "text": "If you have played another red card this turn, this gets go again.",
+        "goAgainIfPlayedRedThisTurn": true
       },
       {
         "name": "Razor Reflex (Red)",
@@ -2575,7 +2610,8 @@
         "rarity": "C",
         "cardType": "Generic Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP402.width-450.png",
-        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!"
+        "onHitDesc": "Target attack gets +3 Power. If it hits, it gains Go Again!",
+        "requiresTargetCostMax": 1
       }
     ],
     "sageEquipment": [
@@ -2676,9 +2712,9 @@
       {
         "slot": "Chest",
         "name": "Heirloom of Rabbit Hide",
-        "block": 2,
-        "maxBlock": 2,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Ward",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
@@ -2688,14 +2724,14 @@
       {
         "slot": "Arms",
         "name": "Uphold Tradition",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Ward",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG005.png",
-        "text": "Cloaked. Ward 1. Put a +1 counter on an aura."
+        "text": "Cloaked. Ward 1."
       },
       {
         "slot": "Legs",
@@ -2713,11 +2749,11 @@
     "cardPool": [
       {
         "name": "Restless Coalescence (Yellow)",
-        "cost": 2,
-        "attack": 5,
-        "block": 3,
+        "cost": 0,
+        "attack": 0,
+        "block": 0,
         "pitch": 2,
-        "goAgain": false,
+        "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -2726,13 +2762,18 @@
         "rarity": "M",
         "cardType": "Illusionist Instant • Aura",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST133.png",
-        "text": "Ward 2. Attacks for 5 with Go Again!"
+        "text": "Ward 2. Instant Aura — Move +1 counters onto this; once per turn remove a +1 counter to create a Spectral Shield.",
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "createSpectralShields",
+          "count": 1
+        }
       },
       {
         "name": "Manifestation of Miragai (Blue)",
         "cost": 3,
-        "attack": 6,
-        "block": 3,
+        "attack": 0,
+        "block": 0,
         "pitch": 3,
         "goAgain": false,
         "arcane": false,
@@ -2743,31 +2784,36 @@
         "spectralShieldCountersOnPlay": 2,
         "art": "spectral_aura",
         "rarity": "M",
-        "cardType": "Mystic Illusionist Aura",
+        "cardType": "Mystic Illusionist Action • Aura",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST031.png",
-        "text": "Ward 3. Enters with two +1 Power counters!"
+        "text": "Enters with two +1 counters (four if Chi pitched). Ward X (where X is the number of +1 counters on this).",
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "createSpectralShields",
+          "count": 1,
+          "counters": 2
+        }
       },
       {
         "name": "Astral Etchings (Blue)",
         "cost": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
         "isNonAttackAction": true,
         "nonAttackEffect": {
-          "type": "createSpectralShields",
-          "count": 1,
+          "type": "buffSpectralShield",
           "counters": 1
         },
         "art": "spectral_aura",
         "rarity": "R",
         "cardType": "Illusionist Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG016.png",
-        "text": "Create a Spectral Shield with +1 counter. Go again."
+        "text": "Put a +1 Power counter on target aura with ward you control. May be played as an instant if you control a Spectral Shield."
       },
       {
         "name": "Coalescence Mirage (Red)",
@@ -2780,12 +2826,11 @@
         "dominate": false,
         "overpower": false,
         "onHit": false,
-        "createsSpectralShieldsOnPlay": 1,
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Illusionist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR144.width-450.png",
-        "text": "Phantasm. Create a Spectral Shield when it enters."
+        "text": "Phantasm. When destroyed, you may put an Illusionist aura with cost 0 from hand into the arena."
       },
       {
         "name": "Phantasmaclasm (Red)",
@@ -2807,7 +2852,7 @@
       {
         "name": "Spectral Manifestations (Blue)",
         "cost": 2,
-        "block": 3,
+        "block": 2,
         "pitch": 3,
         "goAgain": true,
         "arcane": false,
@@ -2817,13 +2862,13 @@
         "isNonAttackAction": true,
         "nonAttackEffect": {
           "type": "createSpectralShields",
-          "count": 2
+          "count": 1
         },
         "art": "spectral_aura",
         "rarity": "C",
         "cardType": "Illusionist Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST154.png",
-        "text": "Create Spectral Shield tokens (Ward 1 each). Go again."
+        "text": "Create a Spectral Shield token (with a +1 counter if you control no other Illusionist auras). Go again."
       }
     ],
     "sageEquipment": [
@@ -2842,9 +2887,9 @@
       {
         "slot": "Chest",
         "name": "Heirloom of Rabbit Hide",
-        "block": 2,
-        "maxBlock": 2,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Ward",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
@@ -2854,14 +2899,14 @@
       {
         "slot": "Arms",
         "name": "Uphold Tradition",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Ward",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG005.png",
-        "text": "Cloaked. Ward 1. Put a +1 counter on an aura."
+        "text": "Cloaked. Ward 1."
       },
       {
         "slot": "Legs",
@@ -3149,10 +3194,10 @@
     "youngLife": 20,
     "weapon": {
       "name": "Luminaris, Celestial Fury",
-      "cost": 1,
-      "attack": 4,
+      "cost": 2,
+      "attack": 0,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -3160,7 +3205,8 @@
       "rarity": "R",
       "cardType": "Light Illusionist Weapon • Scepter (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-DTD/EN/DTD003.png",
-      "text": "Once per Turn Instant — 2: Target Illusionist attack gains Go Again!"
+      "text": "Once per Turn Instant — 2: Target angel attack or attack action card with Herald in its name gets go again.",
+      "isNonAttackWeapon": true
     },
     "equipment": [
       {
@@ -3275,12 +3321,13 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": false,
+        "onHit": true,
         "art": "spectral_aura",
         "rarity": "R",
         "cardType": "Light Illusionist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-DTD/EN/DTD027.png",
-        "text": "Phantasm. Defending attack action cards have -1 Power."
+        "text": "Phantasm. Defending attack action cards have -1 Power.",
+        "onHitDesc": "Hit: Put Herald of Triumph into Prism's Soul!"
       },
       {
         "name": "Herald of Rebirth (Yellow)",
@@ -3338,8 +3385,10 @@
       "name": "Star Fall",
       "cost": 1,
       "attack": 1,
+      "bonusPowerIfLightningPlayed": 1,
+      "goAgainIfLightningPlayed": true,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -3347,7 +3396,7 @@
       "rarity": "C",
       "cardType": "Lightning Runeblade Weapon • Sword (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS009.png",
-      "text": "Once per Turn Action — 1: Attack with Go Again. Deals bonus damage if you played a Lightning card."
+      "text": "Once per Turn Action — 1: Attack. If you've played a Lightning card this turn, this card's attacks get +1 Power and go again."
     },
     "equipment": [
       {
@@ -3372,7 +3421,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN143.webp",
-        "text": "Lightning utility chest gear."
+        "text": "Instant — 2, destroy this: Prevent the next 1 damage that would be dealt to you this turn. If you prevent damage this way, create a Lightning Flow token."
       },
       {
         "slot": "Arms",
@@ -3384,29 +3433,30 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN050.webp",
-        "text": "Instant — Destroy this: Deal 1 Arcane Damage."
+        "text": "Instant — 1, destroy this: Target Lightning attack action card you control on the active chain link deals 1 arcane damage to the defending hero."
       },
       {
         "slot": "Legs",
         "name": "Blitz Kicks",
         "block": 0,
         "maxBlock": 0,
+        "arcaneBarrier": 1,
         "type": "Arcane",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AZS006-RF.webp",
-        "text": "Arcane Barrier 1."
+        "text": "Instant — 1, destroy this: Create an Embodiment of Lightning token (only if you've played an instant this turn). Arcane Barrier 1."
       }
     ],
     "cardPool": [
       {
         "name": "Path of Same Ends (Red)",
         "cost": 0,
-        "attack": 4,
+        "attack": 3,
         "block": 2,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3415,16 +3465,16 @@
         "rarity": "R",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/GEM155.webp",
-        "text": "Go again. Deals 3 Physical + 1 Arcane!",
+        "text": "When this attacks a hero, deal 1 arcane damage to them. If damage is dealt this way, this gets go again.",
         "element": "lightning"
       },
       {
         "name": "Singeing Flowstride (Red)",
         "cost": 1,
-        "attack": 5,
+        "attack": 4,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3433,13 +3483,13 @@
         "rarity": "C",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN071.webp",
-        "text": "Quickstrike — If Go Again, +1 Power & 1 Arcane.",
+        "text": "Quickstrike — If this has go again, it gets 'When this attacks a hero, deal 1 arcane damage to them.' First time this deals damage, create a Lightning Flow token.",
         "element": "lightning"
       },
       {
         "name": "Voltbound Duality (Red)",
         "cost": 0,
-        "attack": 5,
+        "attack": 4,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -3451,16 +3501,17 @@
         "rarity": "R",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/FAB466-MV.webp",
-        "text": "Deals 4 Physical + 1 Arcane.",
+        "text": "Instant — 1, discard this: Deal 1 arcane damage to target hero. Create a Lightning Flow token.",
         "element": "lightning"
       },
       {
         "name": "Destructive Fleetfoot (Red)",
-        "cost": 0,
-        "attack": 4,
+        "cost": 1,
+        "attack": 3,
+        "quickstrikePowerBonus": 1,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3469,43 +3520,48 @@
         "rarity": "C",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN062.webp",
-        "onHitDesc": "Quickstrike Hit: Destroys an Aura or Item!",
+        "onHitDesc": "Hit: Destroy an aura token you control!",
+        "text": "Quickstrike — If this has go again, it gets +1 Power. When this hits a hero, destroy an aura token they control.",
         "element": "lightning"
       },
       {
         "name": "Dashing Flashfoot (Yellow)",
         "cost": 1,
-        "attack": 4,
+        "attack": 3,
+        "quickstrikePowerBonus": 1,
+        "createsEmbodimentOfLightningOnHit": true,
         "block": 3,
         "pitch": 2,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": false,
+        "onHit": true,
         "art": "rune_spell",
         "rarity": "R",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN053.webp",
-        "text": "Quickstrike — Gets +1 Power & 1 Arcane if Go Again.",
+        "onHitDesc": "Hit: Creates an Embodiment of Lightning token!",
+        "text": "Quickstrike — If this has go again, it gets +1 Power and 'When this attacks a hero, deal 1 arcane damage to them.' First time this deals damage, create an Embodiment of Lightning token.",
         "element": "lightning"
       },
       {
         "name": "Stunning Swipe (Blue)",
-        "cost": 0,
-        "attack": 2,
+        "cost": 1,
+        "attack": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": false,
+        "onHit": true,
         "art": "rune_spell",
         "rarity": "C",
         "cardType": "Lightning Runeblade Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN076.webp",
-        "text": "Quickstrike + 1 Arcane Damage.",
+        "onHitDesc": "Hit: Tap your hero or a weapon you control!",
+        "text": "Quickstrike — If this has go again, it gets 'When this attacks a hero, deal 1 arcane damage to them.' First time this deals damage, tap them or a weapon they control.",
         "element": "lightning"
       }
     ]
@@ -3741,17 +3797,18 @@
     "weapon": {
       "name": "Hell Hammer",
       "cost": 2,
-      "attack": 5,
+      "attack": 6,
       "block": 0,
       "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
       "art": "slash_red",
-      "rarity": "C",
+      "rarity": "R",
       "cardType": "Shadow Brute Weapon • Hammer (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-DTD/EN/DTD105.png",
-      "text": "Once per Turn Action — 2: Attack. Blood Debt shadow hammer."
+      "text": "Once per Turn Action — 2: Attack. When the combat chain closes, if Hell Hammer attacked, banish it.",
+      "banishAfterAttack": true
     },
     "equipment": [
       {
@@ -3844,7 +3901,7 @@
         "attack": 6,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3853,7 +3910,8 @@
         "rarity": "C",
         "cardType": "Shadow Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/LEV011.width-450.png",
-        "text": "Blood Debt. Gains Go Again when banishing a 6+ power card!"
+        "text": "As an additional cost to play this, banish 3 cards from your graveyard. If a card with 6 or more Power is banished this way, this gains go again.",
+        "goAgainIfSixBanishedFromGY": true
       },
       {
         "name": "Boneyard Marauder (Red)",
@@ -3895,7 +3953,7 @@
         "attack": 4,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -3904,7 +3962,8 @@
         "rarity": "C",
         "cardType": "Shadow Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/LEV021.width-450.png",
-        "text": "Blood Debt. Go again."
+        "text": "As an additional cost to play this, banish 3 cards from your graveyard. If a card with 6 or more Power is banished this way, this gains go again.",
+        "goAgainIfSixBanishedFromGY": true
       },
       {
         "name": "Pummel (Red)",
@@ -4139,7 +4198,7 @@
     "weapon": {
       "name": "Shiver",
       "cost": 1,
-      "attack": 4,
+      "attack": 0,
       "block": 0,
       "goAgain": false,
       "arcane": false,
@@ -4149,7 +4208,8 @@
       "rarity": "C",
       "cardType": "Elemental Ranger Weapon • Bow (2H)",
       "img": "https://storage.googleapis.com/fabmaster/media/images/ELE033.width-450.png",
-      "text": "Once per Turn Action — 1: Load Arrow into Arsenal; choose +1 Power or Dominate!"
+      "text": "Once per Turn Action — 1: Load Arrow into Arsenal; choose +1 Power or Dominate!",
+      "isBow": true
     },
     "equipment": [
       {
@@ -4186,7 +4246,8 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP226.width-450.png",
-        "text": "Arcane Barrier 1. Load arrow into Arsenal, +1 Power."
+        "text": "Arcane Barrier 1. Load arrow into Arsenal, +1 Power.",
+        "arcaneBarrier": 1
       },
       {
         "slot": "Legs",
@@ -4219,8 +4280,9 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE044.width-450.png",
         "fusion": "ice",
         "fusedOnHit": true,
-        "fusedOnHitDesc": "Ice Fusion Hit: Opponent pays 1 resource or discards a card!",
-        "text": "Ice Fusion — If fused and hits, opponent pays 1 or discards."
+        "fusedOnHitDesc": "Ice Fused Hit: Create a Frostbite token under YOUR control!",
+        "text": "Ice Fusion — If fused and hits, opponent pays 1 or discards.",
+        "fusedCreatesFrostbite": true
       },
       {
         "name": "Chilling Icevein (Red)",
@@ -4278,7 +4340,7 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE047.width-450.png",
         "fusion": "lightning",
         "fusedOnHit": true,
-        "fusedOnHitDesc": "Lightning Fusion Hit: Deals 1 extra Arcane damage!",
+        "fusedOnHitDesc": "Lightning Fused Hit: Deals 1 extra damage!",
         "text": "Lightning Fusion — If fused and hits, deals 1 extra Arcane damage."
       },
       {
@@ -4297,9 +4359,9 @@
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE039.width-450.png",
         "fusion": "ice",
-        "fusedOnHit": true,
+        "fusedOnHit": false,
         "fusedOnHitDesc": "Ice Fusion Hit: Cards cost +1 resource on your next turn!",
-        "text": "Ice Fusion — If fused and hits, cards cost +1 next turn."
+        "text": "Ice Fusion. If fused, cards and activated abilities cost opposing heroes an additional 1 this turn."
       },
       {
         "name": "Arc Bending (Red)",
@@ -4307,7 +4369,7 @@
         "attack": 5,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4316,7 +4378,8 @@
         "rarity": "R",
         "cardType": "Elemental Ranger Action • Arrow",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN202.webp",
-        "text": "Lightning Bond. Go again."
+        "text": "Lightning Bond — If a Lightning card was pitched to play this, it gains go again.",
+        "goAgainIfLightningPitched": true
       },
       {
         "name": "Blizzard Bolt (Blue)",
@@ -4335,8 +4398,9 @@
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE046.width-450.png",
         "fusion": "ice",
         "fusedOnHit": true,
-        "fusedOnHitDesc": "Ice Fusion Hit: Opponent pays 1 resource or discards a card!",
-        "text": "Ice Fusion — If fused and hits, opponent pays 1 or discards."
+        "fusedOnHitDesc": "Ice Fused Hit: Create a Frostbite token under YOUR control!",
+        "text": "Ice Fusion — If fused and hits, opponent pays 1 or discards.",
+        "fusedCreatesFrostbite": true
       }
     ]
   },
@@ -4357,18 +4421,19 @@
     "youngLife": 20,
     "weapon": {
       "name": "Staff of Verdant Shoots",
-      "cost": 2,
-      "attack": 3,
+      "cost": 3,
+      "attack": 0,
       "block": 0,
-      "goAgain": false,
-      "arcane": true,
+      "goAgain": true,
+      "arcane": false,
+      "isArcaneBoost": true,
       "dominate": false,
       "onHit": false,
       "art": "arcane_ice",
       "rarity": "C",
       "cardType": "Earth Wizard Weapon • Staff (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS015.png",
-      "text": "Action — 2: Deal Arcane Damage & amplify your next Earth Wizard spell!"
+      "text": "Once per Turn Action — 3: Amp 1. Go again. When one or more Earth cards are pitched this way, the next time you deal arcane damage this turn, create an Embodiment of Earth token."
     },
     "equipment": [
       {
@@ -4381,19 +4446,20 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS029.png",
-        "text": "Blade Break. Earth defense synergy."
+        "text": "If there are 4 or more Earth cards in your banished zone, this gets +1 Defense. Blade Break."
       },
       {
         "slot": "Chest",
         "name": "Robe of Rapture",
         "block": 0,
         "maxBlock": 0,
+        "arcaneBarrier": 1,
         "type": "Arcane",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP306.width-450.png",
-        "text": "Arcane Barrier 1."
+        "text": "Action — Destroy Robe of Rapture: Gain 3 resources. Arcane Barrier 1."
       },
       {
         "slot": "Arms",
@@ -4405,13 +4471,14 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/PEN216.webp",
-        "text": "Blade Break."
+        "text": "If there are 4 or more Earth cards in your banished zone, this gets +1 Defense. Blade Break."
       },
       {
         "slot": "Legs",
         "name": "Aetherstorm Wellingtons",
         "block": 0,
         "maxBlock": 0,
+        "arcaneBarrier": 2,
         "type": "Arcane",
         "broken": false,
         "art": "armor_gear",
@@ -4470,7 +4537,7 @@
         "rarity": "R",
         "cardType": "Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP314.width-450.png",
-        "text": "Deal 4 arcane damage. Opt X."
+        "text": "Deal 4 arcane damage to target hero. Opt X, where X is the arcane damage dealt."
       },
       {
         "name": "Emeritus Scolding (Red)",
@@ -4487,7 +4554,7 @@
         "rarity": "R",
         "cardType": "Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR125.width-450.png",
-        "text": "Deal 4 arcane damage (+2 if played on opponent turn!)."
+        "text": "Deal 4 arcane damage to target hero. If it's not your turn, deal 6 arcane damage instead."
       },
       {
         "name": "Voltic Bolt (Yellow)",
@@ -4521,7 +4588,7 @@
         "rarity": "R",
         "cardType": "Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP316.width-450.png",
-        "text": "Deal 2 arcane damage. Opt X."
+        "text": "Deal 2 arcane damage to target hero. Opt X, where X is the arcane damage dealt."
       }
     ]
   },
@@ -4559,9 +4626,9 @@
       {
         "slot": "Head",
         "name": "Knucklehead",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Battleworn",
+        "block": 2,
+        "maxBlock": 2,
+        "type": "Temper",
         "broken": false,
         "art": "armor_gear",
         "rarity": "R",
@@ -4611,7 +4678,7 @@
         "cost": 0,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4687,11 +4754,11 @@
         "name": "Pulping (Red)",
         "cost": 2,
         "attack": 6,
-        "block": 3,
+        "block": 0,
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
-        "dominate": true,
+        "dominate": false,
         "overpower": false,
         "onHit": false,
         "discardRandom": true,
@@ -4699,7 +4766,8 @@
         "rarity": "R",
         "cardType": "Brute Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ARMORY-AKO/EN/AKO010.png",
-        "text": "Dominate. Discard a random card."
+        "text": "Dominate. Discard a random card.",
+        "dominateOnSixDiscard": true
       },
       {
         "name": "Send Packing (Yellow)",
@@ -4712,7 +4780,6 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
-        "discardRandom": true,
         "art": "slash_red",
         "rarity": "M",
         "cardType": "Brute Action • Attack",
@@ -4722,11 +4789,11 @@
       },
       {
         "name": "Agile Windup (Red)",
-        "cost": 2,
-        "attack": 6,
-        "block": 3,
+        "cost": 3,
+        "attack": 7,
+        "block": 2,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -4741,7 +4808,7 @@
         "name": "Mighty Windup (Blue)",
         "cost": 3,
         "attack": 5,
-        "block": 3,
+        "block": 2,
         "pitch": 3,
         "goAgain": false,
         "arcane": false,
@@ -4777,9 +4844,9 @@
       {
         "slot": "Head",
         "name": "Knucklehead",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Battleworn",
+        "block": 2,
+        "maxBlock": 2,
+        "type": "Temper",
         "broken": false,
         "rarity": "R",
         "art": "armor_gear",
@@ -4896,13 +4963,12 @@
         "name": "Undertow Stilettos",
         "block": 1,
         "maxBlock": 1,
-        "arcaneBarrier": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST007.png",
-        "text": "Arcane Barrier 1. Blade Break."
+        "text": "Battleworn."
       }
     ],
     "cardPool": [
@@ -5154,13 +5220,12 @@
         "name": "Undertow Stilettos",
         "block": 1,
         "maxBlock": 1,
-        "arcaneBarrier": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST007.png",
-        "text": "Arcane Barrier 1. Blade Break."
+        "text": "Battleworn."
       }
     ]
   },
@@ -5247,26 +5312,29 @@
     "cardPool": [
       {
         "name": "Bonds of Ancestry (Red)",
-        "cost": 0,
+        "cost": 2,
         "attack": 4,
-        "block": 2,
+        "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "slash_red",
         "rarity": "R",
         "cardType": "Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT056.png",
-        "onHitDesc": "Combo Hit: Banish a card from graveyard to tutor a matching-name attack!"
+        "comboFrom": "Gustwave",
+        "comboFreeCost": true,
+        "comboGoAgain": true,
+        "text": "Combo — If a Gustwave was the last attack this combat chain, this costs 0, gains go again, and searches a card with Combo to banish (playable this turn)."
       },
       {
         "name": "Descendent Gustwave (Red)",
         "cost": 1,
-        "attack": 5,
-        "block": 3,
+        "attack": 3,
+        "block": 2,
         "pitch": 1,
         "goAgain": true,
         "arcane": false,
@@ -5282,10 +5350,10 @@
       {
         "name": "Tiger Swipe (Red)",
         "cost": 0,
-        "attack": 4,
+        "attack": 2,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -5294,7 +5362,10 @@
         "rarity": "M",
         "cardType": "Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN047.png",
-        "onHitDesc": "Combo Hit (after Crouching Tiger): Spawns extra Crouching Tigers!"
+        "onHitDesc": "Combo Hit (after Crouching Tiger): Spawns extra Crouching Tigers!",
+        "comboFrom": "Crouching Tiger",
+        "comboPowerBonus": 2,
+        "comboGoAgain": true
       },
       {
         "name": "Hundred Winds (Red)",
@@ -5316,7 +5387,7 @@
       {
         "name": "Qi Unleashed (Red)",
         "cost": 2,
-        "attack": 6,
+        "attack": 3,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -5328,7 +5399,9 @@
         "rarity": "C",
         "cardType": "Ninja Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN059.png",
-        "text": "Combo — If Crouching Tiger was last attack, gets +4 Power!"
+        "text": "Combo — If Crouching Tiger was last attack, gets +4 Power!",
+        "comboFrom": "Crouching Tiger",
+        "comboPowerBonus": 4
       },
       {
         "name": "Snatch (Red)",
@@ -5350,8 +5423,8 @@
       {
         "name": "Descendent Gustwave (Blue)",
         "cost": 1,
-        "attack": 3,
-        "block": 3,
+        "attack": 1,
+        "block": 2,
         "pitch": 3,
         "goAgain": true,
         "arcane": false,
@@ -5490,7 +5563,7 @@
         "name": "Face Purgatory",
         "block": 2,
         "maxBlock": 2,
-        "type": "Temper",
+        "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
@@ -5502,13 +5575,12 @@
         "name": "Barkskin of the Millennium Tree",
         "block": 2,
         "maxBlock": 2,
-        "arcaneBarrier": 1,
         "type": "Temper",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS028.png",
-        "text": "Arcane Barrier 1. Earth aura protection. Temper."
+        "text": "Earth aura protection. Temper."
       },
       {
         "slot": "Arms",
@@ -5549,13 +5621,13 @@
         "onHit": false,
         "isEarth": true,
         "decompose": true,
-        "decomposeBonusPower": 4,
         "decomposeDisruptHand": true,
         "art": "rune_spell",
         "rarity": "M",
         "cardType": "Earth Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS031.png",
-        "text": "Decompose — Banish 2 Earth + 1 action card from graveyard: Gets +4 Power (8 total) and both heroes put a card from hand on bottom of deck!"
+        "text": "Decompose — Banish 2 Earth + 1 action card from graveyard: Gets +4 Power (8 total) and both heroes put a card from hand on bottom of deck!",
+        "earthBanishThresholdBonus": 4
       },
       {
         "name": "Plow Under (Yellow)",
@@ -5570,20 +5642,20 @@
         "onHit": false,
         "isEarth": true,
         "decompose": true,
-        "decomposeBonusPower": 4,
         "decomposeDisruptArsenal": true,
         "art": "rune_spell",
         "rarity": "M",
         "cardType": "Earth Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-ROS/EN/ROS032.png",
-        "text": "Decompose — Banish 2 Earth + 1 action card from graveyard: Gets +4 Power (6 total) and puts opponent's Arsenal card on bottom of deck!"
+        "text": "Decompose — Banish 2 Earth + 1 action card from graveyard: Gets +4 Power (6 total) and puts opponent's Arsenal card on bottom of deck!",
+        "earthBanishThresholdBonus": 4
       },
       {
         "name": "Germinate (Blue)",
         "cost": 2,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -5645,7 +5717,7 @@
       {
         "name": "Blossoming Decay (Red)",
         "cost": 2,
-        "attack": 4,
+        "attack": 5,
         "block": 2,
         "pitch": 1,
         "goAgain": false,
@@ -5686,7 +5758,7 @@
         "name": "Rootbound Carapace (Red)",
         "cost": 0,
         "attack": 0,
-        "block": 4,
+        "block": 3,
         "pitch": 1,
         "goAgain": false,
         "arcane": false,
@@ -5696,7 +5768,7 @@
         "isEarth": true,
         "isBlockOnly": true,
         "decomposeOnBlock": true,
-        "decomposeBonusBlock": 2,
+        "decomposeBonusBlock": 1,
         "art": "armor_gear",
         "rarity": "C",
         "cardType": "Earth Defense Reaction",
@@ -5833,13 +5905,12 @@
         "name": "Ragamuffin's Hat",
         "block": 0,
         "maxBlock": 0,
-        "arcaneBarrier": 1,
-        "type": "Arcane",
+        "type": "Action",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE233.width-450.png",
-        "text": "Arcane Barrier 1. Action — Put a card from hand on top of deck & draw a random card."
+        "text": "Instant — Destroy this (only if you have 1 card in hand): Draw a card, then put a card from your hand on top or bottom of your deck."
       },
       {
         "slot": "Chest",
@@ -5852,7 +5923,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP306.width-450.png",
-        "text": "Arcane Barrier 1. Instant — Destroy this: Gain resources equal to arcane dealt."
+        "text": "Action — Destroy Robe of Rapture: Gain 3 resources. Arcane Barrier 1."
       },
       {
         "slot": "Arms",
@@ -5872,13 +5943,13 @@
         "name": "Storm Striders",
         "block": 0,
         "maxBlock": 0,
-        "arcaneBarrier": 1,
+        "arcaneBarrier": 2,
         "type": "Arcane",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP305.width-450.png",
-        "text": "Instant — 1, Destroy this: Play your next Wizard non-attack action this turn as an Instant. Arcane Barrier 1."
+        "text": "Instant — 1, Destroy this: Play your next Wizard non-attack action this turn as an Instant. Arcane Barrier 2."
       }
     ],
     "cardPool": [
@@ -5886,7 +5957,6 @@
         "name": "Aether Wildfire (Red)",
         "cost": 2,
         "attack": 4,
-        "opponentTurnBonus": 1,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -5904,7 +5974,7 @@
       {
         "name": "Blazing Aether (Red)",
         "cost": 0,
-        "attack": 5,
+        "attack": 0,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -5972,12 +6042,12 @@
       },
       {
         "name": "Cindering Foresight (Red)",
-        "cost": 1,
-        "attack": 3,
-        "block": 3,
+        "cost": 0,
+        "attack": 0,
+        "block": 2,
         "pitch": 1,
-        "goAgain": false,
-        "arcane": true,
+        "goAgain": true,
+        "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
@@ -5985,7 +6055,13 @@
         "rarity": "R",
         "cardType": "Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/CRU165.width-450.png",
-        "text": "Deal 3 arcane damage. Opt 2 (Opt 1 as Instant on opponent's turn)."
+        "text": "Your next Wizard card that deals arcane damage this turn deals +1 damage. Opt 3. Playable as an Instant on opponent's turn.",
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextArcaneAmp",
+          "amp": 1,
+          "opt": 3
+        }
       },
       {
         "name": "Voltic Bolt (Red)",
@@ -6019,7 +6095,7 @@
         "rarity": "R",
         "cardType": "Wizard Action",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP316.width-450.png",
-        "text": "Deal 2 arcane damage. Opt X."
+        "text": "Deal 2 arcane damage to target hero. Opt X, where X is the arcane damage dealt."
       },
       {
         "name": "Aether Flare (Blue)",
@@ -6062,13 +6138,12 @@
         "name": "Ragamuffin's Hat",
         "block": 0,
         "maxBlock": 0,
-        "arcaneBarrier": 1,
-        "type": "Arcane",
+        "type": "Action",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/ELE233.width-450.png",
-        "text": "Arcane Barrier 1. Action — Put a card from hand on top of deck & draw a random card."
+        "text": "Instant — Destroy this (only if you have 1 card in hand): Draw a card, then put a card from your hand on top or bottom of your deck."
       },
       {
         "slot": "Chest",
@@ -6081,7 +6156,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP306.width-450.png",
-        "text": "Arcane Barrier 1. Instant — Destroy this: Gain resources equal to arcane dealt."
+        "text": "Action — Destroy Robe of Rapture: Gain 3 resources. Arcane Barrier 1."
       },
       {
         "slot": "Arms",
@@ -6176,7 +6251,7 @@
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY051-RF.webp",
-        "text": "Victor Specialization Shield. When destroyed, draw a card if you created Gold! Temper."
+        "text": "Victor Specialization. This counts as a Gold. Temper."
       },
       {
         "slot": "Legs",
@@ -6188,26 +6263,26 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-TCC/EN/TCC033.png",
-        "text": "When destroyed, grants defending opponent Quicken. Temper."
+        "text": "Whenever this defends, the attacking hero creates a Quicken token. Temper."
       }
     ],
     "cardPool": [
       {
         "name": "The Golden Son (Yellow)",
         "cost": 4,
-        "attack": 10,
+        "attack": 7,
         "block": 3,
         "pitch": 2,
         "goAgain": false,
         "arcane": false,
         "dominate": false,
-        "overpower": true,
+        "overpower": false,
         "onHit": false,
         "art": "crush_heavy",
         "rarity": "M",
         "cardType": "Guardian Action • Attack",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY059.webp",
-        "text": "Victor Specialization — Destroys a Gold for +3 Power (10 total) & Overpower!"
+        "text": "As an additional cost to play this, you may destroy a Gold you control. If you do, this gets +3 Power and Overpower."
       },
       {
         "name": "Visit Goldmane Estate (Blue)",
@@ -6231,8 +6306,8 @@
       },
       {
         "name": "Thunk (Red)",
-        "cost": 3,
-        "attack": 7,
+        "cost": 5,
+        "attack": 8,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -6420,7 +6495,7 @@
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-TCC/EN/TCC033.png",
-        "text": "When destroyed, grants defending opponent Quicken. Temper."
+        "text": "Whenever this defends, the attacking hero creates a Quicken token. Temper."
       }
     ]
   },
@@ -6441,10 +6516,10 @@
     "youngLife": 20,
     "weapon": {
       "name": "Storm of Sandikai",
-      "cost": 1,
-      "attack": 3,
+      "cost": 0,
+      "attack": 0,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -6452,7 +6527,8 @@
       "rarity": "T",
       "cardType": "Draconic Illusionist Weapon • Scepter (2H)",
       "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR003.png",
-      "text": "Dragons you control have attack & Go Again!"
+      "text": "Dragons you control have \"Once per Turn Action — 0: Attack.\"",
+      "isNonAttackWeapon": true
     },
     "equipment": [
       {
@@ -6496,20 +6572,19 @@
         "name": "Silken Form",
         "block": 0,
         "maxBlock": 0,
-        "arcaneBarrier": 1,
-        "type": "Arcane",
+        "type": "Quell",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR004.png",
-        "text": "Quell 1 / Arcane protection & Ash cost reduction."
+        "text": "Quell 1."
       }
     ],
     "cardPool": [
       {
         "name": "Invoke Miragai (Red)",
         "cost": 1,
-        "attack": 4,
+        "attack": 2,
         "block": 3,
         "pitch": 1,
         "goAgain": true,
@@ -6542,9 +6617,9 @@
       },
       {
         "name": "Invoke Azvolai (Red)",
-        "cost": 1,
-        "attack": 3,
-        "bonusArcaneOnPlay": 2,
+        "cost": 0,
+        "attack": 0,
+        "bonusArcaneOnPlay": 1,
         "block": 3,
         "pitch": 1,
         "goAgain": true,
@@ -6568,7 +6643,7 @@
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "spectral_aura",
         "rarity": "R",
         "cardType": "Draconic Illusionist Action • Dragon",
@@ -6577,7 +6652,7 @@
       },
       {
         "name": "Billowing Mirage (Red)",
-        "cost": 0,
+        "cost": 1,
         "attack": 3,
         "block": 3,
         "pitch": 1,
@@ -6594,8 +6669,8 @@
       },
       {
         "name": "Rake the Embers (Red)",
-        "cost": 0,
-        "attack": 3,
+        "cost": 1,
+        "attack": 0,
         "block": 2,
         "pitch": 1,
         "goAgain": true,
@@ -6605,17 +6680,18 @@
         "onHit": false,
         "art": "spectral_aura",
         "rarity": "C",
-        "cardType": "Draconic Illusionist Action • Attack",
+        "cardType": "Draconic Illusionist Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR033.png",
-        "text": "Transforms up to 3 Ash into Aetherwing Dragons! Go again."
+        "text": "Transforms up to 3 Ash into Aetherwing Dragons! Go again.",
+        "isNonAttackAction": true
       },
       {
         "name": "Dunebreaker Cenipai (Red)",
-        "cost": 2,
-        "attack": 7,
-        "block": 2,
+        "cost": 1,
+        "attack": 5,
+        "block": 3,
         "pitch": 1,
-        "goAgain": false,
+        "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -6632,7 +6708,7 @@
         "attack": 4,
         "block": 2,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -6641,7 +6717,8 @@
         "rarity": "C",
         "cardType": "Draconic Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2025-HNT/EN/HNT157.png",
-        "text": "Go again (non-Phantasm Draconic chain extender!)."
+        "text": "If you have played another red card this turn, this gets go again.",
+        "goAgainIfPlayedRedThisTurn": true
       },
       {
         "name": "Billowing Mirage (Blue)",
@@ -6703,13 +6780,12 @@
         "name": "Silken Form",
         "block": 0,
         "maxBlock": 0,
-        "arcaneBarrier": 1,
-        "type": "Arcane",
+        "type": "Quell",
         "broken": false,
         "art": "armor_gear",
         "rarity": "C",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-UPR/UPR004.png",
-        "text": "Quell 1 / Arcane protection & Ash cost reduction."
+        "text": "Quell 1."
       }
     ]
   },
@@ -6750,12 +6826,12 @@
         "name": "Hood of Red Sand",
         "block": 1,
         "maxBlock": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HVY099.webp",
-        "text": "Instant — Destroy Gold & this: Draw 2 cards! Blade Break."
+        "text": "Attack Reaction — 1, banish a red and yellow card from graveyard, destroy this: Target sword attack gains \"When this hits, draw a card.\" Battleworn."
       },
       {
         "slot": "Chest",
@@ -6843,46 +6919,45 @@
       },
       {
         "name": "Blade Runner (Red)",
-        "cost": 0,
+        "cost": 1,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
-        "isNonAttackAction": true,
-        "nonAttackEffect": {
-          "type": "nextWeaponBuff",
-          "power": 1,
-          "goAgain": true
-        },
+        "isNonAttackAction": false,
         "art": "slash_red",
         "rarity": "C",
-        "cardType": "Warrior Action",
+        "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR060.width-450.png",
-        "text": "Your next 1H weapon attack gains +1 Power and Go Again. Go again."
+        "text": "Target 1H weapon attack gains Go Again, and your next weapon attack this turn gains +3 Power.",
+        "isAttackReaction": true,
+        "reactBonus": 0,
+        "grantsGoAgain": true,
+        "nextWeaponPowerBonus": 3
       },
       {
         "name": "Blade Runner (Yellow)",
-        "cost": 0,
+        "cost": 1,
         "block": 3,
         "pitch": 2,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
-        "isNonAttackAction": true,
-        "nonAttackEffect": {
-          "type": "nextWeaponBuff",
-          "goAgain": true
-        },
+        "isNonAttackAction": false,
         "art": "slash_red",
         "rarity": "C",
-        "cardType": "Warrior Action",
+        "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR061.width-450.png",
-        "text": "Your next 1H weapon attack gains Go Again. Go again."
+        "text": "Target 1H weapon attack gains Go Again, and your next weapon attack this turn gains +2 Power.",
+        "isAttackReaction": true,
+        "reactBonus": 0,
+        "grantsGoAgain": true,
+        "nextWeaponPowerBonus": 2
       },
       {
         "name": "Sharpen Steel (Red)",
@@ -6930,20 +7005,25 @@
         "name": "Precision Press (Red)",
         "cost": 1,
         "attack": 0,
-        "reactBonus": 3,
         "block": 3,
         "pitch": 1,
-        "goAgain": false,
+        "goAgain": true,
         "arcane": false,
         "dominate": false,
         "overpower": false,
         "onHit": false,
-        "isAttackReaction": true,
+        "isAttackReaction": false,
         "art": "slash_red",
         "rarity": "R",
-        "cardType": "Warrior Attack Reaction",
+        "cardType": "Warrior Action",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN076.png",
-        "text": "Target weapon attack gets +3 Power & Piercing 1."
+        "text": "Your next sword or dagger attack this turn gets Go Again and Piercing 3. Go again.",
+        "isNonAttackAction": true,
+        "nonAttackEffect": {
+          "type": "nextWeaponBuff",
+          "power": 0,
+          "goAgain": true
+        }
       },
       {
         "name": "Out for Blood (Red)",
@@ -6962,7 +7042,7 @@
         "rarity": "C",
         "cardType": "Warrior Attack Reaction",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP165.width-450.png",
-        "text": "Target weapon attack gets +3 Power (Reprise: Go again)."
+        "text": "Target weapon attack gets +3 Power. Reprise — Your next attack this turn gets +1 Power."
       },
       {
         "name": "Ironsong Response (Red)",
@@ -6990,7 +7070,7 @@
         "name": "Helm of Sharp Eye",
         "block": 1,
         "maxBlock": 1,
-        "type": "Blade Break",
+        "type": "Battleworn",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
@@ -7055,7 +7135,7 @@
       "cost": 0,
       "attack": 2,
       "block": 0,
-      "goAgain": true,
+      "goAgain": false,
       "arcane": false,
       "dominate": false,
       "onHit": false,
@@ -7071,13 +7151,13 @@
         "name": "Viziertronic Model i",
         "block": 0,
         "maxBlock": 0,
-        "arcaneBarrier": 1,
+        "arcaneBarrier": 2,
         "type": "Arcane",
         "broken": false,
         "art": "armor_gear",
         "rarity": "M",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP187.width-450.png",
-        "text": "Arcane Barrier 1. Action — Destroy this: Opt 2."
+        "text": "Arcane Barrier 2."
       },
       {
         "slot": "Chest",
@@ -7120,7 +7200,7 @@
     "cardPool": [
       {
         "name": "Boom Grenade (Red)",
-        "cost": 0,
+        "cost": 2,
         "block": 0,
         "pitch": 1,
         "goAgain": true,
@@ -7145,7 +7225,7 @@
       },
       {
         "name": "Boom Grenade (Yellow)",
-        "cost": 0,
+        "cost": 2,
         "block": 0,
         "pitch": 2,
         "goAgain": true,
@@ -7216,7 +7296,7 @@
         "attack": 4,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -7225,7 +7305,8 @@
         "rarity": "C",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP211.width-450.png",
-        "text": "Boost — Banish top card of deck to gain Go Again."
+        "text": "Boost — Banish top card of deck to gain Go Again.",
+        "hasBoost": true
       },
       {
         "name": "Zipper Hit (Red)",
@@ -7233,7 +7314,7 @@
         "attack": 5,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
@@ -7242,24 +7323,26 @@
         "rarity": "C",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/1HP214.width-450.png",
-        "text": "Boost — Banish top card of deck to gain Go Again."
+        "text": "Boost — Banish top card of deck to gain Go Again.",
+        "hasBoost": true
       },
       {
         "name": "Pulsewave Harpoon (Red)",
-        "cost": 2,
+        "cost": 1,
         "attack": 4,
         "block": 3,
         "pitch": 1,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "tech_boost",
         "rarity": "M",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN090.png",
-        "onHitDesc": "Boost — Forces an action card out of YOUR hand to defend!"
+        "onHitDesc": "Boost — Forces an action card out of YOUR hand to defend!",
+        "hasBoost": true
       },
       {
         "name": "Maximum Velocity (Red)",
@@ -7284,25 +7367,26 @@
         "attack": 1,
         "block": 3,
         "pitch": 3,
-        "goAgain": true,
+        "goAgain": false,
         "arcane": false,
         "dominate": false,
         "overpower": false,
-        "onHit": true,
+        "onHit": false,
         "art": "tech_boost",
         "rarity": "R",
         "cardType": "Mechanologist Action • Attack",
         "img": "https://storage.googleapis.com/fabmaster/media/images/EVR075.width-450.png",
-        "onHitDesc": "Boost — Forces an equipment piece to defend!"
+        "onHitDesc": "Boost — Forces an equipment piece to defend!",
+        "hasBoost": true
       }
     ],
     "sageEquipment": [
       {
         "slot": "Head",
         "name": "Cogwerx Base Head",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
@@ -7312,9 +7396,9 @@
       {
         "slot": "Chest",
         "name": "Cogwerx Base Chest",
-        "block": 1,
-        "maxBlock": 1,
-        "type": "Blade Break",
+        "block": 0,
+        "maxBlock": 0,
+        "type": "Action",
         "broken": false,
         "rarity": "C",
         "art": "armor_gear",
@@ -7396,14 +7480,15 @@
       {
         "slot": "Chest",
         "name": "Trench of Sunken Treasure",
-        "block": 2,
-        "maxBlock": 2,
-        "type": "Battleworn",
+        "block": 1,
+        "maxBlock": 1,
+        "type": "Blade Break",
         "broken": false,
         "art": "armor_gear",
         "rarity": "L",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT094.png",
-        "text": "Instant — Put a face-down Arsenal card on bottom of deck: Gain 1 resource. Battleworn."
+        "text": "Action — Put a face-down card from your arsenal on the bottom of your deck: Gain 1 resource. Go again. Arcane Barrier 1. Blade Break.",
+        "arcaneBarrier": 1
       },
       {
         "slot": "Arms",
@@ -7434,8 +7519,8 @@
     "cardPool": [
       {
         "name": "Murky Water (Red)",
-        "cost": 1,
-        "attack": 7,
+        "cost": 2,
+        "attack": 6,
         "block": 3,
         "pitch": 1,
         "goAgain": false,
@@ -7443,18 +7528,16 @@
         "dominate": false,
         "overpower": false,
         "onHit": true,
-        "createsBloodrotOnHit": true,
-        "createsFrailtyOnHit": true,
         "art": "arrow_shot",
         "rarity": "M",
         "cardType": "Ranger Action • Arrow Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2024-MST/EN/MST233.png",
-        "onHitDesc": "Riptide Specialization Hit: Inflicts Bloodrot Pox & Frailty from deep-water ambush!",
-        "text": "Riptide Specialization — Fires face-down from Arsenal as a 7-power ambush arrow inflicting afflictions on hit!"
+        "onHitDesc": "Hit: Banish 3 traps from graveyard to put 1 at random face-down into Arsenal! (+1 Power & Dominate if Aim counter.)",
+        "text": "Arrows can only be played from Arsenal. If this has an aim counter, it gets +1 Power and Dominate. When this hits a hero, you may banish 3 traps from graveyard to put 1 at random into Arsenal."
       },
       {
         "name": "Barbed Undertow (Red)",
-        "cost": 0,
+        "cost": 1,
         "attack": 5,
         "block": 3,
         "pitch": 1,
@@ -7467,7 +7550,7 @@
         "rarity": "M",
         "cardType": "Ranger Action • Arrow Attack",
         "img": "https://storage.googleapis.com/fabmaster/cardfaces/2023-OUT/EN/OUT101.png",
-        "onHitDesc": "Aim Hit: Locks 2 cards in YOUR hand so they can't be played or defended with!",
+        "onHitDesc": "Aim Hit: Choose red, yellow, or blue — opponent cannot pitch cards of that color until start of next turn!",
         "text": "Arrows can only be played from Arsenal. With an Aim counter, hits lock 2 cards in opponent's hand."
       },
       {
@@ -7571,10 +7654,10 @@
         "text": "Next arrow attack gains +3 Power and creates Bloodrot Pox on hit. (Triggers Riptide free Arsenal load!) Go again."
       },
       {
-        "name": "Lace with Frailty (Yellow)",
+        "name": "Lace with Frailty (Red)",
         "cost": 0,
         "block": 2,
-        "pitch": 2,
+        "pitch": 1,
         "goAgain": true,
         "arcane": false,
         "dominate": false,
@@ -7596,10 +7679,10 @@
         "text": "Next arrow attack gains +3 Power and creates Frailty on hit. (Triggers Riptide free Arsenal load!) Go again."
       },
       {
-        "name": "Lace with Inertia (Blue)",
+        "name": "Lace with Inertia (Red)",
         "cost": 0,
         "block": 2,
-        "pitch": 3,
+        "pitch": 1,
         "goAgain": true,
         "arcane": false,
         "dominate": false,

@@ -207,6 +207,13 @@ function normalizeMatchState(rawState) {
   st.ai.soul = Array.isArray(st.ai.soul) ? st.ai.soul : [];
   st.ai.chargedThisTurn = !!st.ai.chargedThisTurn;
   st.ai.pendingSolflareResource = Number.isFinite(st.ai.pendingSolflareResource) ? Math.max(0, st.ai.pendingSolflareResource) : 0;
+  st.ai.embodimentOfLightning = Number.isFinite(st.ai.embodimentOfLightning) ? Math.max(0, st.ai.embodimentOfLightning) : 0;
+  st.ai.playedLightningThisTurn = !!st.ai.playedLightningThisTurn;
+  st.ai.boostsThisTurn = Number.isFinite(st.ai.boostsThisTurn) ? Math.max(0, st.ai.boostsThisTurn) : 0;
+  st.ai.draconicLinksThisTurn = Number.isFinite(st.ai.draconicLinksThisTurn) ? Math.max(0, st.ai.draconicLinksThisTurn) : 0;
+  st.ai.playedRedThisTurn = !!st.ai.playedRedThisTurn;
+  st.ai.lastAttackName = typeof st.ai.lastAttackName === 'string' ? st.ai.lastAttackName : '';
+  st.ai.hellHammerBanished = !!st.ai.hellHammerBanished;
 
   // Attack builder & Combat chain defaults
   st.attackForm = {

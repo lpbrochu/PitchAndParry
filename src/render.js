@@ -1,7 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, FROSTBITE_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -604,6 +604,27 @@ export function renderAIDiseaseTokens() {
         <button type="button" onclick="toggleHeroMarked('ai')" title="Clear Marked from opponent"
           class="ml-1 px-2 py-1 rounded-lg bg-black/40 hover:bg-black/70 text-[10px] font-bold text-red-100 cursor-pointer">
           Clear
+        </button>
+      </div>
+    `);
+  }
+  const eolCount = state.ai.embodimentOfLightning || 0;
+  if (eolCount > 0) {
+    const eolKey = registerInspectableCard(EMBODIMENT_OF_LIGHTNING_TOKEN, `ACTIVE ×${eolCount}`, 'bg-sky-400 text-slate-950');
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border bg-sky-950/75 border-sky-400/60 text-sky-100">
+        <button type="button" onclick="openCardInspectByKey('${eolKey}')" title="Click to inspect Embodiment of Lightning"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(EMBODIMENT_OF_LIGHTNING_TOKEN.img)}" alt="Embodiment of Lightning" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-sky-300/60 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">⚡ Embodiment of Lightning</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${eolCount}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">${EMBODIMENT_OF_LIGHTNING_TOKEN.shortEffect}</div>
+          </div>
         </button>
       </div>
     `);
