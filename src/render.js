@@ -1340,6 +1340,24 @@ export function renderChainArea() {
               <button type="button" onclick="adjustPlayerBlockInput(-1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">-1</button>
               <button type="button" onclick="adjustPlayerBlockInput(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">+1</button>
             </div>
+            ${!state.chain.arcane && state.chain.playerBlockInput > 0 ? `
+              <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="togglePlayerBlockedWithAttackAction()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+                    state.chain.playerBlockedWithAttackAction
+                      ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                      : 'bg-slateforge border-slate-700 text-slate-300 hover:border-amber-400/70'
+                  }">
+                  <span>${state.chain.playerBlockedWithAttackAction ? '☑️' : '☐'}</span>
+                  <span>Defended with an Attack Action card</span>
+                </button>
+                ${state.ai.archetypeId === 'boltyn' && state.ai.chargedThisTurn ? `
+                  <span class="text-[11px] font-semibold text-amber-300">
+                    ☀️ Charged: ${state.chain.playerBlockedWithAttackAction ? '+1 Power will trigger!' : 'No +1 Power unless checked'}
+                  </span>
+                ` : ''}
+              </div>
+            ` : ''}
           </div>
 
           ${state.chain.arcane ? `

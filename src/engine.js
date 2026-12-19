@@ -320,6 +320,7 @@ export function startMatch() {
       playedRedThisTurn: false,
       lastAttackName: '',
       hellHammerBanished: false,
+      extraWeaponSwingsThisTurn: 0,
     },
     attackForm: {
       power: 4,
@@ -363,6 +364,7 @@ export function startMatch() {
       aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
+      playerBlockedWithAttackAction: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -2554,6 +2556,7 @@ function finishEndPlayerTurn(st) {
   st.ai.draconicLinksThisTurn = 0;
   st.ai.playedRedThisTurn = false;
   st.ai.lastAttackName = '';
+  st.ai.extraWeaponSwingsThisTurn = 0;
   if ((st.ai.embodimentOfLightning || 0) > 0) {
     st.ai.embodimentOfLightning = 0;
   }
@@ -2995,6 +2998,30 @@ function resolveNonAttackAction(st, card, fromArsenal) {
       card,
     );
     createAIRunechants(st, eff.runechants || 1, card.name);
+  } else if (eff.type === 'luminaAscension') {
+    const prev = st.ai.nextWeaponBuff || {
+      power: 0,
+      goAgain: false,
+      allWeaponsThisTurn: true,
+      onHitGoAgain: false,
+      onHitDraw: false,
+      onHitDesc: '',
+      sources: [],
+    };
+    prev.power += 1;
+    prev.allWeaponsThisTurn = true;
+    prev.sources.push(card.name);
+    st.ai.nextWeaponBuff = prev;
+    if (st.ai.chargedThisTurn) {
+      st.ai.extraWeaponSwingsThisTurn = (st.ai.extraWeaponSwingsThisTurn || 0) + 1;
+      st.ai.weaponUsedThisTurn = false;
+    }
+    addLog(
+      st,
+      `☀️ ${card.name}: Weapons gain +1 Power this turn${st.ai.chargedThisTurn ? ' & +1 extra weapon swing (Charged)!' : '.'} Go again.`,
+      'ai',
+      card,
+    );
   } else if (eff.type === 'nextWeaponBuff') {
     const prev = st.ai.nextWeaponBuff || {
       power: 0,
@@ -3487,6 +3514,7 @@ function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
       aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
+      playerBlockedWithAttackAction: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -4318,9 +4346,9 @@ export function executeNextAIStep(st, depth = 0) {
     if (aNonAtkNoGA !== bNonAtkNoGA) return aNonAtkNoGA - bNonAtkNoGA;
 
     if (st.ai.archetypeId === 'boltyn' && !st.ai.chargedThisTurn) {
-      const aCharge = a.card.canCharge ? 1 : 0;
-      const bCharge = b.card.canCharge ? 1 : 0;
-      if (aCharge !== bCharge) return bCharge - aCharge;
+      const aChargeGA = a.card.canCharge && a.card.goAgainIfCharged ? 2 : (a.card.canCharge ? 1 : 0);
+      const bChargeGA = b.card.canCharge && b.card.goAgainIfCharged ? 2 : (b.card.canCharge ? 1 : 0);
+      if (aChargeGA !== bChargeGA) return bChargeGA - aChargeGA;
     }
 
     const aHasGA = !!(a.card.goAgain || a.card.goAgainOnSixDiscard || (a.card.goAgainIfCharged && st.ai.chargedThisTurn));
@@ -4910,6 +4938,7 @@ export function executeNextAIStep(st, depth = 0) {
       aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
+      playerBlockedWithAttackAction: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -4987,7 +5016,7 @@ export function executeNextAIStep(st, depth = 0) {
       .sort((a, b) => (b.counters || 0) - (a.counters || 0));
     cosmoShield = readyShields[0] || null;
   }
-  const maxWeaponSwings = weapon.dualWield ? 2 : 1;
+  const maxWeaponSwings = (weapon.dualWield ? 2 : 1) + (st.ai.extraWeaponSwingsThisTurn || 0);
   const canSwingWeapon = isCosmoScroll
     ? !!cosmoShield
     : (!st.ai.weaponUsedThisTurn && (st.ai.weaponSwingsThisTurn || 0) < maxWeaponSwings);
@@ -5039,61 +5068,6 @@ export function executeNextAIStep(st, depth = 0) {
 
     if (pitchedNames.length > 0) {
       addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')} for ${isCosmoScroll ? 'Spectral Shield attack (Cosmo)' : 'weapon'}.`, 'ai');
-    }
-
-    let chargePowerBonus = 0;
-    if (chosen.card.canCharge && st.ai.hand.length > 0) {
-      let bestChargeIdx = -1;
-      let bestChargeScore = -Infinity;
-      st.ai.hand.forEach((c, idx) => {
-        const isYellow = c.pitch === 2;
-        const score =
-          (c.solflareGainResourceOnHit ? 50 : 0) +
-          (isYellow && chosen.card.bonusPowerIfYellowCharged ? 35 : 0) +
-          (isYellow ? 12 : 0) -
-          (c.goAgainIfCharged ? 15 : 0) -
-          (c.attack || 0);
-        if (score > bestChargeScore) {
-          bestChargeScore = score;
-          bestChargeIdx = idx;
-        }
-      });
-      if (bestChargeIdx !== -1) {
-        const [chargedCard] = st.ai.hand.splice(bestChargeIdx, 1);
-        if (!st.ai.soul) st.ai.soul = [];
-        st.ai.soul.push(chargedCard);
-        st.ai.chargedThisTurn = true;
-        st.ai.revealedCards.push({
-          card: chargedCard,
-          role: 'CHARGED TO SOUL',
-          badgeColor: 'bg-amber-400 text-slate-950',
-        });
-        addLog(
-          st,
-          `☀️ Charge (${chosen.card.name}): ${st.ai.name} puts ${chargedCard.name} into Soul (${st.ai.soul.length} in Soul)!`,
-          'ai',
-          chargedCard,
-        );
-        if (chosen.card.bonusPowerIfYellowCharged && chargedCard.pitch === 2) {
-          chargePowerBonus += chosen.card.bonusPowerIfYellowCharged;
-          extraPowerSources.push('Yellow Charged');
-          addLog(
-            st,
-            `☀️ ${chosen.card.name}: Yellow card charged → +${chosen.card.bonusPowerIfYellowCharged} Power!`,
-            'ai',
-            chosen.card,
-          );
-        }
-        if (chargedCard.solflareGainResourceOnHit) {
-          st.ai.pendingSolflareResource = (st.ai.pendingSolflareResource || 0) + 1;
-          addLog(
-            st,
-            `☀️ Solflare (${chargedCard.name}): Next time ${st.ai.name} hits this turn, gains +1 resource!`,
-            'ai',
-            chargedCard,
-          );
-        }
-      }
     }
 
     const nextLink = st.chain.linkNumber + 1;
@@ -5232,6 +5206,7 @@ export function executeNextAIStep(st, depth = 0) {
       aiAtkReactBonus: 0,
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
+      playerBlockedWithAttackAction: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -5279,11 +5254,24 @@ export function executeNextAIStep(st, depth = 0) {
 
 export function setPlayerBlockInput(val) {
   state.chain.playerBlockInput = Math.max(0, val);
+  if (state.chain.playerBlockInput === 0) {
+    state.chain.playerBlockedWithAttackAction = false;
+  }
   renderChainArea();
 }
 
 export function adjustPlayerBlockInput(delta) {
   state.chain.playerBlockInput = Math.max(0, state.chain.playerBlockInput + delta);
+  if (state.chain.playerBlockInput === 0) {
+    state.chain.playerBlockedWithAttackAction = false;
+  }
+  renderChainArea();
+}
+
+export function togglePlayerBlockedWithAttackAction() {
+  if (!state?.chain?.active || state.chain.attacker !== 'ai' || state.chain.arcane) return;
+  if ((state.chain.playerBlockInput || 0) <= 0) return;
+  state.chain.playerBlockedWithAttackAction = !state.chain.playerBlockedWithAttackAction;
   renderChainArea();
 }
 
@@ -5427,6 +5415,23 @@ function evaluateAIAttackReactions(st) {
   if (!st.chain.active || st.chain.attacker !== 'ai' || st.chain.arcane) return;
 
   const usedBoltnBoots = tryActivateBoltnBootsReaction(st);
+
+  // Ser Boltyn Hero Static Ability: If you've charged this turn, attacks get +1 Power while defended by an attack action card!
+  if (
+    st.ai.archetypeId === 'boltyn' &&
+    st.ai.chargedThisTurn &&
+    !st.chain.arcane &&
+    !st.chain.targetAllyId &&
+    (st.chain.playerBlockInput || 0) > 0 &&
+    st.chain.playerBlockedWithAttackAction
+  ) {
+    st.chain.attackPower += 1;
+    addLog(
+      st,
+      `☀️ Ser Boltyn Hero Ability: Charged this turn & defended by an Attack Action card → ${st.chain.cardName} gets +1 Power (${st.chain.attackPower} total)!`,
+      'ai',
+    );
+  }
 
   // Ser Boltyn Hero Ability: Attack Reaction — Banish a card from Soul: Target attack with power > base gets Go Again!
   let usedBoltynSoulGA = false;
@@ -6018,6 +6023,20 @@ export function resolveAIAttackAgainstPlayer() {
     const reactGrant = (state.chain.aiAtkReactCards || []).find((c) => c.grantsGoAgainOnHit);
     const sourceTag = reactGrant ? ` (${reactGrant.name})` : '';
     addLog(state, `${state.chain.cardName} hit and gained Go Again${sourceTag} → AI gains +1 AP.`, 'ai');
+  } else if (isWeaponAttack && netDamage > 0 && !state.gameOver) {
+    const bolters = (state.ai.equipment || []).find((eq) => eq.name === 'Refraction Bolters' && !eq.broken);
+    const hasFollowUp = state.ai.hand.length > 0 || !!state.ai.arsenal || ((state.ai.weaponSwingsThisTurn || 0) < (1 + (state.ai.extraWeaponSwingsThisTurn || 0)));
+    if (bolters && hasFollowUp) {
+      bolters.broken = true;
+      bolters.block = 0;
+      state.ai.ap += 1;
+      addLog(
+        state,
+        `⚡ Refraction Bolters destroyed on ${state.chain.cardName} hit → weapon gains Go Again (+1 AP)!`,
+        'ai',
+        bolters,
+      );
+    }
   }
 
   if (state.chain.highOctaneBonusAP) {
@@ -6249,6 +6268,7 @@ export function finishAITurn(st) {
   st.ai.draconicLinksThisTurn = 0;
   st.ai.playedRedThisTurn = false;
   st.ai.lastAttackName = '';
+  st.ai.extraWeaponSwingsThisTurn = 0;
   if ((st.ai.embodimentOfLightning || 0) > 0) {
     st.ai.embodimentOfLightning = 0;
   }
