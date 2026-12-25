@@ -208,7 +208,27 @@ function normalizeMatchState(rawState) {
   st.ai.chargedThisTurn = !!st.ai.chargedThisTurn;
   st.ai.pendingSolflareResource = Number.isFinite(st.ai.pendingSolflareResource) ? Math.max(0, st.ai.pendingSolflareResource) : 0;
   st.ai.embodimentOfLightning = Number.isFinite(st.ai.embodimentOfLightning) ? Math.max(0, st.ai.embodimentOfLightning) : 0;
+  st.ai.lightningFlow = Number.isFinite(st.ai.lightningFlow) ? Math.max(0, st.ai.lightningFlow) : 0;
   st.ai.playedLightningThisTurn = !!st.ai.playedLightningThisTurn;
+
+  // Refresh serialized AI card objects with the latest cardPool metadata from heroes.json
+  const templateByName = new Map((arch.cardPool || []).map((c) => [c.name, c]));
+  const refreshCard = (card) => {
+    if (!card || typeof card !== 'object' || !card.name) return card;
+    const tpl = templateByName.get(card.name);
+    return tpl ? { ...card, ...tpl, uid: card.uid } : card;
+  };
+  st.ai.deck = st.ai.deck.map(refreshCard);
+  st.ai.hand = st.ai.hand.map(refreshCard);
+  st.ai.pitchZone = st.ai.pitchZone.map(refreshCard);
+  st.ai.pitchedThisTurn = st.ai.pitchedThisTurn.map(refreshCard);
+  st.ai.graveyard = st.ai.graveyard.map(refreshCard);
+  st.ai.banished = st.ai.banished.map(refreshCard);
+  st.ai.intimidated = st.ai.intimidated.map(refreshCard);
+  if (st.ai.arsenal) st.ai.arsenal = refreshCard(st.ai.arsenal);
+  if (st.ai.pendingChainAttack?.cardObj) {
+    st.ai.pendingChainAttack.cardObj = refreshCard(st.ai.pendingChainAttack.cardObj);
+  }
   st.ai.boostsThisTurn = Number.isFinite(st.ai.boostsThisTurn) ? Math.max(0, st.ai.boostsThisTurn) : 0;
   st.ai.draconicLinksThisTurn = Number.isFinite(st.ai.draconicLinksThisTurn) ? Math.max(0, st.ai.draconicLinksThisTurn) : 0;
   st.ai.playedRedThisTurn = !!st.ai.playedRedThisTurn;

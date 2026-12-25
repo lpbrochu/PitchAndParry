@@ -1,7 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, LIGHTNING_FLOW_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -612,7 +612,7 @@ export function renderAIDiseaseTokens() {
   if (eolCount > 0) {
     const eolKey = registerInspectableCard(EMBODIMENT_OF_LIGHTNING_TOKEN, `ACTIVE ×${eolCount}`, 'bg-sky-400 text-slate-950');
     extraBadges.push(`
-      <div class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border bg-sky-950/75 border-sky-400/60 text-sky-100">
+      <div class="flex items-center gap-2 p-1.5 pr-2 rounded-xl border bg-sky-950/75 border-sky-400/60 text-sky-100">
         <button type="button" onclick="openCardInspectByKey('${eolKey}')" title="Click to inspect Embodiment of Lightning"
           class="flex items-center gap-2 text-left cursor-zoom-in group">
           <img src="${escapeAttr(EMBODIMENT_OF_LIGHTNING_TOKEN.img)}" alt="Embodiment of Lightning" width="450" height="628" loading="lazy" decoding="async"
@@ -626,6 +626,36 @@ export function renderAIDiseaseTokens() {
             <div class="text-[10px] opacity-85 leading-tight">${EMBODIMENT_OF_LIGHTNING_TOKEN.shortEffect}</div>
           </div>
         </button>
+        <div class="flex flex-col gap-0.5 ml-1">
+          <button type="button" onclick="adjustAIEmbodimentOfLightning(1)" title="Add Embodiment of Lightning"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-white flex items-center justify-center cursor-pointer">+</button>
+          <button type="button" onclick="adjustAIEmbodimentOfLightning(-1)" title="Remove Embodiment of Lightning"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-slate-300 flex items-center justify-center cursor-pointer">-</button>
+        </div>
+      </div>
+    `);
+  }
+  const lfCount = state.ai.lightningFlow || 0;
+  if (lfCount > 0) {
+    const lfKey = registerInspectableCard(LIGHTNING_FLOW_TOKEN, `ACTIVE ×${lfCount}`, 'bg-cyan-400 text-slate-950');
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2 rounded-xl border bg-cyan-950/75 border-cyan-400/60 text-cyan-100">
+        <button type="button" onclick="openCardInspectByKey('${lfKey}')" title="Click to inspect Lightning Flow"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">⚡ Lightning Flow</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-amber-300">×${lfCount}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">${LIGHTNING_FLOW_TOKEN.shortEffect}</div>
+          </div>
+        </button>
+        <div class="flex flex-col gap-0.5 ml-1">
+          <button type="button" onclick="adjustAILightningFlow(1)" title="Add Lightning Flow"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-white flex items-center justify-center cursor-pointer">+</button>
+          <button type="button" onclick="adjustAILightningFlow(-1)" title="Remove Lightning Flow"
+            class="w-5 h-5 rounded bg-black/40 hover:bg-black/70 text-[10px] font-bold text-slate-300 flex items-center justify-center cursor-pointer">-</button>
+        </div>
       </div>
     `);
   }

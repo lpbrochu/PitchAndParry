@@ -297,6 +297,11 @@
                 title="AI chooses a card from hand and places it face-down into Arsenal (e.g. Codex of Bloodrot)">
                 📥 Hand → Arsenal
               </button>
+              <button type="button" onclick="destroyAIArsenal()"
+                class="px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/50 hover:border-rose-400 text-[10px] font-bold text-rose-200 transition cursor-pointer"
+                title="Destroy the card in the AI's Arsenal and send it to their graveyard (e.g. Command and Conquer)">
+                💥 Destroy Arsenal
+              </button>
               <button type="button" onclick="forceAIBanishFromHand()"
                 class="px-2 py-1 rounded-lg bg-orange-950/60 border border-orange-500/50 hover:border-orange-400 text-[10px] font-bold text-orange-200 transition cursor-pointer"
                 title="AI chooses a card from their hand and banishes it face-up">
@@ -323,6 +328,16 @@
               <button type="button" onclick="adjustAIToken('inertia', 1)"
                 class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-violet-500/70 text-[10px] font-bold text-violet-300 transition cursor-pointer">
                 + 🌀 Inertia
+              </button>
+              <button type="button" onclick="adjustAIEmbodimentOfLightning(1)"
+                title="Add Embodiment of Lightning token to opponent"
+                class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-sky-400/70 text-[10px] font-bold text-sky-300 transition cursor-pointer">
+                + ⚡ EoL
+              </button>
+              <button type="button" onclick="adjustAILightningFlow(1)"
+                title="Add Lightning Flow token to opponent"
+                class="px-2 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-cyan-400/70 text-[10px] font-bold text-cyan-300 transition cursor-pointer">
+                + ⚡ Flow
               </button>
               <button id="aiMarkedToggleBtn" type="button" onclick="toggleHeroMarked('ai')"
                 title="Toggle Marked condition on opponent (clears when hit by an opponent source)"

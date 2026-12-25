@@ -102,6 +102,17 @@ export const EMBODIMENT_OF_LIGHTNING_TOKEN = {
   text: 'The next Lightning attack action card you play this turn gains go again. At the beginning of your end phase, destroy Embodiment of Lightning.',
 };
 
+export const LIGHTNING_FLOW_TOKEN = {
+  id: 'lightning_flow',
+  name: 'Lightning Flow',
+  icon: '⚡',
+  shortEffect: 'Elemental Aura token',
+  cardType: 'Elemental Token • Aura',
+  rarity: 'T',
+  art: 'rune_spell',
+  text: 'Elemental Token — Aura.',
+};
+
 export const MARKED_TOKEN = {
   id: 'marked',
   name: 'Marked',

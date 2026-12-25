@@ -1,6 +1,6 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESETS_BY_ID } from './data/allies.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, LIGHTNING_FLOW_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { closeCardInspectModal, renderFabCard } from './cards.js';
 import {
   addLog,
@@ -314,6 +314,7 @@ export function startMatch() {
       chargedThisTurn: false,
       pendingSolflareResource: 0,
       embodimentOfLightning: 0,
+      lightningFlow: 0,
       playedLightningThisTurn: false,
       boostsThisTurn: 0,
       draconicLinksThisTurn: 0,
@@ -1076,6 +1077,40 @@ export function forceAIHandToArsenal() {
   renderAll();
 }
 
+export function destroyAIArsenal() {
+  if (!state || state.gameOver) return;
+  if (!state.ai.arsenal) {
+    addLog(state, `💥 ${state.ai.name}'s Arsenal is empty — nothing to destroy.`, 'system');
+    renderAll();
+    return;
+  }
+
+  saveUndoSnapshot();
+
+  const destroyed = state.ai.arsenal;
+  state.ai.arsenal = null;
+  state.ai.arsenalFaceUp = false;
+  state.ai.arsenalBonusPower = 0;
+  state.ai.arsenalBonusSources = [];
+  state.ai.arsenalDominate = false;
+  state.ai.arsenalLoadedFaceUpThisTurn = false;
+
+  if (!state.ai.graveyard) state.ai.graveyard = [];
+  state.ai.graveyard.push(destroyed);
+  state.ai.revealedCards.push({
+    card: destroyed,
+    role: 'DESTROYED (ARSENAL)',
+    badgeColor: 'bg-rose-600 text-white',
+  });
+  addLog(
+    state,
+    `💥 ${state.ai.name}'s Arsenal (${destroyed.name}) is destroyed and sent to graveyard (${state.ai.graveyard.length} in GY).`,
+    'player',
+    destroyed,
+  );
+  renderAll();
+}
+
 export function forceAIBanishFromHand() {
   if (!state) return;
   if (state.ai.hand.length === 0) {
@@ -1428,6 +1463,42 @@ export function adjustAISilver(delta) {
       : `🪙 Removed ${Math.abs(delta)} Silver token from ${state.ai.name} (${state.ai.silver} remaining).`,
     'system',
     SILVER_TOKEN,
+  );
+  renderAll();
+}
+
+export function adjustAIEmbodimentOfLightning(delta) {
+  if (!state || !delta) return;
+  saveUndoSnapshot();
+  const prev = state.ai.embodimentOfLightning || 0;
+  const next = Math.max(0, prev + delta);
+  if (next === prev) return;
+  state.ai.embodimentOfLightning = next;
+  addLog(
+    state,
+    delta > 0
+      ? `⚡ Added ${delta} Embodiment of Lightning token to ${state.ai.name} (${next} active).`
+      : `⚡ Removed ${Math.abs(delta)} Embodiment of Lightning token from ${state.ai.name} (${next} remaining).`,
+    'system',
+    EMBODIMENT_OF_LIGHTNING_TOKEN,
+  );
+  renderAll();
+}
+
+export function adjustAILightningFlow(delta) {
+  if (!state || !delta) return;
+  saveUndoSnapshot();
+  const prev = state.ai.lightningFlow || 0;
+  const next = Math.max(0, prev + delta);
+  if (next === prev) return;
+  state.ai.lightningFlow = next;
+  addLog(
+    state,
+    delta > 0
+      ? `⚡ Added ${delta} Lightning Flow token to ${state.ai.name} (${next} active).`
+      : `⚡ Removed ${Math.abs(delta)} Lightning Flow token from ${state.ai.name} (${next} remaining).`,
+    'system',
+    LIGHTNING_FLOW_TOKEN,
   );
   renderAll();
 }
@@ -2674,6 +2745,9 @@ export function initiateAITurnLogic(st) {
 
 function getEffectiveCardCost(st, card) {
   const baseCost = card.cost || 0;
+  if (card.comboFreeCost && card.comboFrom && (st.ai.lastAttackName || '').toLowerCase().includes(card.comboFrom.toLowerCase())) {
+    return 0;
+  }
   if (card.costReductionPerRunechant) {
     return Math.max(0, baseCost - (st.ai.runechants || 0));
   }
@@ -3162,6 +3236,35 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     addLog(
       st,
       `⚡ ${st.ai.name} plays ${card.name}${fromTag} (Non-Attack Action) — Gains +1 AP whenever Boosting this turn!`,
+      'ai',
+      card,
+    );
+  } else if (eff.type === 'buffSpectralShield') {
+    const added = addCounterToAISpectralShield(st, eff.counters || 1, card.name);
+    if (!added) {
+      addLog(
+        st,
+        `✨ ${st.ai.name} plays ${card.name}${fromTag} (Non-Attack Action) — No Spectral Shield in play to receive a +${eff.counters || 1} counter.`,
+        'ai',
+        card,
+      );
+    }
+  } else if (eff.type === 'frostHexAura') {
+    if (!st.ai.turnHitTriggers) st.ai.turnHitTriggers = [];
+    st.ai.turnHitTriggers.push(`❄️ Affliction (${card.name}): At your end phase, each Frostbite you control deals 1 arcane damage to you.`);
+    addLog(
+      st,
+      `❄️ ${st.ai.name} plays ${card.name}${fromTag} (Affliction Aura) into your arena — At the beginning of your end phase, each Frostbite you control deals 1 arcane damage to you!`,
+      'ai',
+      card,
+    );
+  } else if (eff.type === 'nextArcaneAmp') {
+    const amp = eff.amp || 1;
+    st.ai.wildfireBonus = (st.ai.wildfireBonus || 0) + amp;
+    const optNote = eff.opt ? performAIOpt1(st, card.name) : '';
+    addLog(
+      st,
+      `🔥 ${st.ai.name} plays ${card.name}${fromTag} (Non-Attack Action) — Next arcane spell deals +${amp} bonus arcane damage (+${st.ai.wildfireBonus} total this turn)${optNote}!`,
       'ai',
       card,
     );
@@ -4270,30 +4373,74 @@ export function executeNextAIStep(st, depth = 0) {
     !st.ai.heroAbilityUsedThisTurn &&
     (st.ai.embodimentOfLightning || 0) === 0
   ) {
-    const lightningAtks = [
-      ...st.ai.hand.filter((c) => c.element === 'lightning' && !c.goAgain && !c.arcane && !c.isNonAttackAction),
-      ...(st.ai.arsenal && st.ai.arsenal.element === 'lightning' && !st.ai.arsenal.goAgain && !st.ai.arsenal.arcane && !st.ai.arsenal.isNonAttackAction ? [st.ai.arsenal] : []),
+    const isLightningAtk = (c) => c && c.element === 'lightning' && !c.goAgain && !c.arcane && !c.isNonAttackAction;
+    const followUpCandidates = [
+      ...st.ai.hand.filter(isLightningAtk).map((c) => ({ source: 'hand', card: c })),
+      ...(st.ai.arsenal && isLightningAtk(st.ai.arsenal) ? [{ source: 'arsenal', card: st.ai.arsenal }] : []),
     ];
-    const hasFollowUp = lightningAtks.length >= 2 || (!st.ai.weaponUsedThisTurn && lightningAtks.length >= 1);
-    const totalAvail = st.ai.floatingPitch + st.ai.hand.reduce((sum, c) => sum + (c.pitch || 0), 0);
-    if (hasFollowUp && totalAvail >= 3) {
-      while (st.ai.floatingPitch < 2 && st.ai.hand.length > 0) {
-        st.ai.hand.sort((a, b) => (b.pitch || 0) - (a.pitch || 0));
-        const toPitch = st.ai.hand.shift();
-        st.ai.floatingPitch += toPitch.pitch || 0;
-        st.ai.pitchZone.push(toPitch);
-        if (!st.ai.pitchedThisTurn) st.ai.pitchedThisTurn = [];
-        st.ai.pitchedThisTurn.push(toPitch);
-        st.ai.revealedCards.push({
-          card: toPitch,
-          role: `PITCHED (+${toPitch.pitch || 0})`,
-          badgeColor: 'bg-amber-500 text-slate-950',
-        });
+    // Prefer a Quickstrike follow-up Lightning attack we can still afford AFTER pitching cards to pay 2 for Aurora's ability.
+    const followUpScore = (c) =>
+      (c.createsEmbodimentOfLightningOnHit ? 20 : 0) +
+      (c.createsLightningFlowOnHit ? 14 : 0) +
+      (c.quickstrikePowerBonus ? 8 : 0) +
+      (c.quickstrikeArcane ? 6 : 0) +
+      (c.goAgainIfArcaneDealt ? -10 : 0) +
+      (c.attack || 0);
+    let chosenPlan = null;
+    for (const cand of followUpCandidates) {
+      if (cand.card.goAgainIfArcaneDealt && followUpCandidates.some((o) => !o.card.goAgainIfArcaneDealt)) continue;
+      const otherHand = cand.source === 'hand'
+        ? st.ai.hand.filter((c) => c.uid !== cand.card.uid)
+        : [...st.ai.hand];
+      const needTotal = 2 + getEffectiveCardCost(st, cand.card);
+      const availTotal = st.ai.floatingPitch + otherHand.reduce((sum, c) => sum + (c.pitch || 0), 0);
+      if (availTotal < needTotal) continue;
+      const toPitch = [];
+      let simFloat = st.ai.floatingPitch;
+      const sortedOther = [...otherHand].sort((a, b) => (b.pitch || 0) - (a.pitch || 0));
+      for (const pc of sortedOther) {
+        if (simFloat >= 2) break;
+        toPitch.push(pc);
+        simFloat += pc.pitch || 0;
       }
+      if (simFloat >= 2) {
+        if (!chosenPlan || followUpScore(cand.card) > followUpScore(chosenPlan.card)) {
+          chosenPlan = { card: cand.card, toPitch };
+        }
+      }
+    }
+    // Or follow up with Star Fall (1 cost) if we have a Lightning attack to play first + weapon swing.
+    if (!chosenPlan && !st.ai.weaponUsedThisTurn && followUpCandidates.length === 0) {
+      // Only activate when there's actually a Lightning attack to grant Go Again to; otherwise skip.
+    }
+    if (chosenPlan) {
+      const pitchUids = new Set(chosenPlan.toPitch.map((c) => c.uid));
+      const kept = [];
+      for (const c of st.ai.hand) {
+        if (pitchUids.has(c.uid)) {
+          st.ai.floatingPitch += c.pitch || 0;
+          st.ai.pitchZone.push(c);
+          if (!st.ai.pitchedThisTurn) st.ai.pitchedThisTurn = [];
+          st.ai.pitchedThisTurn.push(c);
+          st.ai.revealedCards.push({
+            card: c,
+            role: `PITCHED (+${c.pitch || 0})`,
+            badgeColor: 'bg-amber-500 text-slate-950',
+          });
+        } else {
+          kept.push(c);
+        }
+      }
+      st.ai.hand = kept;
       if (st.ai.floatingPitch >= 2) {
         st.ai.floatingPitch -= 2;
         st.ai.heroAbilityUsedThisTurn = true;
         st.ai.embodimentOfLightning = (st.ai.embodimentOfLightning || 0) + 1;
+        st.ai.revealedCards.push({
+          card: EMBODIMENT_OF_LIGHTNING_TOKEN,
+          role: 'TOKEN CREATED',
+          badgeColor: 'bg-sky-400 text-slate-950',
+        });
         addLog(
           st,
           `⚡ Aurora Hero Ability: Pays 2 resources → creates an Embodiment of Lightning token!`,
@@ -4351,8 +4498,28 @@ export function executeNextAIStep(st, depth = 0) {
       if (aChargeGA !== bChargeGA) return bChargeGA - aChargeGA;
     }
 
-    const aHasGA = !!(a.card.goAgain || a.card.goAgainOnSixDiscard || (a.card.goAgainIfCharged && st.ai.chargedThisTurn));
-    const bHasGA = !!(b.card.goAgain || b.card.goAgainOnSixDiscard || (b.card.goAgainIfCharged && st.ai.chargedThisTurn));
+    if (st.ai.archetypeId === 'aurora') {
+      // With an active Embodiment of Lightning, spend it on a Quickstrike payoff card (don't waste it on Path of Same Ends or vanilla 4-atk).
+      if ((st.ai.embodimentOfLightning || 0) > 0) {
+        const qsScore = (c) =>
+          (c.createsEmbodimentOfLightningOnHit ? 20 : 0) +
+          (c.createsLightningFlowOnHit ? 14 : 0) +
+          (c.quickstrikePowerBonus ? 8 : 0) +
+          (c.quickstrikeArcane ? 6 : 0) +
+          (c.goAgainIfArcaneDealt ? -10 : 0);
+        const aQS = qsScore(a.card);
+        const bQS = qsScore(b.card);
+        if (aQS !== bQS) return bQS - aQS;
+      } else {
+        // Without Embodiment of Lightning, lead with conditional Go Again starters (Path of Same Ends) to turn on Star Fall & Aurora's hero ability!
+        const aStarter = a.card.goAgainIfArcaneDealt ? 2 : (a.card.element === 'lightning' && a.card.goAgain ? 1 : 0);
+        const bStarter = b.card.goAgainIfArcaneDealt ? 2 : (b.card.element === 'lightning' && b.card.goAgain ? 1 : 0);
+        if (aStarter !== bStarter) return bStarter - aStarter;
+      }
+    }
+
+    const aHasGA = !!(a.card.goAgain || a.card.goAgainOnSixDiscard || a.card.goAgainIfArcaneDealt || (a.card.goAgainIfCharged && st.ai.chargedThisTurn));
+    const bHasGA = !!(b.card.goAgain || b.card.goAgainOnSixDiscard || b.card.goAgainIfArcaneDealt || (b.card.goAgainIfCharged && st.ai.chargedThisTurn));
     if (aHasGA !== bHasGA) return aHasGA ? -1 : 1;
     return (b.card.attack || 0) - (a.card.attack || 0);
   });
@@ -4862,6 +5029,15 @@ export function executeNextAIStep(st, depth = 0) {
         chosen.card,
       );
     }
+    const quickstrikeArcane = effectiveGoAgain && chosen.card.quickstrikeArcane ? chosen.card.quickstrikeArcane : 0;
+    if (quickstrikeArcane > 0) {
+      addLog(
+        st,
+        `⚡ Quickstrike (${chosen.card.name}): Has Go Again → deals ${quickstrikeArcane} Arcane damage on attack!`,
+        'ai',
+        chosen.card,
+      );
+    }
     if (gainedGoAgainFromMarked) {
       addLog(st, `🎯 ${chosen.card.name} attacks a marked hero → gains Go Again!`, 'ai', MARKED_TOKEN);
     }
@@ -4908,6 +5084,8 @@ export function executeNextAIStep(st, depth = 0) {
       arcane: !!chosen.card.arcane,
       goAgain: effectiveGoAgain,
       goAgainFromEffect: effectiveGoAgain,
+      goAgainIfArcaneDealt: !!chosen.card.goAgainIfArcaneDealt,
+      firstDamageTriggered: false,
       goAgainOnHit: !!chosen.card.goAgainOnHit,
       onHitDraw: boltDrawOnHit,
       reloadOnHit: false,
@@ -4989,12 +5167,13 @@ export function executeNextAIStep(st, depth = 0) {
       : '';
     addLog(
       st,
-      `Chain Link ${nextLink}: ${st.ai.name} plays ${chosen.card.name}${fromArsenal ? ' from Arsenal' : ''} for ${effectivePower} ${chosen.card.arcane ? 'Arcane' : 'Attack'}${buffTag}${domTag}${boltnTag}${fusionLogTag}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}${allyTargetLogTag}!`,
+      `Chain Link ${nextLink}: ${st.ai.name} plays ${chosen.card.name}${fromArsenal ? ' from Arsenal' : ''} for ${attackChain.attackPower} ${chosen.card.arcane ? 'Arcane' : 'Attack'}${buffTag}${domTag}${boltnTag}${fusionLogTag}${actualPenalty > 0 ? ` (-${actualPenalty} from Frailty)` : ''}${allyTargetLogTag}!`,
       'ai',
       chosen.card,
     );
 
-    triggerRunechantsOrActivateChain(st, attackChain, chosen.card.bonusArcaneOnPlay || 0);
+    const totalBonusArcane = (chosen.card.bonusArcaneOnPlay || 0) + quickstrikeArcane;
+    triggerRunechantsOrActivateChain(st, attackChain, totalBonusArcane);
     return;
   }
 
@@ -5646,6 +5825,43 @@ export function resolveAIAttackAgainstPlayer() {
 
     if (state.ai.pendingChainAttack) {
       const pending = state.ai.pendingChainAttack;
+      if (netDamage > 0) {
+        if (pending.goAgainIfArcaneDealt) {
+          pending.goAgain = true;
+          pending.goAgainFromEffect = true;
+          addLog(state, `⚡ ${pending.cardName}: Arcane damage dealt → gains Go Again!`, 'ai', pending.cardObj);
+        }
+        if (pending.cardObj?.createsEmbodimentOfLightningOnHit && !pending.firstDamageTriggered) {
+          pending.firstDamageTriggered = true;
+          state.ai.embodimentOfLightning = (state.ai.embodimentOfLightning || 0) + 1;
+          state.ai.revealedCards.push({
+            card: EMBODIMENT_OF_LIGHTNING_TOKEN,
+            role: 'TOKEN CREATED',
+            badgeColor: 'bg-sky-400 text-slate-950',
+          });
+          addLog(
+            state,
+            `⚡ ${pending.cardName} dealt damage → ${state.ai.name} creates an Embodiment of Lightning token (${state.ai.embodimentOfLightning} active)!`,
+            'ai',
+            EMBODIMENT_OF_LIGHTNING_TOKEN,
+          );
+        }
+        if (pending.cardObj?.createsLightningFlowOnHit && !pending.firstDamageTriggered) {
+          pending.firstDamageTriggered = true;
+          state.ai.lightningFlow = (state.ai.lightningFlow || 0) + 1;
+          state.ai.revealedCards.push({
+            card: LIGHTNING_FLOW_TOKEN,
+            role: 'TOKEN CREATED',
+            badgeColor: 'bg-cyan-400 text-slate-950',
+          });
+          addLog(
+            state,
+            `⚡ ${pending.cardName} dealt damage → ${state.ai.name} creates a Lightning Flow token (${state.ai.lightningFlow} active)!`,
+            'ai',
+            LIGHTNING_FLOW_TOKEN,
+          );
+        }
+      }
       state.ai.pendingChainAttack = null;
       activateChainWithAllyCheck(state, pending);
       renderAll();
@@ -5934,13 +6150,34 @@ export function resolveAIAttackAgainstPlayer() {
     if ((state.chain.cardObj?.createsEmbodimentOnHit || 0) > 0) {
       createAIEmbodimentOfEarth(state, state.chain.cardObj.createsEmbodimentOnHit, `${state.chain.cardName} On-Hit`);
     }
-    if (state.chain.cardObj?.createsEmbodimentOfLightningOnHit) {
+    if (state.chain.cardObj?.createsEmbodimentOfLightningOnHit && !state.chain.firstDamageTriggered) {
+      state.chain.firstDamageTriggered = true;
       state.ai.embodimentOfLightning = (state.ai.embodimentOfLightning || 0) + 1;
+      state.ai.revealedCards.push({
+        card: EMBODIMENT_OF_LIGHTNING_TOKEN,
+        role: 'TOKEN CREATED',
+        badgeColor: 'bg-sky-400 text-slate-950',
+      });
       addLog(
         state,
         `⚡ ${state.chain.cardName} hit → ${state.ai.name} creates an Embodiment of Lightning token (${state.ai.embodimentOfLightning} active)!`,
         'ai',
         EMBODIMENT_OF_LIGHTNING_TOKEN,
+      );
+    }
+    if (state.chain.cardObj?.createsLightningFlowOnHit && !state.chain.firstDamageTriggered) {
+      state.chain.firstDamageTriggered = true;
+      state.ai.lightningFlow = (state.ai.lightningFlow || 0) + 1;
+      state.ai.revealedCards.push({
+        card: LIGHTNING_FLOW_TOKEN,
+        role: 'TOKEN CREATED',
+        badgeColor: 'bg-cyan-400 text-slate-950',
+      });
+      addLog(
+        state,
+        `⚡ ${state.chain.cardName} hit → ${state.ai.name} creates a Lightning Flow token (${state.ai.lightningFlow} active)!`,
+        'ai',
+        LIGHTNING_FLOW_TOKEN,
       );
     }
     if (state.ai.archetypeId === 'runeblade' || state.ai.archetypeId === 'florian') {

@@ -17,6 +17,8 @@ import {
 } from './render.js';
 import {
   adjustAIAttackPower,
+  adjustAIEmbodimentOfLightning,
+  adjustAILightningFlow,
   adjustAISilver,
   adjustAIToken,
   adjustAttackPower,
@@ -37,6 +39,7 @@ import {
   closePlayerCombatChain,
   confirmNewMatch,
   declarePlayerAttack,
+  destroyAIArsenal,
   endPlayerTurn,
   forceAIBanishFromHand,
   forceAIDiscardFromHand,
@@ -232,6 +235,7 @@ Object.assign(window, {
   toggleAttackOnHitToken,
   adjustAIToken,
   forceAIHandToArsenal,
+  destroyAIArsenal,
   forceAIBanishFromHand,
   forceAIDiscardFromHand,
   intimidateAI,
@@ -261,6 +265,8 @@ Object.assign(window, {
   resolvePlayerFrailties,
   resolvePlayerFrostbites,
   resolvePlayerInertias,
+  adjustAIEmbodimentOfLightning,
+  adjustAILightningFlow,
   adjustAISilver,
   resolvePendingContract,
   toggleHeroMarked,
