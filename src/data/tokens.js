@@ -136,3 +136,15 @@ export const SILVER_TOKEN = {
   img: 'https://storage.googleapis.com/fabmaster/cardfaces/2022-DYN/EN/DYN245.png',
   text: 'Created when an Assassin completes a Contract. Can be spent on Assassin equipment and effects that require Silver.',
 };
+
+export const SOUL_SHACKLE_TOKEN = {
+  id: 'soul_shackle',
+  name: 'Soul Shackle',
+  icon: '⛓️',
+  shortEffect: 'Start of turn: Banish top card of deck',
+  cardType: 'Shadow Token • Aura',
+  rarity: 'T',
+  art: 'rune_spell',
+  img: 'https://storage.googleapis.com/fabmaster/media/images/MON186.width-450.png',
+  text: 'At the beginning of your action phase, banish the top card of your deck. Shadow cards with Blood Debt may be played from your banished zone.',
+};

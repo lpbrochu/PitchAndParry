@@ -352,6 +352,61 @@ export const ART_LIBRARY = {
           <line x1="52" y1="70" x2="188" y2="70" stroke="#bef264" stroke-width="4"/>
           <path d="M20 116 Q65 96 110 116 T200 116" stroke="#2dd4bf" stroke-width="3" fill="none"/>
         </svg>`,
+      arakni_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_arakni" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#09090b"/><stop offset="55%" stop-color="#581c87"/><stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_arakni)"/>
+          <path d="M24 22 L196 118 M196 22 L24 118" stroke="#e2e8f0" stroke-width="2" opacity="0.22"/>
+          <circle cx="110" cy="54" r="24" fill="#18181b" stroke="#c084fc" stroke-width="2.2"/>
+          <path d="M98 52 L106 54 M122 52 L114 54" stroke="#f87171" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M40 112 L102 68 M180 112 L118 68" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+          <path d="M68 140 L86 78 L134 78 L152 140 Z" fill="#27272a" stroke="#a855f7" stroke-width="2"/>
+        </svg>`,
+      teklovossen_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_teklo" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f172a"/><stop offset="55%" stop-color="#1e40af"/><stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_teklo)"/>
+          <rect x="76" y="20" width="68" height="54" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.6"/>
+          <rect x="88" y="38" width="44" height="12" rx="4" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1.8"/>
+          <circle cx="44" cy="48" r="18" fill="none" stroke="#60a5fa" stroke-width="4" stroke-dasharray="6 4"/>
+          <circle cx="176" cy="48" r="18" fill="none" stroke="#60a5fa" stroke-width="4" stroke-dasharray="6 4"/>
+          <path d="M54 140 L74 74 L146 74 L166 140 Z" fill="#334155" stroke="#7dd3fc" stroke-width="2.2"/>
+        </svg>`,
+      chane_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_chane" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#090514"/><stop offset="55%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#be185d"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_chane)"/>
+          <ellipse cx="52" cy="44" rx="14" ry="8" fill="none" stroke="#c084fc" stroke-width="3"/>
+          <ellipse cx="168" cy="44" rx="14" ry="8" fill="none" stroke="#c084fc" stroke-width="3"/>
+          <path d="M110 16 L134 54 L110 86 L86 54 Z" fill="#1e1b4b" stroke="#f472b6" stroke-width="2.4"/>
+          <path d="M44 122 L176 24" stroke="#e879f9" stroke-width="5" stroke-linecap="round"/>
+          <path d="M64 140 L84 82 L136 82 L156 140 Z" fill="#2e1065" stroke="#c084fc" stroke-width="2"/>
+        </svg>`,
+      oscilio_hero: `
+        <svg viewBox="0 0 220 140" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="g_oscilio" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#082f49"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#facc15"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="140" fill="url(#g_oscilio)"/>
+          <polyline points="42,20 74,56 56,56 92,102" fill="none" stroke="#fef08a" stroke-width="4" stroke-linejoin="round"/>
+          <polyline points="178,20 146,56 164,56 128,102" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="110" cy="54" r="22" fill="#0c4a6e" stroke="#fde047" stroke-width="2.5"/>
+          <path d="M68 140 L86 78 L134 78 L152 140 Z" fill="#0369a1" stroke="#bae6fd" stroke-width="2"/>
+        </svg>`,
       slash_red: `
         <svg viewBox="0 0 200 110" class="w-full h-full object-cover">
           <rect width="200" height="110" fill="#1f090d"/>

@@ -234,6 +234,18 @@ function normalizeMatchState(rawState) {
   st.ai.playedRedThisTurn = !!st.ai.playedRedThisTurn;
   st.ai.lastAttackName = typeof st.ai.lastAttackName === 'string' ? st.ai.lastAttackName : '';
   st.ai.hellHammerBanished = !!st.ai.hellHammerBanished;
+  st.ai.soulShackles = Number.isFinite(st.ai.soulShackles) ? Math.max(0, st.ai.soulShackles) : 0;
+  st.ai.playedFromBanishedThisTurn = !!st.ai.playedFromBanishedThisTurn;
+  st.ai.ampThisTurn = Number.isFinite(st.ai.ampThisTurn) ? Math.max(0, st.ai.ampThisTurn) : 0;
+  st.ai.lightningCardsPlayedThisTurn = Number.isFinite(st.ai.lightningCardsPlayedThisTurn) ? Math.max(0, st.ai.lightningCardsPlayedThisTurn) : 0;
+  st.ai.singularityAscended = !!st.ai.singularityAscended;
+  st.ai.dawnbladeCounters = Number.isFinite(st.ai.dawnbladeCounters) ? Math.max(0, st.ai.dawnbladeCounters) : 0;
+  st.ai.dawnbladeHitsThisTurn = Number.isFinite(st.ai.dawnbladeHitsThisTurn) ? Math.max(0, st.ai.dawnbladeHitsThisTurn) : 0;
+  st.ai.hundredWindsThisChain = Number.isFinite(st.ai.hundredWindsThisChain) ? Math.max(0, st.ai.hundredWindsThisChain) : 0;
+  st.ai.banishedSixThisTurn = !!st.ai.banishedSixThisTurn;
+  st.ai.drewCardThisTurn = !!st.ai.drewCardThisTurn;
+  st.ai.ashCount = Number.isFinite(st.ai.ashCount) ? Math.max(0, st.ai.ashCount) : 0;
+  st.ai.tekloCoreCounters = Number.isFinite(st.ai.tekloCoreCounters) ? Math.max(0, st.ai.tekloCoreCounters) : 0;
 
   // Attack builder & Combat chain defaults
   st.attackForm = {

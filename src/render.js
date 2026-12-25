@@ -1,7 +1,7 @@
 import ARCHETYPES from './data/heroes.json';
 import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
-import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, LIGHTNING_FLOW_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
+import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, LIGHTNING_FLOW_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SOUL_SHACKLE_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { escapeAttr, renderFabCard, renderHeroCard } from './cards.js';
 import {
   clearInspectCache,
@@ -541,6 +541,57 @@ export function renderAIDiseaseTokens() {
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-violet-950/70 border-violet-500/60 text-violet-200 text-xs font-bold">
         <span>🌊 Mordred Tide</span>
         <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">+${mordredBonus} Runechant/trigger</span>
+      </div>
+    `);
+  }
+  const soulShackles = state.ai.soulShackles || 0;
+  if (soulShackles > 0) {
+    const ssKey = registerInspectableCard(SOUL_SHACKLE_TOKEN, `ACTIVE ×${soulShackles}`, 'bg-fuchsia-600 text-white');
+    const bloodDebtCount = (state.ai.banished || []).filter((c) => c && c.bloodDebt).length;
+    extraBadges.push(`
+      <div class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border bg-fuchsia-950/70 border-fuchsia-500/60 text-fuchsia-200">
+        <button type="button" onclick="openCardInspectByKey('${ssKey}')" title="Click to zoom Soul Shackle"
+          class="flex items-center gap-2 text-left cursor-zoom-in group">
+          <img src="${escapeAttr(SOUL_SHACKLE_TOKEN.img)}" alt="Soul Shackle" width="450" height="628" loading="lazy" decoding="async"
+            class="w-7 h-10 rounded object-cover border border-white/25 shrink-0 group-hover:scale-105 transition"
+            onerror="this.style.display='none';" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">⛓️ Soul Shackle</span>
+              <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-extrabold text-fuchsia-300">×${soulShackles}</span>
+            </div>
+            <div class="text-[10px] opacity-85 leading-tight">Banishes ${soulShackles}/turn${bloodDebtCount > 0 ? ` • 🩸 ${bloodDebtCount} Blood Debt` : ''}</div>
+          </div>
+        </button>
+      </div>
+    `);
+  }
+  if (state.ai.archetypeId === 'teklovossen') {
+    const evoCount = (state.ai.equipment || []).filter((eq) => eq.isEvo).length;
+    const ascended = !!state.ai.singularityAscended;
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${ascended ? 'bg-sky-950/85 border-sky-400/80 text-sky-100' : 'bg-slate-900/80 border-sky-600/60 text-sky-200'} text-xs font-bold">
+        <span>🤖 ${ascended ? 'Mechropotent' : 'Evos Equipped'}</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-sky-300">${evoCount}/4</span>
+        <span class="text-[10px] opacity-80">(Leveler ${1 + evoCount}⚔️${evoCount >= 4 ? ' + GA' : ''})</span>
+      </div>
+    `);
+  }
+  const ampThisTurn = state.ai.ampThisTurn || 0;
+  if (ampThisTurn > 0) {
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-yellow-950/75 border-yellow-400/70 text-yellow-100 text-xs font-bold">
+        <span>⚡ Amp</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-yellow-300">+${ampThisTurn} Arcane</span>
+      </div>
+    `);
+  }
+  const lightningCount = state.ai.lightningCardsPlayedThisTurn || 0;
+  if (state.ai.archetypeId === 'oscilio' && lightningCount > 0) {
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-cyan-950/75 border-cyan-400/70 text-cyan-100 text-xs font-bold">
+        <span>⚡ Lightning Chain</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-cyan-300">×${lightningCount} (Volzar +${lightningCount})</span>
       </div>
     `);
   }
