@@ -1158,6 +1158,69 @@ export function destroyAIArsenal() {
   renderAll();
 }
 
+function isAttackActionCard(card) {
+  if (!card) return false;
+  if (card.isNonAttackAction || card.isAttackReaction || card.isDefenseReaction || card.isBlockOnly || card.isInstantCard || card.arcane) {
+    return false;
+  }
+  const ct = (card.cardType || '').toLowerCase();
+  if (ct.includes('weapon') || ct.includes('dragon') || ct.includes('reaction') || ct.includes('instant') || ct.includes('block') || ct.includes('aura') || ct.includes('item')) {
+    return false;
+  }
+  return ct.includes('attack') || ct.includes('arrow');
+}
+
+export function revealAndBanishAIArsenal() {
+  if (!state || state.gameOver) return;
+  if (!state.ai.arsenal) {
+    addLog(state, `⚡ Smash Up: ${state.ai.name}'s Arsenal is empty — nothing to turn face-up or banish.`, 'system');
+    renderAll();
+    return;
+  }
+
+  saveUndoSnapshot();
+
+  const card = state.ai.arsenal;
+  const wasFaceUp = !!state.ai.arsenalFaceUp;
+  state.ai.arsenalFaceUp = true;
+
+  if (isAttackActionCard(card)) {
+    state.ai.arsenal = null;
+    state.ai.arsenalFaceUp = false;
+    state.ai.arsenalBonusPower = 0;
+    state.ai.arsenalBonusSources = [];
+    state.ai.arsenalDominate = false;
+    state.ai.arsenalLoadedFaceUpThisTurn = false;
+
+    if (!state.ai.banished) state.ai.banished = [];
+    state.ai.banished.push(card);
+    state.ai.revealedCards.push({
+      card,
+      role: 'BANISHED (ARSENAL)',
+      badgeColor: 'bg-orange-600 text-white',
+    });
+    addLog(
+      state,
+      `⚡ Smash Up: ${wasFaceUp ? `${card.name} was face-up` : `Turned ${card.name} face-up`} in ${state.ai.name}'s Arsenal — it is an Attack Action card, so it is banished (${state.ai.banished.length} banished)!`,
+      'player',
+      card,
+    );
+  } else {
+    state.ai.revealedCards.push({
+      card,
+      role: 'ARSENAL (FACE-UP)',
+      badgeColor: 'bg-amber-500 text-slate-950',
+    });
+    addLog(
+      state,
+      `👁️ Smash Up: ${wasFaceUp ? `${card.name} is already face-up` : `Turned ${card.name} face-up`} in ${state.ai.name}'s Arsenal — not an Attack Action card (${card.cardType || 'Non-Attack'}), so it stays face-up in Arsenal.`,
+      'player',
+      card,
+    );
+  }
+  renderAll();
+}
+
 export function forceAIBanishFromHand() {
   if (!state) return;
   if (state.ai.hand.length === 0) {
