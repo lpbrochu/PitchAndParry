@@ -1,4 +1,5 @@
 import ARCHETYPES from './data/heroes.json';
+import { getPlayerHero } from './data/playerHeroes.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
 import { getHeroIntellect, getHeroLife, inspectedCardsCache, setupConfig, state } from './state.js';
 
@@ -23,7 +24,7 @@ export function formatKeywordsBold(text) {
     'Go Again', 'Go again', 'Dominate', 'Crush', 'Intimidate', 'Combo',
     'Reprise', 'Boost', 'Arcane', 'Temper', 'Battleworn', 'Blade Break',
     'Ward', 'Phantasm', 'Overpower', 'Transcend', 'Rupture', 'Clash',
-    'Stealth', 'Decompose', 'Crank', 'Charge',
+    'Stealth', 'Decompose', 'Crank', 'Charge', 'Piercing',
   ];
   let out = text;
   for (const kw of keywords) {
@@ -213,16 +214,23 @@ export function renderHeroCard(arch, format = 'sage', size = 'compact') {
     `;
   }
 
-  return `
-    <div class="w-full space-y-2.5 select-none">
-      <div class="relative rounded-[16px] overflow-hidden border-[3px] border-amber-500 shadow-2xl bg-obsidian">
-        <img src="${escapeAttr(imgUrl)}" alt="${altText}" width="450" height="628" decoding="async" fetchpriority="low"
+  const fullMediaHtml = imgUrl
+    ? `<img src="${escapeAttr(imgUrl)}" alt="${altText}" width="450" height="628" decoding="async" fetchpriority="low"
           class="fab-card-img w-full h-auto"
           onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
         <div class="hidden bg-slate-900 p-4 text-center">
           <div class="h-44 rounded-lg overflow-hidden mb-3">${artSvg}</div>
           <h4 class="font-display font-bold text-base text-amber-300">${displayName}</h4>
-        </div>
+        </div>`
+    : `<div class="bg-slate-900 p-4 text-center">
+          <div class="h-44 rounded-lg overflow-hidden mb-3">${artSvg}</div>
+          <h4 class="font-display font-bold text-base text-amber-300">${displayName}</h4>
+        </div>`;
+
+  return `
+    <div class="w-full space-y-2.5 select-none">
+      <div class="relative rounded-[16px] overflow-hidden border-[3px] border-amber-500 shadow-2xl bg-obsidian">
+        ${fullMediaHtml}
         <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/80 border border-amber-400/50 text-amber-300 font-mono text-[10px] font-bold">
           ${isSage ? 'SILVER AGE • YOUNG' : 'CC • ADULT'}
         </span>
@@ -272,7 +280,7 @@ export function inspectHeroCard() {
 
 export function inspectSetupHeroCard(archId) {
   const id = archId || setupConfig.archetypeId;
-  const arch = ARCHETYPES[id];
+  const arch = getPlayerHero(id);
   if (!arch) return;
   document.getElementById('cardInspectSlot').innerHTML = renderHeroCard(arch, setupConfig.format, 'full');
   showCardInspectDialog();

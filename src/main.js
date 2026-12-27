@@ -1,5 +1,5 @@
 import './style.css';
-import ARCHETYPES from './data/heroes.json';
+import { getPlayerHero } from './data/playerHeroes.js';
 import { filters, getHeroLife, setupConfig } from './state.js';
 import {
   closeCardInspectModal,
@@ -22,6 +22,7 @@ import {
   adjustAISilver,
   adjustAIToken,
   adjustAttackPower,
+  adjustAttackPiercing,
   adjustCustomAllyStat,
   adjustInstantArcanePower,
   adjustLife,
@@ -62,6 +63,7 @@ import {
   resolvePlayerFrostbites,
   resolvePlayerInertias,
   setAttackPower,
+  setAttackPiercing,
   setCustomAllyField,
   setInMatchAIArcaneBarrier,
   setInstantArcanePower,
@@ -80,6 +82,7 @@ import {
   togglePlayerAllyFlag,
   togglePlayerArsenal,
   togglePlayerBlockedWithAttackAction,
+  togglePlayerBlockedWithEquipment,
   triggerIyslanderInstantCheck,
   triggerPlayerRunechant,
   undoAction,
@@ -114,7 +117,7 @@ function selectHeroClassFilter(cls) {
 }
 
 function selectPlayerHero(heroId) {
-  const arch = ARCHETYPES[heroId];
+  const arch = getPlayerHero(heroId);
   if (!arch) return;
   setupConfig.playerHeroId = arch.id;
   setupConfig.playerName = setupConfig.format === 'sage' ? arch.youngName : arch.adultName;
@@ -133,7 +136,7 @@ function selectArchetype(id) {
 
 function selectFormatPreset(format, life) {
   setupConfig.format = format;
-  const playerArch = ARCHETYPES[setupConfig.playerHeroId];
+  const playerArch = getPlayerHero(setupConfig.playerHeroId);
   const resolvedLife = playerArch ? getHeroLife(playerArch, format) : life;
   setupConfig.startingLife = resolvedLife;
   document.getElementById('customLifeInput').value = resolvedLife;
@@ -223,6 +226,7 @@ Object.assign(window, {
   removePlayerAlly,
   attackWithPlayerAlly,
   setAttackPower,
+  setAttackPiercing,
   setInstantArcanePower,
   adjustInstantArcanePower,
   toggleInstantArcaneOnHit,
@@ -231,6 +235,7 @@ Object.assign(window, {
   adjustPendingInstantArcane,
   resolvePendingInstantArcane,
   adjustAttackPower,
+  adjustAttackPiercing,
   toggleAttackKeyword,
   toggleAttackOnHitToken,
   adjustAIToken,
@@ -255,6 +260,7 @@ Object.assign(window, {
   setPlayerBlockInput,
   adjustPlayerBlockInput,
   togglePlayerBlockedWithAttackAction,
+  togglePlayerBlockedWithEquipment,
   proceedToAIReactionStep,
   adjustPlayerDefReact,
   resetPlayerDefReact,

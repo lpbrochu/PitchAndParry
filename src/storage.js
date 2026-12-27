@@ -238,6 +238,10 @@ function normalizeMatchState(rawState) {
   st.ai.playedFromBanishedThisTurn = !!st.ai.playedFromBanishedThisTurn;
   st.ai.ampThisTurn = Number.isFinite(st.ai.ampThisTurn) ? Math.max(0, st.ai.ampThisTurn) : 0;
   st.ai.lightningCardsPlayedThisTurn = Number.isFinite(st.ai.lightningCardsPlayedThisTurn) ? Math.max(0, st.ai.lightningCardsPlayedThisTurn) : 0;
+  st.ai.activeSigils = Array.isArray(st.ai.activeSigils) ? st.ai.activeSigils.map(refreshCard) : [];
+  st.ai.lastActionElement = typeof st.ai.lastActionElement === 'string' ? st.ai.lastActionElement : '';
+  st.ai.nextActionGoAgain = !!st.ai.nextActionGoAgain;
+  st.ai.playedInstantForNextAttack = !!st.ai.playedInstantForNextAttack;
   st.ai.singularityAscended = !!st.ai.singularityAscended;
   st.ai.dawnbladeCounters = Number.isFinite(st.ai.dawnbladeCounters) ? Math.max(0, st.ai.dawnbladeCounters) : 0;
   st.ai.dawnbladeHitsThisTurn = Number.isFinite(st.ai.dawnbladeHitsThisTurn) ? Math.max(0, st.ai.dawnbladeHitsThisTurn) : 0;

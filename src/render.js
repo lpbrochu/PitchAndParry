@@ -1,4 +1,5 @@
 import ARCHETYPES from './data/heroes.json';
+import { PLAYER_HEROES, getPlayerHero } from './data/playerHeroes.js';
 import { ALLY_PRESET_GROUPS } from './data/allies.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
 import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, LIGHTNING_FLOW_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SOUL_SHACKLE_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
@@ -37,7 +38,7 @@ export function syncSetupControlsUI() {
   const lifeInput = document.getElementById('customLifeInput');
   if (lifeInput) lifeInput.value = setupConfig.startingLife;
 
-  const arch = ARCHETYPES[setupConfig.playerHeroId];
+  const arch = getPlayerHero(setupConfig.playerHeroId);
   const defaultSageLife = arch ? getHeroLife(arch, 'sage') : 20;
   const defaultCCLife = arch ? getHeroLife(arch, 'cc') : 40;
   const isStandardSage = setupConfig.format === 'sage' && setupConfig.startingLife === defaultSageLife;
@@ -125,19 +126,22 @@ export function updateHeaderSaveButton() {
 }
 
 function renderMiniHeroAvatar(archId, format) {
-  const arch = archId && Object.hasOwn(ARCHETYPES, archId) ? ARCHETYPES[archId] : null;
+  const arch = getPlayerHero(archId);
   if (!arch) {
     return '<div class="w-9 h-11 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-sm shrink-0">⚔️</div>';
   }
   const imgUrl = format === 'sage' ? arch.youngImg : arch.adultImg;
   const displayName = format === 'sage' ? arch.youngName : arch.adultName;
   const artSvg = ART_LIBRARY[arch.heroArt] || ART_LIBRARY.ninja_hero;
-  return `
-    <div class="w-9 h-11 rounded-lg overflow-hidden border border-amber-500/50 bg-slate-950 shrink-0">
-      <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628" loading="lazy" decoding="async"
+  const mediaHtml = imgUrl
+    ? `<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628" loading="lazy" decoding="async"
         class="w-full h-full object-cover object-top"
         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-      <div class="hidden w-full h-full">${artSvg}</div>
+      <div class="hidden w-full h-full">${artSvg}</div>`
+    : `<div class="w-full h-full">${artSvg}</div>`;
+  return `
+    <div class="w-9 h-11 rounded-lg overflow-hidden border border-amber-500/50 bg-slate-950 shrink-0">
+      ${mediaHtml}
     </div>
   `;
 }
@@ -269,8 +273,8 @@ export function renderPlayerHeroPicker() {
   if (!select) return;
 
   const isSage = setupConfig.format === 'sage';
-  const allHeroes = Object.values(ARCHETYPES);
-  if (!ARCHETYPES[setupConfig.playerHeroId] && allHeroes.length > 0) {
+  const allHeroes = Object.values(PLAYER_HEROES);
+  if (!getPlayerHero(setupConfig.playerHeroId) && allHeroes.length > 0) {
     setupConfig.playerHeroId = allHeroes[0].id;
   }
 
@@ -297,7 +301,7 @@ export function renderPlayerHeroPicker() {
     return `<optgroup label="${escapeAttr(grp)}">${options}</optgroup>`;
   }).join('');
 
-  const selectedArch = ARCHETYPES[setupConfig.playerHeroId];
+  const selectedArch = getPlayerHero(setupConfig.playerHeroId);
   if (selectedArch) {
     setupConfig.playerName = isSage ? selectedArch.youngName : selectedArch.adultName;
   }
@@ -306,14 +310,17 @@ export function renderPlayerHeroPicker() {
     const displayName = isSage ? selectedArch.youngName : selectedArch.adultName;
     const imgUrl = isSage ? selectedArch.youngImg : selectedArch.adultImg;
     const artSvg = ART_LIBRARY[selectedArch.heroArt] || ART_LIBRARY.ninja_hero;
+    const mediaHtml = imgUrl
+      ? `<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628"
+          class="w-full h-full object-cover object-top"
+          onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+        <div class="hidden w-full h-full">${artSvg}</div>`
+      : `<div class="w-full h-full">${artSvg}</div>`;
     thumb.innerHTML = `
       <button type="button" onclick="inspectSetupHeroCard('${escapeAttr(selectedArch.id)}')"
         title="Click to zoom ${escapeAttr(displayName)}"
         class="group w-10 h-11 rounded-lg overflow-hidden border border-emerald-500/60 hover:border-amber-400 relative bg-slate-950 cursor-zoom-in transition block">
-        <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628"
-          class="w-full h-full object-cover object-top"
-          onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-        <div class="hidden w-full h-full">${artSvg}</div>
+        ${mediaHtml}
         <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-xs" aria-hidden="true">🔍</span>
       </button>
     `;
@@ -567,13 +574,16 @@ export function renderAIDiseaseTokens() {
     `);
   }
   if (state.ai.archetypeId === 'teklovossen') {
-    const evoCount = (state.ai.equipment || []).filter((eq) => eq.isEvo).length;
     const ascended = !!state.ai.singularityAscended;
+    const evoCount = ascended ? 4 : (state.ai.equipment || []).filter((eq) => eq.isEvo && !eq.broken).length;
+    const levelerDesc = evoCount === 0
+      ? 'Leveler locked'
+      : `Leveler ${evoCount >= 4 ? 3 : 2}⚔️ · ${evoCount >= 2 ? 1 : 3}r${evoCount >= 3 ? ' + GA' : ''}`;
     extraBadges.push(`
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${ascended ? 'bg-sky-950/85 border-sky-400/80 text-sky-100' : 'bg-slate-900/80 border-sky-600/60 text-sky-200'} text-xs font-bold">
         <span>🤖 ${ascended ? 'Mechropotent' : 'Evos Equipped'}</span>
         <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-sky-300">${evoCount}/4</span>
-        <span class="text-[10px] opacity-80">(Leveler ${1 + evoCount}⚔️${evoCount >= 4 ? ' + GA' : ''})</span>
+        <span class="text-[10px] opacity-80">(${levelerDesc})</span>
       </div>
     `);
   }
@@ -586,12 +596,22 @@ export function renderAIDiseaseTokens() {
       </div>
     `);
   }
+  const activeSigils = Array.isArray(state.ai.activeSigils) ? state.ai.activeSigils : [];
+  if (activeSigils.length > 0) {
+    const names = activeSigils.map((c) => c.name.replace(/\s*\([^)]*\)\s*$/, '')).join(', ');
+    extraBadges.push(`
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-indigo-950/75 border-indigo-400/70 text-indigo-100 text-xs font-bold">
+        <span>✨ Sigil Aura</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-indigo-300">${names} (Volzar 0 cost)</span>
+      </div>
+    `);
+  }
   const lightningCount = state.ai.lightningCardsPlayedThisTurn || 0;
   if (state.ai.archetypeId === 'oscilio' && lightningCount > 0) {
     extraBadges.push(`
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-cyan-950/75 border-cyan-400/70 text-cyan-100 text-xs font-bold">
         <span>⚡ Lightning Chain</span>
-        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-cyan-300">×${lightningCount} (Volzar +${lightningCount})</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-cyan-300">×${lightningCount} (Volzar +${lightningCount}${activeSigils.length > 0 ? ', 0 cost' : ''})</span>
       </div>
     `);
   }
@@ -619,7 +639,7 @@ export function renderAIDiseaseTokens() {
     if (nextAtkBuff.createsInertiaOnHit) parts.push('Hit: Inertia');
     extraBadges.push(`
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-amber-950/70 border-amber-500/60 text-amber-200 text-xs font-bold">
-        <span>${nextAtkBuff.arrowOnly ? '🏹 Next Arrow' : '⚔️ Next Attack'}</span>
+        <span>${nextAtkBuff.arrowOnly ? '🏹 Next Arrow' : typeof nextAtkBuff.maxCost === 'number' ? `⚔️ Next Attack (Cost ≤ ${nextAtkBuff.maxCost})` : '⚔️ Next Attack'}</span>
         <span class="px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] text-amber-300">${parts.join(' • ')}</span>
       </div>
     `);
@@ -1229,6 +1249,8 @@ export function renderChainArea() {
                 ${isTargetingAlly ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/50">🚫 CR 8.2.8d: No Card Blocks</span>` : ''}
                 ${state.chain.goAgain ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ Go Again</span>` : ''}
                 ${state.chain.dominate && !isTargetingAlly ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Dominate (Max 1 hand card)</span>` : ''}
+                ${state.chain.overpower && !isTargetingAlly ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40">💥 Overpower (Max 1 action card)</span>` : ''}
+                ${(state.chain.piercing || 0) > 0 && !isTargetingAlly ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold ${state.chain.piercingTriggered ? 'bg-rose-500/25 text-rose-200 border border-rose-400/60' : 'bg-rose-950/60 text-rose-300 border border-rose-500/40'}">🗡️ Piercing ${state.chain.piercing}${state.chain.piercingTriggered ? ` (+${state.chain.piercing} Active!)` : ' (+' + state.chain.piercing + ' vs Equipment)'}</span>` : ''}
                 ${state.chain.frailtyPenalty > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/50">🦴 -${state.chain.frailtyPenalty} Frailty</span>` : ''}
                 ${state.chain.intimidatedPlayer > 0 ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600/30 text-rose-200 border border-rose-500/60">😱 Intimidate ×${state.chain.intimidatedPlayer}</span>` : ''}
                 ${state.chain.fusionElement ? (
@@ -1422,7 +1444,7 @@ export function renderChainArea() {
               <button type="button" onclick="adjustPlayerBlockInput(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">+1</button>
             </div>
             ${!state.chain.arcane && state.chain.playerBlockInput > 0 ? `
-              <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2">
                 <button type="button" onclick="togglePlayerBlockedWithAttackAction()"
                   class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
                     state.chain.playerBlockedWithAttackAction
@@ -1432,6 +1454,17 @@ export function renderChainArea() {
                   <span>${state.chain.playerBlockedWithAttackAction ? '☑️' : '☐'}</span>
                   <span>Defended with an Attack Action card</span>
                 </button>
+                ${(state.chain.piercing || 0) > 0 ? `
+                  <button type="button" onclick="togglePlayerBlockedWithEquipment()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+                      state.chain.playerBlockedWithEquipment
+                        ? 'bg-rose-500/25 border-rose-400 text-rose-200'
+                        : 'bg-slateforge border-slate-700 text-slate-300 hover:border-rose-400/70'
+                    }">
+                    <span>${state.chain.playerBlockedWithEquipment ? '☑️' : '☐'}</span>
+                    <span>Defended with Equipment (+${state.chain.piercing} Piercing)</span>
+                  </button>
+                ` : ''}
                 ${state.ai.archetypeId === 'boltyn' && state.ai.chargedThisTurn ? `
                   <span class="text-[11px] font-semibold text-amber-300">
                     ☀️ Charged: ${state.chain.playerBlockedWithAttackAction ? '+1 Power will trigger!' : 'No +1 Power unless checked'}
@@ -1564,9 +1597,16 @@ export function renderChainArea() {
       <div class="bg-emerald-950/25 border border-emerald-700/50 rounded-xl p-4 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Reaction Step — Your Attack on the Chain</span>
               ${aiDidBlock ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold text-amber-300">Reprise Active</span>' : ''}
+              ${(state.chain.piercing || 0) > 0 ? `
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                  state.chain.piercingTriggered
+                    ? 'bg-rose-500/25 border-rose-400/60 text-rose-200'
+                    : 'bg-slate-800/80 border-slate-700 text-slate-400'
+                }">🗡️ Piercing ${state.chain.piercing}${state.chain.piercingTriggered ? ` (+${state.chain.piercingBonus} vs Equipment!)` : ' (No Equipment Blocked)'}</span>
+              ` : ''}
             </div>
             <h4 class="font-display text-xl font-bold text-white mt-0.5">
               ${state.chain.cardName}${reactBonus !== 0 ? ` <span class="text-amber-400 font-mono text-base">(${reactBonus > 0 ? `+${reactBonus}` : reactBonus} React)</span>` : ''}
@@ -1835,7 +1875,25 @@ export function renderChainArea() {
           }"><span>✨</span> Arcane</button>
         </div>
 
-        <div class="pt-1 border-t border-slate-800/80">
+        <div class="pt-1 border-t border-slate-800/80 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">🗡️ Piercing (vs Equipment):</span>
+            <div class="flex items-center gap-1.5">
+              ${[0, 1, 2, 3].map((n) => `
+                <button type="button" onclick="setAttackPiercing(${n})"
+                  class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
+                    (af.piercing || 0) === n
+                      ? (n > 0 ? 'bg-rose-500/25 border-rose-400 text-rose-200' : 'bg-slate-800 border-slate-600 text-slate-200')
+                      : 'bg-slateforge border-slate-800 text-slate-400 hover:text-slate-200'
+                  }">${n === 0 ? 'Off' : `Piercing ${n}`}</button>
+              `).join('')}
+              <button type="button" onclick="adjustAttackPiercing(1)"
+                class="px-2 py-1 rounded-lg font-mono text-[11px] font-bold bg-slateforge border border-slate-800 text-slate-300 hover:border-rose-400 hover:text-rose-200 cursor-pointer"
+                title="Increase Piercing value">+1</button>
+              ${(af.piercing || 0) > 3 ? `<span class="px-2 py-0.5 rounded bg-rose-500/25 border border-rose-400 text-rose-200 font-mono text-[11px] font-bold">Piercing ${af.piercing}</span>` : ''}
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">On-Hit Create Disease Token:</span>
             <div class="flex flex-wrap gap-1.5">
@@ -2304,18 +2362,21 @@ export function renderAll() {
   document.getElementById('playerNameDisplay').textContent = state.player.name;
   const playerPortrait = document.getElementById('playerHeroPortrait');
   if (playerPortrait) {
-    const pArch = state.player.heroId ? ARCHETYPES[state.player.heroId] : null;
+    const pArch = getPlayerHero(state.player.heroId);
     if (pArch) {
       const pImg = state.format === 'sage' ? pArch.youngImg : pArch.adultImg;
       const pArtSvg = ART_LIBRARY[pArch.heroArt] || ART_LIBRARY.ninja_hero;
+      const pMediaHtml = pImg
+        ? `<img src="${escapeAttr(pImg)}" alt="${escapeAttr(state.player.name)}" width="450" height="628"
+            class="w-full h-full object-cover object-top"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <div class="hidden w-full h-full">${pArtSvg}</div>`
+        : `<div class="w-full h-full">${pArtSvg}</div>`;
       playerPortrait.innerHTML = `
         <button type="button" onclick="inspectSetupHeroCard('${escapeAttr(pArch.id)}')"
           title="Click to zoom ${escapeAttr(state.player.name)}"
           class="group w-full h-full relative cursor-zoom-in block">
-          <img src="${escapeAttr(pImg)}" alt="${escapeAttr(state.player.name)}" width="450" height="628"
-            class="w-full h-full object-cover object-top"
-            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <div class="hidden w-full h-full">${pArtSvg}</div>
+          ${pMediaHtml}
           <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-xs" aria-hidden="true">🔍</span>
         </button>
       `;

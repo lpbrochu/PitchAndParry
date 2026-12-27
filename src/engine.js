@@ -1,4 +1,5 @@
 import ARCHETYPES from './data/heroes.json';
+import { getPlayerHero } from './data/playerHeroes.js';
 import { ALLY_PRESETS_BY_ID } from './data/allies.js';
 import { DISEASE_TOKENS, DISEASE_TOKEN_ORDER, EMBODIMENT_OF_EARTH_TOKEN, EMBODIMENT_OF_LIGHTNING_TOKEN, FROSTBITE_TOKEN, LIGHTNING_FLOW_TOKEN, MARKED_TOKEN, RUNECHANT_TOKEN, SILVER_TOKEN, SOUL_SHACKLE_TOKEN, SPECTRAL_SHIELD_TOKEN } from './data/tokens.js';
 import { closeCardInspectModal, renderFabCard } from './cards.js';
@@ -193,7 +194,7 @@ export function drawAICards(st, targetHandSize = st.ai?.intellect ?? 4) {
 export function startMatch() {
   const arch = ARCHETYPES[setupConfig.archetypeId];
   const isSage = setupConfig.format === 'sage';
-  const playerArch = ARCHETYPES[setupConfig.playerHeroId];
+  const playerArch = getPlayerHero(setupConfig.playerHeroId);
   setupConfig.playerName = playerArch
     ? (isSage ? playerArch.youngName : playerArch.adultName)
     : (setupConfig.playerName || 'Your Hero');
@@ -326,6 +327,10 @@ export function startMatch() {
       playedFromBanishedThisTurn: false,
       ampThisTurn: 0,
       lightningCardsPlayedThisTurn: 0,
+      activeSigils: [],
+      lastActionElement: '',
+      nextActionGoAgain: false,
+      playedInstantForNextAttack: false,
       singularityAscended: false,
       dawnbladeCounters: 0,
       dawnbladeHitsThisTurn: 0,
@@ -341,6 +346,7 @@ export function startMatch() {
       goAgain: false,
       dominate: false,
       overpower: false,
+      piercing: 0,
       onHit: false,
       onHitTokens: {
         bloodrot: false,
@@ -362,6 +368,10 @@ export function startMatch() {
       goAgainOnHit: false,
       dominate: false,
       overpower: false,
+      piercing: 0,
+      piercingBonus: 0,
+      piercingTriggered: false,
+      aiDefendedWithEquipment: false,
       onHit: false,
       onHitDesc: '',
       onHitTokens: {
@@ -378,6 +388,7 @@ export function startMatch() {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerBlockedWithAttackAction: false,
+      playerBlockedWithEquipment: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -918,6 +929,16 @@ export function adjustAttackPower(delta) {
 
 export function toggleAttackKeyword(key) {
   state.attackForm[key] = !state.attackForm[key];
+  renderChainArea();
+}
+
+export function setAttackPiercing(val) {
+  state.attackForm.piercing = Math.max(0, Math.min(9, parseInt(val, 10) || 0));
+  renderChainArea();
+}
+
+export function adjustAttackPiercing(delta) {
+  state.attackForm.piercing = Math.max(0, Math.min(9, (state.attackForm.piercing || 0) + delta));
   renderChainArea();
 }
 
@@ -2033,7 +2054,7 @@ export function triggerIyslanderInstantCheck() {
 }
 
 function finishDeclarePlayerAttack(st, atkPayload) {
-  const { power, arcane, goAgain, dominate, overpower, onHit, onHitTokens, allyUid, cardLabel } = atkPayload;
+  const { power, arcane, goAgain, dominate, overpower, piercing = 0, onHit, onHitTokens, allyUid, cardLabel } = atkPayload;
   if (allyUid && st.player.allies) {
     const attackingAlly = st.player.allies.find((a) => a.uid === allyUid);
     if (attackingAlly) {
@@ -2051,7 +2072,10 @@ function finishDeclarePlayerAttack(st, atkPayload) {
   }
 
   st.ai.revealedCards = [];
-  const blockResult = computeAIBlocks(st, { power, arcane, goAgain, dominate, overpower, onHit: effectiveOnHit });
+  const effectivePiercing = arcane ? 0 : Math.max(0, piercing || 0);
+  const blockResult = computeAIBlocks(st, { power, arcane, goAgain, dominate, overpower, piercing: effectivePiercing, onHit: effectiveOnHit });
+  const piercingBonus = blockResult.piercingBonus || 0;
+  const totalAttackPower = power + piercingBonus;
 
   st.chain = {
     active: true,
@@ -2059,7 +2083,7 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     attacker: 'player',
     cardName: cardLabel || (arcane ? `Arcane Spell (${power})` : `Physical Attack (${power})`),
     cardObj: null,
-    attackPower: power,
+    attackPower: totalAttackPower,
     frailtyPenalty: 0,
     fromArsenal: false,
     arcane,
@@ -2067,6 +2091,10 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     goAgainOnHit: false,
     dominate,
     overpower,
+    piercing: effectivePiercing,
+    piercingBonus,
+    piercingTriggered: piercingBonus > 0,
+    aiDefendedWithEquipment: !!blockResult.defendedWithEquipment,
     onHit: effectiveOnHit,
     onHitDesc: activeTokenNames.length > 0
       ? `On-Hit: Create ${activeTokenNames.join(', ')}`
@@ -2077,6 +2105,8 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     awaitingPlayerConfirm: true,
     playerAtkReactBonus: 0,
     playerBlockInput: 0,
+    playerBlockedWithAttackAction: false,
+    playerBlockedWithEquipment: false,
     playerDefReactInput: 0,
     targetAllyId: null,
     targetAllyName: '',
@@ -2086,6 +2116,7 @@ function finishDeclarePlayerAttack(st, atkPayload) {
   // Reset per-attack on-hit token toggles for the next chain link
   if (!allyUid) {
     st.attackForm.onHitTokens = { bloodrot: false, frailty: false, inertia: false };
+    st.attackForm.piercing = 0;
   }
 
   const tags = [
@@ -2093,16 +2124,18 @@ function finishDeclarePlayerAttack(st, atkPayload) {
     goAgain ? 'Go Again' : null,
     dominate ? 'Dominate' : null,
     overpower ? 'Overpower' : null,
+    effectivePiercing > 0 ? `Piercing ${effectivePiercing}` : null,
     effectiveOnHit ? (activeTokenNames.length > 0 ? `On-Hit: ${activeTokenNames.join(' + ')}` : 'On-Hit') : null,
   ].filter(Boolean).join(', ');
 
   const attackerMsg = allyUid && atkPayload.allyName
     ? `Your ally ${atkPayload.allyName} attacks for ${power}`
     : `You attack for ${power}`;
+  const piercingMsg = piercingBonus > 0 ? ` 🗡️ Piercing ${effectivePiercing} triggered (+${piercingBonus} Power vs Equipment → ${totalAttackPower} total)!` : '';
 
   addLog(
     st,
-    `Chain Link ${nextLink}: ${attackerMsg}${tags ? ` [${tags}]` : ''}. AI blocks for ${blockResult.totalBlock}.`,
+    `Chain Link ${nextLink}: ${attackerMsg}${tags ? ` [${tags}]` : ''}. AI blocks for ${blockResult.totalBlock}.${piercingMsg}`,
     'player',
     blockResult.firstRevealedCard,
   );
@@ -2191,13 +2224,13 @@ export function declarePlayerAttack() {
     );
   }
 
-  const { power, arcane, goAgain, dominate, overpower, onHit } = state.attackForm;
+  const { power, arcane, goAgain, dominate, overpower, piercing = 0, onHit } = state.attackForm;
   const onHitTokens = {
     bloodrot: !!state.attackForm.onHitTokens?.bloodrot,
     frailty: !!state.attackForm.onHitTokens?.frailty,
     inertia: !!state.attackForm.onHitTokens?.inertia,
   };
-  const atkPayload = { power, arcane, goAgain, dominate, overpower, onHit, onHitTokens };
+  const atkPayload = { power, arcane, goAgain, dominate, overpower, piercing, onHit, onHitTokens };
 
   // Iyslander or Kano responds on the stack with an Instant if available!
   if ((state.ai.archetypeId === 'wizard' || state.ai.archetypeId === 'kano') && !state.ai.castInstantThisTurn) {
@@ -2246,7 +2279,7 @@ export function computeAIBlocks(st, attack) {
     const maxAB = activeABGear.reduce((sum, eq) => sum + getEquipmentArcaneBarrier(eq), 0);
     if (maxAB <= 0) {
       breakdown.push('Takes full Arcane damage (0 Arcane Barrier equipped — use ✨ AB Sideboard above!)');
-      return { totalBlock, breakdown, firstRevealedCard };
+      return { totalBlock, breakdown, firstRevealedCard, defendedWithEquipment: false, piercingBonus: 0 };
     }
 
     const availPitch = st.ai.floatingPitch + st.ai.hand.reduce((s, c) => s + (c.pitch || 0), 0);
@@ -2298,7 +2331,7 @@ export function computeAIBlocks(st, attack) {
         breakdown.push(
           `Arcane Barrier (${usedGear.join(' + ')}): Paid ${prevented}${pitchedNames.length ? ` via ${pitchedNames.join(', ')}` : ''} → Prevented ${prevented}`,
         );
-        return { totalBlock, breakdown, firstRevealedCard };
+        return { totalBlock, breakdown, firstRevealedCard, defendedWithEquipment: false, piercingBonus: 0 };
       }
     }
 
@@ -2307,7 +2340,7 @@ export function computeAIBlocks(st, attack) {
         ? 'Takes full Arcane damage (no cards/pitch left for Arcane Barrier)'
         : `Takes full Arcane damage (holds hand instead of pitching for AB ${maxAB})`,
     );
-    return { totalBlock, breakdown, firstRevealedCard };
+    return { totalBlock, breakdown, firstRevealedCard, defendedWithEquipment: false, piercingBonus: 0 };
   }
 
   const isLethal = attack.power >= st.ai.life;
@@ -2329,21 +2362,39 @@ export function computeAIBlocks(st, attack) {
     }
   }
 
+  const piercingVal = attack.arcane ? 0 : Math.max(0, attack.piercing || 0);
+  let defendedWithEquipment = false;
+  const getEffectivePower = () => attack.power + (defendedWithEquipment ? piercingVal : 0);
+  const isEquipmentCard = (card) => !!(card && (card.isEvoCard || (card.cardType || '').toLowerCase().includes('equipment')));
+
   const runEquipmentBlocks = () => {
+    const totalAvailArmorBlock = st.ai.equipment
+      .filter((e) => !e.broken && e.block > 0)
+      .reduce((s, e) => s + e.block, 0);
+
     for (const eq of st.ai.equipment) {
       if (eq.broken || eq.block <= 0) continue;
-      if (totalBlock >= attack.power) break;
+      const curPower = getEffectivePower();
+      if (totalBlock >= curPower) break;
 
-      const needed = attack.power - totalBlock;
+      const piercingPenalty = !defendedWithEquipment ? piercingVal : 0;
+      const netGain = eq.block - piercingPenalty;
+      if (piercingPenalty > 0 && netGain <= 0 && !(isLethal && totalAvailArmorBlock > piercingPenalty)) {
+        // Blocking with this equipment would give the attack at least as much Piercing power as it blocks
+        continue;
+      }
+
+      const needed = (curPower + piercingPenalty) - totalBlock;
       const worthUsingArmor =
         isLethal ||
         isLowLife ||
         (attack.onHit && needed <= eq.block) ||
-        (!isTurnZero && eq.type === 'Temper' && attack.power >= 5 && defStyle === 'control');
+        (!isTurnZero && eq.type === 'Temper' && curPower >= 5 && defStyle === 'control' && netGain > 0);
 
       if (worthUsingArmor) {
         const usedBlockVal = eq.block;
         totalBlock += usedBlockVal;
+        defendedWithEquipment = true;
         breakdown.push(`${eq.name} (${usedBlockVal} def - ${eq.type})`);
 
         const eqCardSnapshot = {
@@ -2380,16 +2431,16 @@ export function computeAIBlocks(st, attack) {
   };
 
   const runHandBlocks = () => {
-    if (maxHandCardsToBlock <= 0 || st.ai.hand.length === 0 || totalBlock >= attack.power) return;
+    if (maxHandCardsToBlock <= 0 || st.ai.hand.length === 0 || totalBlock >= getEffectivePower()) return;
     const isWizard = st.ai.archetypeId === 'wizard';
     let cardsUsed = 0;
 
-    while (cardsUsed < maxHandCardsToBlock && st.ai.hand.length > 0 && totalBlock < attack.power) {
+    while (cardsUsed < maxHandCardsToBlock && st.ai.hand.length > 0 && totalBlock < getEffectivePower()) {
       // On Turn 1+, Iyslander (or non-On-Hit defenders) preserves 1 card in hand unless blocking lethal.
       // On Turn 0, hand refills to full Intellect at end of turn, so never hold back cards against unblocked damage!
       if (!isTurnZero && st.ai.hand.length <= 1 && !isLethal && (isWizard || !attack.onHit)) break;
 
-      const needed = attack.power - totalBlock;
+      const needed = getEffectivePower() - totalBlock;
       let bestIdx = -1;
       let bestScore = -Infinity;
 
@@ -2406,7 +2457,11 @@ export function computeAIBlocks(st, attack) {
 
         const eoeBonus = (eoeActive > 0 && (card.isNonAttackAction || card.isBlockOnly)) ? eoeActive : 0;
         const decompBonus = (card.decomposeOnBlock && canDecomposeBlockNow) ? (card.decomposeBonusBlock || 2) : 0;
-        const blk = baseBlk + eoeBonus + decompBonus;
+        const evoBlkBonus = card.blockBonusPerEvo ? getAIEvoCount(st) * card.blockBonusPerEvo : 0;
+        const blk = baseBlk + eoeBonus + decompBonus + evoBlkBonus;
+        const piercingPenalty = (!defendedWithEquipment && isEquipmentCard(card)) ? piercingVal : 0;
+        const netBlk = blk - piercingPenalty;
+        if (piercingPenalty > 0 && netBlk <= 0) return;
 
         let keepPenalty = 0;
         if (isWizard && isIyslanderArsenalInstant(card)) {
@@ -2417,7 +2472,7 @@ export function computeAIBlocks(st, attack) {
         }
 
         // If a single card cleanly covers the remaining damage, avoid over-blocking with a larger card if a smaller one suffices
-        const exactFitScore = isTurnZero && blk >= needed ? (100 - (blk - needed) * 10) : (blk * 10);
+        const exactFitScore = isTurnZero && netBlk >= needed ? (100 - (netBlk - needed) * 10) : (netBlk * 10);
         const blockCardBonus = card.isBlockOnly ? 6 : 0;
         const score = exactFitScore + blockCardBonus - keepPenalty;
         if (score > bestScore) {
@@ -2442,8 +2497,19 @@ export function computeAIBlocks(st, attack) {
         effectiveBlock += eoeActive;
         blockNotes.push(`+${eoeActive} Embodiment of Earth`);
       }
+      if (usedCard.blockBonusPerEvo) {
+        const evoBlk = getAIEvoCount(st) * usedCard.blockBonusPerEvo;
+        if (evoBlk > 0) {
+          effectiveBlock += evoBlk;
+          blockNotes.push(`+${evoBlk} Evo Upgrade`);
+        }
+      }
 
       st.ai.graveyard.push(usedCard);
+
+      if (isEquipmentCard(usedCard)) {
+        defendedWithEquipment = true;
+      }
 
       totalBlock += effectiveBlock;
       const noteSuffix = blockNotes.length > 0 ? ` [${blockNotes.join(', ')}]` : '';
@@ -2475,8 +2541,8 @@ export function computeAIBlocks(st, attack) {
   if (
     st.ai.archetypeId === 'oldhim' &&
     !st.ai.heroAbilityUsedThisTurn &&
-    totalBlock < attack.power &&
-    (isLethal || isLowLife || attack.onHit || (attack.power - totalBlock) >= 2)
+    totalBlock < getEffectivePower() &&
+    (isLethal || isLowLife || attack.onHit || (getEffectivePower() - totalBlock) >= 2)
   ) {
     const availDefPitch = st.ai.floatingPitch + st.ai.hand.reduce((s, c) => s + (c.pitch || 0), 0);
     if (availDefPitch >= 3 && (isLethal || isLowLife || st.ai.hand.some((c) => (c.pitch || 0) >= 3))) {
@@ -2514,7 +2580,12 @@ export function computeAIBlocks(st, attack) {
     breakdown.push('No blocks — AI takes the hit to preserve full hand!');
   }
 
-  return { totalBlock, breakdown, firstRevealedCard };
+  const piercingBonus = defendedWithEquipment ? piercingVal : 0;
+  if (piercingBonus > 0) {
+    breakdown.push(`🗡️ Piercing ${piercingVal} triggered (+${piercingBonus} Power vs Equipment)`);
+  }
+
+  return { totalBlock, breakdown, firstRevealedCard, defendedWithEquipment, piercingBonus };
 }
 
 export function adjustPlayerAtkReact(delta) {
@@ -2696,6 +2767,9 @@ function finishEndPlayerTurn(st) {
   st.ai.playedFromBanishedThisTurn = false;
   st.ai.ampThisTurn = 0;
   st.ai.lightningCardsPlayedThisTurn = 0;
+  st.ai.lastActionElement = '';
+  st.ai.nextActionGoAgain = false;
+  st.ai.playedInstantForNextAttack = false;
   if ((st.ai.embodimentOfLightning || 0) > 0) {
     st.ai.embodimentOfLightning = 0;
   }
@@ -2785,6 +2859,39 @@ export function beginAITurn() {
   state.ai.playedFromBanishedThisTurn = false;
   state.ai.ampThisTurn = 0;
   state.ai.lightningCardsPlayedThisTurn = 0;
+  state.ai.lastActionElement = '';
+  state.ai.nextActionGoAgain = false;
+  state.ai.playedInstantForNextAttack = false;
+  if (Array.isArray(state.ai.activeSigils) && state.ai.activeSigils.length > 0) {
+    const popped = state.ai.activeSigils.splice(0);
+    if (!state.ai.graveyard) state.ai.graveyard = [];
+    for (const sigilCard of popped) {
+      state.ai.graveyard.push(sigilCard);
+      const sigilType = sigilCard?.nonAttackEffect?.sigil;
+      if (sigilType === 'lightning') {
+        state.ai.embodimentOfLightning = (state.ai.embodimentOfLightning || 0) + 1;
+        state.ai.revealedCards.push({
+          card: EMBODIMENT_OF_LIGHTNING_TOKEN,
+          role: 'TOKEN CREATED',
+          badgeColor: 'bg-sky-400 text-slate-950',
+        });
+        addLog(
+          state,
+          `⚡ Start of Action Phase: ${sigilCard.name} destroyed → creates an Embodiment of Lightning token (${state.ai.embodimentOfLightning} active)!`,
+          'ai',
+          EMBODIMENT_OF_LIGHTNING_TOKEN,
+        );
+      } else if (sigilType === 'brilliance') {
+        drawAICards(state, state.ai.hand.length + 1);
+        addLog(
+          state,
+          `⚡ Start of Action Phase: ${sigilCard.name} destroyed → ${state.ai.name} draws 1 card!`,
+          'ai',
+          sigilCard,
+        );
+      }
+    }
+  }
   state.ai.dawnbladeHitsThisTurn = 0;
   state.ai.hundredWindsThisChain = 0;
   state.ai.banishedSixThisTurn = false;
@@ -2856,6 +2963,9 @@ function getEffectiveCardCost(st, card) {
   }
   if (card.costReductionPerRunechant) {
     return Math.max(0, baseCost - (st.ai.runechants || 0));
+  }
+  if (card.terminatorTank && getAIEvoCount(st) >= 2) {
+    return Math.max(0, baseCost - 3);
   }
   return baseCost;
 }
@@ -3088,8 +3198,15 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     badgeColor: 'bg-violet-500 text-white',
   });
   if (!st.ai.graveyard) st.ai.graveyard = [];
-  st.ai.graveyard.push(card);
-  st.ai.playedNonAttackThisTurn = true;
+  if (card.nonAttackEffect?.type !== 'sigilAura') {
+    st.ai.graveyard.push(card);
+  }
+  if (!card.isInstantCard) {
+    st.ai.playedNonAttackThisTurn = true;
+    st.ai.lastActionElement = card.element || '';
+  } else {
+    st.ai.playedInstantForNextAttack = true;
+  }
   if (card.element === 'lightning') {
     st.ai.playedLightningThisTurn = true;
     st.ai.lightningCardsPlayedThisTurn = (st.ai.lightningCardsPlayedThisTurn || 0) + 1;
@@ -3102,12 +3219,13 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     const selfIdx = st.ai.graveyard.lastIndexOf(card);
     if (selfIdx !== -1) st.ai.graveyard.splice(selfIdx, 1);
     const slotIdx = (st.ai.equipment || []).findIndex((eq) => eq.slot === eff.slot);
+    const prevEq = slotIdx !== -1 ? st.ai.equipment[slotIdx] : null;
     const upgradedEq = {
       slot: eff.slot,
       name: eff.name || card.name,
       block: eff.block ?? 2,
       maxBlock: eff.block ?? 2,
-      type: eff.equipType || 'Battleworn',
+      type: eff.equipType || 'Temper',
       arcaneBarrier: eff.arcaneBarrier || 0,
       isEvo: true,
       isBase: false,
@@ -3122,61 +3240,86 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     } else {
       st.ai.equipment.push(upgradedEq);
     }
+    const transformedFromDifferentEvo = !!(prevEq && prevEq.isEvo && prevEq.name !== upgradedEq.name);
+    let bonusNote = '';
+    if (transformedFromDifferentEvo && eff.evoTransformBonus === 'resources3') {
+      st.ai.floatingPitch = (st.ai.floatingPitch || 0) + 3;
+      bonusNote = ' → Transformed from Evo: +3 resources!';
+    } else if (transformedFromDifferentEvo && eff.evoTransformBonus === 'ap1') {
+      st.ai.ap += 1;
+      bonusNote = ' → Transformed from Evo: +1 Action Point!';
+    }
     const evoCount = getAIEvoCount(st);
     addLog(
       st,
-      `🤖 ${st.ai.name} equips ${upgradedEq.name} onto ${eff.slot} (${upgradedEq.block}🛡️${upgradedEq.arcaneBarrier ? `, AB ${upgradedEq.arcaneBarrier}` : ''}) — ${evoCount}/4 Evos equipped!`,
+      `🤖 ${st.ai.name} transforms ${prevEq ? prevEq.name : eff.slot} into ${upgradedEq.name} (${upgradedEq.block}🛡️, ${upgradedEq.type}) — ${evoCount}/4 Evos equipped!${bonusNote}`,
+      'ai',
+      card,
+    );
+  } else if (eff.type === 'fabricate') {
+    const brokenSlot = (st.ai.equipment || []).find((eq) => eq.broken);
+    const notes = [];
+    if (brokenSlot) {
+      brokenSlot.name = `Proto Base ${brokenSlot.slot}`;
+      brokenSlot.block = 0;
+      brokenSlot.maxBlock = 0;
+      brokenSlot.type = 'Base';
+      brokenSlot.isBase = true;
+      brokenSlot.isEvo = false;
+      brokenSlot.broken = false;
+      notes.push(`equipped ${brokenSlot.name} from inventory`);
+    }
+    const evoInHandIdx = st.ai.hand.findIndex((c) => c.isEvoCard);
+    if (evoInHandIdx !== -1 && (st.ai.deck?.length || 0) > 0) {
+      const [banEvo] = st.ai.hand.splice(evoInHandIdx, 1);
+      if (!st.ai.banished) st.ai.banished = [];
+      st.ai.banished.push(banEvo);
+      const drawn = st.ai.deck.pop();
+      if (drawn) st.ai.hand.push(drawn);
+      notes.push(`banished ${banEvo.name} to draw a card`);
+    }
+    addLog(
+      st,
+      `⚙️ ${st.ai.name} plays ${card.name} (Instant)${notes.length ? ` — ${notes.join(' & ')}` : ''}!`,
       'ai',
       card,
     );
   } else if (eff.type === 'singularity') {
-    const evoCount = getAIEvoCount(st);
-    if (evoCount >= 3) {
-      st.ai.singularityAscended = true;
-      st.ai.life += 4;
-      (st.ai.equipment || []).forEach((eq) => {
-        if (eq.isEvo) {
-          eq.broken = false;
-          eq.block = eq.maxBlock ?? eq.block;
-        }
-      });
-      const prev = st.ai.nextAttackBuff || {
-        power: 0, goAgain: false, dominate: false, overpower: false, arrowOnly: false,
-        onHit: false, bonusDamageOnHit: 0, createsBloodrotOnHit: false, createsFrailtyOnHit: false,
-        createsInertiaOnHit: false, onHitDesc: '', sources: [],
-      };
-      prev.power += 3;
-      prev.overpower = true;
-      prev.sources.push('Singularity (Mechropotent)');
-      st.ai.nextAttackBuff = prev;
-      addLog(
-        st,
-        `⚡ SINGULARITY! ${st.ai.name} ascends into Teklovossen, the Mechropotent (${evoCount} Evos) → restores Evo armor, gains +4 Life (${st.ai.life}❤️), and next attack gets +3 Power & Overpower!`,
-        'ai',
-        card,
-      );
-    } else {
-      const prev = st.ai.nextAttackBuff || {
-        power: 0, goAgain: false, dominate: false, overpower: false, arrowOnly: false,
-        onHit: false, bonusDamageOnHit: 0, createsBloodrotOnHit: false, createsFrailtyOnHit: false,
-        createsInertiaOnHit: false, onHitDesc: '', sources: [],
-      };
-      prev.power += 2;
-      prev.sources.push('Singularity');
-      st.ai.nextAttackBuff = prev;
-      addLog(
-        st,
-        `🤖 ${st.ai.name} plays ${card.name} (${evoCount}/3 Evos for full Ascension) — next attack gets +2 Power!`,
-        'ai',
-        card,
-      );
-    }
+    st.ai.singularityAscended = true;
+    addLog(
+      st,
+      `⚡ SINGULARITY! ${st.ai.name} transforms Hero, Weapon & 4 Evos into Teklovossen, the Mechropotent (counts as 4 Evos equipped; Mechanologist attack actions gain Go again)!`,
+      'ai',
+      card,
+    );
+  } else if (eff.type === 'sigilAura') {
+    if (!Array.isArray(st.ai.activeSigils)) st.ai.activeSigils = [];
+    st.ai.activeSigils.push(card);
+    st.ai.createdAuraThisTurn = true;
+    const payoff = eff.sigil === 'lightning'
+      ? 'creates an Embodiment of Lightning'
+      : eff.sigil === 'brilliance'
+        ? 'draws 1 card'
+        : 'triggers its leave-arena effect';
+    addLog(
+      st,
+      `⚡ ${st.ai.name} plays ${card.name}${fromTag} (Instant • Aura) — Enters arena (Volzar costs 0 while active! Destroys itself at start of next action phase and ${payoff}).`,
+      'ai',
+      card,
+    );
+  } else if (eff.type === 'instantUtility') {
+    addLog(
+      st,
+      `⚡ ${st.ai.name} plays ${card.name}${fromTag} (Instant) — ${eff.note || card.text}`,
+      'ai',
+      card,
+    );
   } else if (eff.type === 'amp') {
     const amount = eff.amount || 1;
     st.ai.ampThisTurn = (st.ai.ampThisTurn || 0) + amount;
     addLog(
       st,
-      `⚡ ${st.ai.name} plays ${card.name}${fromTag} — Amp ${amount} (Next Arcane spell deals +${st.ai.ampThisTurn} Arcane damage)!`,
+      `⚡ ${st.ai.name} plays ${card.name}${fromTag} — Amp ${amount} (Next Arcane damage deals +${st.ai.ampThisTurn})!`,
       'ai',
       card,
     );
@@ -3300,6 +3443,7 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     };
     prev.power += eff.power || 0;
     if (eff.goAgain) prev.goAgain = true;
+    if (eff.piercing) prev.piercing = (prev.piercing || 0) + eff.piercing;
     if (eff.allWeaponsThisTurn) prev.allWeaponsThisTurn = true;
     if (eff.onHitGoAgain) prev.onHitGoAgain = true;
     if (eff.onHitDraw) prev.onHitDraw = true;
@@ -3310,6 +3454,7 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     const parts = [];
     if (eff.power) parts.push(`+${eff.power} Power`);
     if (eff.goAgain) parts.push('Go Again');
+    if (eff.piercing) parts.push(`Piercing ${eff.piercing}`);
     if (eff.allWeaponsThisTurn) parts.push('Both Sabers');
     if (eff.onHitDraw) parts.push('On-Hit: Draw & Go Again');
     addLog(
@@ -3337,10 +3482,14 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     if (eff.goAgain) prev.goAgain = true;
     if (eff.dominate) prev.dominate = true;
     if (eff.arrowOnly) prev.arrowOnly = true;
+    if (typeof eff.maxCost === 'number') {
+      prev.maxCost = typeof prev.maxCost === 'number' ? Math.min(prev.maxCost, eff.maxCost) : eff.maxCost;
+    }
     if (eff.onHit) prev.onHit = true;
     if (eff.createsBloodrotOnHit) prev.createsBloodrotOnHit = true;
     if (eff.createsFrailtyOnHit) prev.createsFrailtyOnHit = true;
     if (eff.overpower) prev.overpower = true;
+    if (eff.piercing) prev.piercing = (prev.piercing || 0) + eff.piercing;
     if ((eff.createsRunechants || 0) > 0) {
       createAIRunechants(st, eff.createsRunechants, card.name);
     }
@@ -3359,7 +3508,11 @@ function resolveNonAttackAction(st, card, fromArsenal) {
     if (eff.goAgain) parts.push('Go Again');
     if (eff.dominate) parts.push('Dominate');
     if (eff.onHitDesc) parts.push(eff.onHitDesc);
-    const targetWord = eff.arrowOnly ? 'Next arrow attack' : 'Next attack';
+    const targetWord = eff.arrowOnly
+      ? 'Next arrow attack'
+      : typeof eff.maxCost === 'number'
+        ? `Next attack (cost ≤ ${eff.maxCost})`
+        : 'Next attack';
     addLog(
       st,
       `✨ ${st.ai.name} plays ${card.name}${fromTag} (Non-Attack Action) — ${targetWord} gains ${parts.join(', ') || 'a buff'}${optNote}!`,
@@ -3828,6 +3981,10 @@ function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
       goAgainOnHit: false,
       dominate: false,
       overpower: false,
+      piercing: 0,
+      piercingBonus: 0,
+      piercingTriggered: false,
+      aiDefendedWithEquipment: false,
       onHit: false,
       onHitDesc: `Triggered by ${attackChain.cardName}! Resolve Arcane Barrier (targets your Hero) before ${followUpTargetDesc}.`,
       onHitTokens: { bloodrot: false, frailty: false, inertia: false },
@@ -3840,6 +3997,7 @@ function triggerRunechantsOrActivateChain(st, attackChain, bonusArcane = 0) {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerBlockedWithAttackAction: false,
+      playerBlockedWithEquipment: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -4671,7 +4829,90 @@ function runDashIOPreAttackStep(st) {
 }
 
 function getAIEvoCount(st) {
-  return (st.ai?.equipment || []).filter((eq) => eq.isEvo).length;
+  if (st.ai?.singularityAscended) return 4;
+  return (st.ai?.equipment || []).filter((eq) => eq.isEvo && !eq.broken).length;
+}
+
+function runTeklovossenPreAttackStep(st) {
+  // Official Teklovossen Hero Ability:
+  // "Once per Turn Instant — 3: You may play your next Evo this turn as though it were an instant. When you do, draw a card."
+  if (st.ai.archetypeId !== 'teklovossen' || st.ai.heroAbilityUsedThisTurn || st.ai.singularityAscended || st.ai.ap <= 0) {
+    return false;
+  }
+  const evoCandidates = st.ai.hand
+    .map((card, idx) => ({ card, idx }))
+    .filter(({ card }) => {
+      if (!card.isEvoCard || !card.nonAttackEffect?.slot) return false;
+      const cur = (st.ai.equipment || []).find((eq) => eq.slot === card.nonAttackEffect.slot);
+      if (!cur || cur.broken || (!cur.isBase && !cur.isEvo)) return false;
+      if (cur.isEvo && cur.name === card.nonAttackEffect.name) return false;
+      return !cur.isEvo || (card.nonAttackEffect.block || 0) > (cur.maxBlock || 0);
+    })
+    .sort((a, b) => (a.card.cost || 0) - (b.card.cost || 0));
+
+  if (evoCandidates.length === 0) return false;
+
+  // Prefer playing an Evo via Hero Ability when we have another card/weapon to follow up with our kept AP
+  for (const { card } of evoCandidates) {
+    const totalCost = 3 + (card.cost || 0);
+    const otherCards = st.ai.hand.filter((c) => c.uid !== card.uid);
+    const maxPitch = st.ai.floatingPitch + otherCards.reduce((s, c) => s + (c.pitch || 0), 0);
+    if (maxPitch < totalCost) continue;
+
+    // Pitch highest-pitch cards (excluding the Evo itself) to pay 3 + evoCost
+    const evoIdx = st.ai.hand.findIndex((c) => c.uid === card.uid);
+    if (evoIdx === -1) continue;
+    const [evoCard] = st.ai.hand.splice(evoIdx, 1);
+
+    const pitchedNames = [];
+    while (st.ai.floatingPitch < totalCost && st.ai.hand.length > 0) {
+      let bestIdx = 0;
+      let bestPitch = -Infinity;
+      st.ai.hand.forEach((c, i) => {
+        if ((c.pitch || 0) > bestPitch) {
+          bestPitch = c.pitch || 0;
+          bestIdx = i;
+        }
+      });
+      const [pitched] = st.ai.hand.splice(bestIdx, 1);
+      st.ai.floatingPitch += pitched.pitch || 0;
+      st.ai.pitchZone.push(pitched);
+      if (!st.ai.pitchedThisTurn) st.ai.pitchedThisTurn = [];
+      st.ai.pitchedThisTurn.push(pitched);
+      pitchedNames.push(`${pitched.name} (+${pitched.pitch})`);
+      st.ai.revealedCards.push({
+        card: pitched,
+        role: `PITCHED (+${pitched.pitch})`,
+        badgeColor: 'bg-amber-500 text-slate-950',
+      });
+    }
+
+    st.ai.floatingPitch = Math.max(0, st.ai.floatingPitch - totalCost);
+    st.ai.heroAbilityUsedThisTurn = true;
+
+    const drawn = (st.ai.deck?.length || 0) > 0 ? st.ai.deck.pop() : null;
+    if (drawn) {
+      st.ai.hand.push(drawn);
+      st.ai.drewCardThisTurn = true;
+    }
+
+    st.ai.revealedCards.push({
+      card: evoCard,
+      role: 'INSTANT EVO',
+      badgeColor: 'bg-sky-400 text-slate-950',
+    });
+    addLog(
+      st,
+      `🤖 ${st.ai.name} Hero Ability (Instant — 3${pitchedNames.length ? ` via ${pitchedNames.join(', ')}` : ''}): Plays ${evoCard.name} at Instant speed (keeps Action Point)${drawn ? ' and draws 1 card' : ''}!`,
+      'ai',
+      evoCard,
+    );
+    // Playing as an Instant does NOT consume an Action Point!
+    resolveNonAttackAction(st, evoCard, false);
+    return true;
+  }
+
+  return false;
 }
 
 function runChanePreAttackStep(st) {
@@ -4757,6 +4998,10 @@ export function executeNextAIStep(st, depth = 0) {
     return;
   }
   if (st.ai.archetypeId === 'oscilio' && runOscilioPreAttackStep(st)) {
+    executeNextAIStep(st, depth + 1);
+    return;
+  }
+  if (st.ai.archetypeId === 'teklovossen' && runTeklovossenPreAttackStep(st)) {
     executeNextAIStep(st, depth + 1);
     return;
   }
@@ -5016,10 +5261,22 @@ export function executeNextAIStep(st, depth = 0) {
   const reservedArsenalUid = isIyslander ? pickIyslanderReservedArsenalUid(st) : null;
   const hasNonBlueArsenalToClear = isIyslander && st.ai.arsenal && !isIyslanderArsenalInstant(st.ai.arsenal);
 
+  const canPlayEvoCardNow = (card) => {
+    if (!card.isEvoCard) return true;
+    if (st.ai.singularityAscended) return false;
+    const slot = card.nonAttackEffect?.slot;
+    const cur = (st.ai.equipment || []).find((eq) => eq.slot === slot);
+    if (!cur || cur.broken || (!cur.isBase && !cur.isEvo)) return false;
+    if (cur.isEvo && cur.name === card.nonAttackEffect?.name) return false;
+    return true;
+  };
   const candidates = [];
   if (!isBowArsenalRanger) {
     st.ai.hand.forEach((card, idx) => {
       if (card.requiresBoostsMin && (st.ai.boostsThisTurn || 0) < card.requiresBoostsMin) return;
+      if (card.requiresEvosMin && getAIEvoCount(st) < card.requiresEvosMin) return;
+      if (card.nonAttackEffect?.type === 'singularity' && st.ai.singularityAscended) return;
+      if (!canPlayEvoCardNow(card)) return;
       if (!card.isAttackReaction && !card.isBlockOnly && !card.cantPlayFromHand && (!reservedArsenalUid || card.uid !== reservedArsenalUid)) {
         candidates.push({ source: 'hand', index: idx, card });
       }
@@ -5028,6 +5285,12 @@ export function executeNextAIStep(st, depth = 0) {
   if (st.ai.arsenal && !st.ai.arsenal.isAttackReaction && !st.ai.arsenal.isBlockOnly) {
     if (st.ai.arsenal.requiresBoostsMin && (st.ai.boostsThisTurn || 0) < st.ai.arsenal.requiresBoostsMin) {
       // Cannot play Maximum Velocity without 3+ boosts this turn
+    } else if (st.ai.arsenal.requiresEvosMin && getAIEvoCount(st) < st.ai.arsenal.requiresEvosMin) {
+      // Cannot play Singularity without 4 Evos equipped
+    } else if (st.ai.arsenal.nonAttackEffect?.type === 'singularity' && st.ai.singularityAscended) {
+      // Already transformed into Mechropotent
+    } else if (!canPlayEvoCardNow(st.ai.arsenal)) {
+      // Evo has no valid Base/Evo target in that slot
     } else if (!(isIyslander && isIyslanderArsenalInstant(st.ai.arsenal))) {
       candidates.push({ source: 'arsenal', index: -1, card: st.ai.arsenal });
     }
@@ -5052,12 +5315,36 @@ export function executeNextAIStep(st, depth = 0) {
       if (aSaveForArsenal !== bSaveForArsenal) return aSaveForArsenal - bSaveForArsenal;
     }
 
+    if (st.ai.archetypeId === 'teklovossen') {
+      // Prioritize Singularity when 4 Evos are ready, and prioritize equipping Evos into un-upgraded Base slots
+      // BEFORE the generic non-Go-Again penalty sorts them to the bottom!
+      const aSing = a.card.nonAttackEffect?.type === 'singularity' ? 1 : 0;
+      const bSing = b.card.nonAttackEffect?.type === 'singularity' ? 1 : 0;
+      if (aSing !== bSing) return bSing - aSing;
+
+      const evoUpgradeScore = (c) => {
+        if (!c.isEvoCard || !c.nonAttackEffect?.slot) return 0;
+        const cur = (st.ai.equipment || []).find((eq) => eq.slot === c.nonAttackEffect.slot);
+        if (!cur || cur.broken) return 0;
+        if (!cur.isEvo) return 2; // Upgrading a 0-def Proto Base into an Evo is top priority
+        if ((c.nonAttackEffect.block || 0) > (cur.maxBlock || 0)) return 1; // Upgrading into Steel Soul
+        return 0;
+      };
+      const aEvo = evoUpgradeScore(a.card);
+      const bEvo = evoUpgradeScore(b.card);
+      if (aEvo !== bEvo) return bEvo - aEvo;
+    }
+
+    const aInstantSetup = a.card.isInstantCard && ['sigilAura', 'amp', 'nextAttackBuff'].includes(a.card.nonAttackEffect?.type) ? 1 : 0;
+    const bInstantSetup = b.card.isInstantCard && ['sigilAura', 'amp', 'nextAttackBuff'].includes(b.card.nonAttackEffect?.type) ? 1 : 0;
+    if (aInstantSetup !== bInstantSetup) return bInstantSetup - aInstantSetup;
+
     const aNonAtkGA = a.card.isNonAttackAction && a.card.goAgain ? 1 : 0;
     const bNonAtkGA = b.card.isNonAttackAction && b.card.goAgain ? 1 : 0;
     if (aNonAtkGA !== bNonAtkGA) return bNonAtkGA - aNonAtkGA;
 
-    const aNonAtkNoGA = a.card.isNonAttackAction && !a.card.goAgain ? 1 : 0;
-    const bNonAtkNoGA = b.card.isNonAttackAction && !b.card.goAgain ? 1 : 0;
+    const aNonAtkNoGA = a.card.isNonAttackAction && !a.card.goAgain && !a.card.isInstantCard ? 1 : 0;
+    const bNonAtkNoGA = b.card.isNonAttackAction && !b.card.goAgain && !b.card.isInstantCard ? 1 : 0;
     if (aNonAtkNoGA !== bNonAtkNoGA) return aNonAtkNoGA - bNonAtkNoGA;
 
     if (st.ai.archetypeId === 'chane') {
@@ -5065,18 +5352,6 @@ export function executeNextAIStep(st, depth = 0) {
       const aBan = a.source === 'banished' ? 1 : 0;
       const bBan = b.source === 'banished' ? 1 : 0;
       if (aBan !== bBan) return bBan - aBan;
-    }
-
-    if (st.ai.archetypeId === 'teklovossen') {
-      // Prioritize equipping Evos into un-upgraded Base slots before attacking
-      const isUpgradeEvo = (c) => {
-        if (!c.isEvoCard || !c.nonAttackEffect?.slot) return false;
-        const cur = (st.ai.equipment || []).find((eq) => eq.slot === c.nonAttackEffect.slot);
-        return !cur || !cur.isEvo || (c.nonAttackEffect.block || 0) > (cur.maxBlock || 0);
-      };
-      const aEvo = isUpgradeEvo(a.card) ? 1 : 0;
-      const bEvo = isUpgradeEvo(b.card) ? 1 : 0;
-      if (aEvo !== bEvo) return bEvo - aEvo;
     }
 
     if (st.ai.archetypeId === 'boltyn' && !st.ai.chargedThisTurn) {
@@ -5224,7 +5499,9 @@ export function executeNextAIStep(st, depth = 0) {
     }
 
     st.ai.floatingPitch = Math.max(0, st.ai.floatingPitch - effectiveCost);
-    st.ai.ap -= 1;
+    if (!chosen.card.isInstantCard) {
+      st.ai.ap -= 1;
+    }
 
     if (pitchedNames.length > 0) {
       addLog(st, `${st.ai.name} pitches ${pitchedNames.join(', ')}.`, 'ai');
@@ -5473,7 +5750,8 @@ export function executeNextAIStep(st, depth = 0) {
     const nextLink = st.chain.linkNumber + 1;
     const fromArsenal = chosen.source === 'arsenal';
     const rawBuff = !chosen.card.arcane ? st.ai.nextAttackBuff : null;
-    const attackBuff = rawBuff && (!rawBuff.arrowOnly || isArrowCard(chosen.card)) && (!rawBuff.blueOnly || chosen.card.pitch === 3) ? rawBuff : null;
+    const matchesMaxCost = rawBuff && (typeof rawBuff.maxCost !== 'number' || (chosen.card.cost || 0) <= rawBuff.maxCost);
+    const attackBuff = matchesMaxCost && (!rawBuff.arrowOnly || isArrowCard(chosen.card)) && (!rawBuff.blueOnly || chosen.card.pitch === 3) ? rawBuff : null;
     if (attackBuff) {
       st.ai.nextAttackBuff = null;
     }
@@ -5591,16 +5869,18 @@ export function executeNextAIStep(st, depth = 0) {
     const crucibleBonus = chosen.card.arcane ? tryActivateCrucibleBoost(st) : 0;
     const wildfireBonus = chosen.card.arcane ? (st.ai.wildfireBonus || 0) : 0;
 
-    // Oscilio Volzar, the Lightning Rod: activate for 1 resource right before a Wizard arcane spell when Lightning cards were played!
+    // Oscilio Volzar, the Lightning Rod: activate for 1 resource (0 if controlling a Sigil aura) right before an arcane spell when Lightning cards were played!
     if (
       st.ai.archetypeId === 'oscilio' &&
       chosen.card.arcane &&
       !st.ai.weaponUsedThisTurn &&
       (st.ai.lightningCardsPlayedThisTurn || 0) > 0
     ) {
+      const hasSigil = Array.isArray(st.ai.activeSigils) && st.ai.activeSigils.length > 0;
+      const volzarCost = hasSigil ? 0 : 1;
       const availForVolzar = st.ai.floatingPitch + st.ai.hand.reduce((s, c) => s + (c.pitch || 0), 0);
-      if (availForVolzar >= 1) {
-        while (st.ai.floatingPitch < 1 && st.ai.hand.length > 0) {
+      if (availForVolzar >= volzarCost) {
+        while (st.ai.floatingPitch < volzarCost && st.ai.hand.length > 0) {
           st.ai.hand.sort((a, b) => (b.pitch || 0) - (a.pitch || 0));
           const toPitch = st.ai.hand.shift();
           st.ai.floatingPitch += toPitch.pitch || 0;
@@ -5613,14 +5893,14 @@ export function executeNextAIStep(st, depth = 0) {
             badgeColor: 'bg-amber-500 text-slate-950',
           });
         }
-        if (st.ai.floatingPitch >= 1) {
-          st.ai.floatingPitch -= 1;
+        if (st.ai.floatingPitch >= volzarCost) {
+          st.ai.floatingPitch -= volzarCost;
           st.ai.weaponUsedThisTurn = true;
           const volzarBonus = st.ai.lightningCardsPlayedThisTurn || 0;
           st.ai.ampThisTurn = (st.ai.ampThisTurn || 0) + volzarBonus;
           addLog(
             st,
-            `⚡ Volzar, the Lightning Rod activated (1 resource) → +${volzarBonus} Arcane damage (${volzarBonus} Lightning card${volzarBonus === 1 ? '' : 's'} played this turn)!`,
+            `⚡ Volzar, the Lightning Rod activated (${volzarCost} resource${hasSigil ? ' — Sigil discount!' : ''}) → Amp ${volzarBonus} (${volzarBonus} Lightning card${volzarBonus === 1 ? '' : 's'} played this turn)!`,
             'ai',
             getActiveWeapon(ARCHETYPES[st.ai.archetypeId], st.format),
           );
@@ -5635,9 +5915,20 @@ export function executeNextAIStep(st, depth = 0) {
       extraPowerSources.push(`Amp +${ampBonus}`);
     }
     let evoCardBonus = 0;
+    let terminatorOverpower = false;
+    let terminatorOnHitDiscard = false;
     if (chosen.card.bonusPowerPerEvo) {
       evoCardBonus = getAIEvoCount(st) * chosen.card.bonusPowerPerEvo;
       if (evoCardBonus > 0) extraPowerSources.push(`${getAIEvoCount(st)} Evos`);
+    }
+    if (chosen.card.terminatorTank) {
+      const evos = getAIEvoCount(st);
+      if (evos >= 1) terminatorOnHitDiscard = true;
+      if (evos >= 3) terminatorOverpower = true;
+      if (evos >= 4) {
+        evoCardBonus += 3;
+        extraPowerSources.push('4+ Evos (+3)');
+      }
     }
     let chaneConditionalBonus = 0;
     if (chosen.card.bonusPowerIfNonAttackPlayed && st.ai.playedNonAttackThisTurn) {
@@ -5696,6 +5987,21 @@ export function executeNextAIStep(st, depth = 0) {
     const gainedGoAgainFromDraconic = !!(chosen.card.goAgainIfDraconicLinksMin && draconicLinksBefore >= chosen.card.goAgainIfDraconicLinksMin);
     const gainedGoAgainFromHighPowerPitch = !!(chosen.card.goAgainIfHighPowerPitched && (st.ai.pitchedThisTurn || []).some((c) => (c.attack || 0) > (chosen.card.attack || 0)));
     const gainedGoAgainFromLightningPitch = !!(chosen.card.goAgainIfLightningPitched && (st.ai.pitchedThisTurn || []).some((c) => c.element === 'lightning'));
+    const gainedGoAgainFromInstant = !!(chosen.card.goAgainIfInstantPlayed && st.ai.playedInstantForNextAttack);
+    const gainedGoAgainFromCurrentFunnel = !!(chosen.card.goAgainIfLastActionLightning && st.ai.lastActionElement === 'lightning');
+    const gainedGoAgainFromNextActionBuff = !!st.ai.nextActionGoAgain;
+    if (st.ai.nextActionGoAgain) st.ai.nextActionGoAgain = false;
+    if (gainedGoAgainFromCurrentFunnel) {
+      st.ai.nextActionGoAgain = true;
+      addLog(st, `⚡ Current Funnel: Previous action was Lightning → this and the next action card gain Go Again!`, 'ai', chosen.card);
+    }
+    if (gainedGoAgainFromInstant) {
+      addLog(st, `⚡ ${chosen.card.name}: Instant played → gains Go Again!`, 'ai', chosen.card);
+    }
+    if (!chosen.card.isInstantCard) {
+      st.ai.playedInstantForNextAttack = false;
+      st.ai.lastActionElement = chosen.card.element || '';
+    }
     let gainedGoAgainFromEmbodiment = false;
     if (
       chosen.card.element === 'lightning' &&
@@ -5712,7 +6018,8 @@ export function executeNextAIStep(st, depth = 0) {
         EMBODIMENT_OF_LIGHTNING_TOKEN,
       );
     }
-    const effectiveGoAgain = !!chosen.card.goAgain || (wasFused && !!chosen.card.fusedGoAgain) || gainedGoAgainFromMarked || gainedGoAgainFromDaggerHit || gainedGoAgainFromCharged || gainedGoAgainFromEmbodiment || gainedGoAgainFromDiscard || gainedGoAgainFromBoost || gainedGoAgainFromSixBanish || gainedGoAgainFromPlayedRed || gainedGoAgainFromDraconic || gainedGoAgainFromHighPowerPitch || gainedGoAgainFromLightningPitch || comboGoAgain || !!attackBuff?.goAgain;
+    const gainedGoAgainFromMechropotent = !!(st.ai.singularityAscended && !chosen.card.isNonAttackAction && !chosen.card.arcane);
+    const effectiveGoAgain = !!chosen.card.goAgain || gainedGoAgainFromMechropotent || (wasFused && !!chosen.card.fusedGoAgain) || gainedGoAgainFromMarked || gainedGoAgainFromDaggerHit || gainedGoAgainFromCharged || gainedGoAgainFromEmbodiment || gainedGoAgainFromDiscard || gainedGoAgainFromBoost || gainedGoAgainFromSixBanish || gainedGoAgainFromPlayedRed || gainedGoAgainFromDraconic || gainedGoAgainFromHighPowerPitch || gainedGoAgainFromLightningPitch || gainedGoAgainFromInstant || gainedGoAgainFromCurrentFunnel || gainedGoAgainFromNextActionBuff || comboGoAgain || !!attackBuff?.goAgain;
     if (chosen.card.pitch === 1) st.ai.playedRedThisTurn = true;
     if ((chosen.card.cardType || '').toLowerCase().includes('draconic')) {
       st.ai.draconicLinksThisTurn = (st.ai.draconicLinksThisTurn || 0) + 1;
@@ -5751,10 +6058,14 @@ export function executeNextAIStep(st, depth = 0) {
     }
     const boltDrawOnHit = !!(chosen.card.drawOnHitIfCharged && st.ai.chargedThisTurn) || comboDrawOnHit || !!chosen.card.onHitDraw;
     const effectiveDominate = !!chosen.card.dominate || gainedDominateFromSixDiscard || arsenalDominate || murkyAimDominate || !!attackBuff?.dominate;
-    const effectiveOnHit = !!chosen.card.onHit || boltDrawOnHit || (wasFused && !!chosen.card.fusedOnHit) || !!attackBuff?.onHit;
+    const effectiveOnHit = !!chosen.card.onHit || terminatorOnHitDiscard || boltDrawOnHit || (wasFused && !!chosen.card.fusedOnHit) || !!attackBuff?.onHit;
     let effectiveOnHitDesc = fusionEl
       ? (wasFused ? (chosen.card.fusedOnHitDesc || '') : '')
       : (chosen.card.onHitDesc || '');
+    if (terminatorOnHitDiscard) {
+      const ttNote = 'Hit (1+ Evos): Discard a card from your hand!';
+      effectiveOnHitDesc = effectiveOnHitDesc ? `${effectiveOnHitDesc} | ${ttNote}` : ttNote;
+    }
     if (boltDrawOnHit && !chosen.card.onHitDraw) {
       const boltNote = 'Hit (Charged): Draw a card!';
       effectiveOnHitDesc = effectiveOnHitDesc ? `${effectiveOnHitDesc} | ${boltNote}` : boltNote;
@@ -5806,7 +6117,9 @@ export function executeNextAIStep(st, depth = 0) {
       intimidatedPlayer: intimidateTriggers,
       intimidateSources,
       dominate: effectiveDominate,
-      overpower: !!chosen.card.overpower || goldenSonOverpower || !!attackBuff?.overpower,
+      overpower: !!chosen.card.overpower || terminatorOverpower || goldenSonOverpower || !!attackBuff?.overpower,
+      piercing: (chosen.card.piercing || 0) + (attackBuff?.piercing || 0),
+      piercingTriggered: false,
       fusionElement: fusionEl,
       wasFused,
       wasCombo: comboActive,
@@ -5831,6 +6144,7 @@ export function executeNextAIStep(st, depth = 0) {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerBlockedWithAttackAction: false,
+      playerBlockedWithEquipment: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -5900,6 +6214,7 @@ export function executeNextAIStep(st, depth = 0) {
   const totalPitchAvailable = st.ai.floatingPitch + nonReservedHand.reduce((s, c) => s + c.pitch, 0);
 
   const waningMoonLocked = weapon.name === 'Waning Moon' && !st.ai.playedNonAttackThisTurn;
+  const tekloLevelerLocked = !!(weapon.requiresEvosMin && getAIEvoCount(st) < weapon.requiresEvosMin);
   const isCosmoScroll = !!weapon.isCosmoScroll || weapon.name === 'Cosmo, Scroll of Ancestral Tapestry';
   let cosmoShield = null;
   if (isCosmoScroll) {
@@ -5924,9 +6239,11 @@ export function executeNextAIStep(st, depth = 0) {
   const weaponHasPositivePower = isCosmoScroll || ((weapon.attack || 0) + (weapon.name === 'Dawnblade' ? (st.ai.dawnbladeCounters || 0) : 0) + raydnChargeBonus + starFallLightningBonus + nebulaNonAtkBonus + (st.ai.nextWeaponBuff?.power || 0)) > 0;
   const effectiveWeaponCost = (st.ai.archetypeId === 'kassai' && st.ai.drewCardThisTurn)
     ? Math.max(0, (weapon.cost || 0) - 1)
-    : (weapon.cost || 0);
+    : (weapon.costReductionAtTwoEvos && getAIEvoCount(st) >= 2)
+      ? Math.max(0, (weapon.cost || 0) - weapon.costReductionAtTwoEvos)
+      : (weapon.cost || 0);
 
-  if (canSwingWeapon && !weapon.isNonAttackWeapon && !weaponBanished && weaponHasPositivePower && !weapon.isArcaneBoost && !weapon.isBow && !waningMoonLocked && totalPitchAvailable >= effectiveWeaponCost) {
+  if (canSwingWeapon && !weapon.isNonAttackWeapon && !weaponBanished && weaponHasPositivePower && !weapon.isArcaneBoost && !weapon.isBow && !waningMoonLocked && !tekloLevelerLocked && totalPitchAvailable >= effectiveWeaponCost) {
     const pitchedNames = [];
     while (st.ai.floatingPitch < effectiveWeaponCost && st.ai.hand.length > 0) {
       let pitchIdx = -1;
@@ -6051,16 +6368,15 @@ export function executeNextAIStep(st, depth = 0) {
       extraWeaponGoAgain = true;
       weaponBonusNote += ' (⚡ Go Again — 2+ Draconic links)';
     }
-    if (weapon.bonusPowerPerEvo) {
+    if (weapon.requiresEvosMin || weapon.bonusPowerAtFourEvos || weapon.goAgainAtThreeEvos) {
       const evoCount = getAIEvoCount(st);
-      if (evoCount > 0) {
-        const evoWepBonus = evoCount * weapon.bonusPowerPerEvo;
-        weaponBonus += evoWepBonus;
-        weaponBonusNote += ` (+${evoWepBonus} from ${evoCount} Evo${evoCount === 1 ? '' : 's'})`;
+      if (weapon.bonusPowerAtFourEvos && evoCount >= 4) {
+        weaponBonus += weapon.bonusPowerAtFourEvos;
+        weaponBonusNote += ` (+${weapon.bonusPowerAtFourEvos} from 4 Evos)`;
       }
-      if (weapon.goAgainAtFourEvos && evoCount >= 4) {
+      if (weapon.goAgainAtThreeEvos && evoCount >= 3) {
         extraWeaponGoAgain = true;
-        weaponBonusNote += ' (⚡ Go Again — 4 Evos!)';
+        weaponBonusNote += ` (⚡ Go Again — ${evoCount} Evos!)`;
       }
     }
     const galaxxiBonusArcane =
@@ -6120,6 +6436,8 @@ export function executeNextAIStep(st, depth = 0) {
       onHitDraw: !!weaponBuff?.onHitDraw,
       dominate: false,
       overpower: false,
+      piercing: (weapon.piercing || 0) + (weaponBuff?.piercing || 0),
+      piercingTriggered: false,
       onHit: !!weapon.onHit || !!weaponBuff?.onHitGoAgain || !!weaponBuff?.onHitDraw,
       onHitDesc: weaponOnHitDesc,
       onHitTokens: { bloodrot: false, frailty: false, inertia: false },
@@ -6132,6 +6450,7 @@ export function executeNextAIStep(st, depth = 0) {
       playerAtkReactBonus: 0,
       playerBlockInput: 0,
       playerBlockedWithAttackAction: false,
+      playerBlockedWithEquipment: false,
       playerDefReactInput: 0,
       targetAllyId: null,
       targetAllyName: '',
@@ -6181,6 +6500,7 @@ export function setPlayerBlockInput(val) {
   state.chain.playerBlockInput = Math.max(0, val);
   if (state.chain.playerBlockInput === 0) {
     state.chain.playerBlockedWithAttackAction = false;
+    state.chain.playerBlockedWithEquipment = false;
   }
   renderChainArea();
 }
@@ -6189,6 +6509,7 @@ export function adjustPlayerBlockInput(delta) {
   state.chain.playerBlockInput = Math.max(0, state.chain.playerBlockInput + delta);
   if (state.chain.playerBlockInput === 0) {
     state.chain.playerBlockedWithAttackAction = false;
+    state.chain.playerBlockedWithEquipment = false;
   }
   renderChainArea();
 }
@@ -6197,6 +6518,13 @@ export function togglePlayerBlockedWithAttackAction() {
   if (!state?.chain?.active || state.chain.attacker !== 'ai' || state.chain.arcane) return;
   if ((state.chain.playerBlockInput || 0) <= 0) return;
   state.chain.playerBlockedWithAttackAction = !state.chain.playerBlockedWithAttackAction;
+  renderChainArea();
+}
+
+export function togglePlayerBlockedWithEquipment() {
+  if (!state?.chain?.active || state.chain.attacker !== 'ai' || state.chain.arcane) return;
+  if ((state.chain.playerBlockInput || 0) <= 0) return;
+  state.chain.playerBlockedWithEquipment = !state.chain.playerBlockedWithEquipment;
   renderChainArea();
 }
 
@@ -6398,6 +6726,24 @@ function evaluateAIAttackReactions(st) {
         swapIn,
       );
     }
+  }
+
+  // Piercing N (CR 8.3.20): If defended by an equipment card, this attack gets +N Power!
+  if (
+    (st.chain.piercing || 0) > 0 &&
+    !st.chain.arcane &&
+    !st.chain.targetAllyId &&
+    (st.chain.playerBlockInput || 0) > 0 &&
+    st.chain.playerBlockedWithEquipment &&
+    !st.chain.piercingTriggered
+  ) {
+    st.chain.attackPower += st.chain.piercing;
+    st.chain.piercingTriggered = true;
+    addLog(
+      st,
+      `🗡️ Piercing ${st.chain.piercing}: Defended by Equipment → ${st.chain.cardName} gets +${st.chain.piercing} Power (${st.chain.attackPower} total)!`,
+      'ai',
+    );
   }
 
   // Ser Boltyn Hero Static Ability: If you've charged this turn, attacks get +1 Power while defended by an attack action card!
@@ -7058,14 +7404,29 @@ export function resolveAIAttackAgainstPlayer() {
         createAIRunechants(state, 1, 'Runic Reclamation On-Hit');
       }
     }
-    if (state.chain.arcane && state.chain.cardObj?.surgeEffect && netDamage >= Math.max(1, state.chain.baseAttackPower || 1)) {
+    if (state.chain.arcane && state.chain.cardObj?.surgeEffect && netDamage > Math.max(0, state.chain.baseAttackPower || 0)) {
       const surge = state.chain.cardObj.surgeEffect;
       if (surge === 'draw') {
         drawAICards(state, state.ai.hand.length + 1);
-        addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} Arcane damage → ${state.ai.name} draws 1 card!`, 'ai', state.chain.cardObj);
+        addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} (> ${state.chain.baseAttackPower}) Arcane damage → ${state.ai.name} draws 1 card!`, 'ai', state.chain.cardObj);
       } else if (surge === 'gainAP') {
         state.ai.ap += 1;
-        addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} Arcane damage → ${state.ai.name} gains +1 AP!`, 'ai', state.chain.cardObj);
+        addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} (> ${state.chain.baseAttackPower}) Arcane damage → ${state.ai.name} gains +1 AP!`, 'ai', state.chain.cardObj);
+      } else if (surge === 'gainResources2') {
+        state.ai.floatingPitch = (state.ai.floatingPitch || 0) + 2;
+        addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} (> ${state.chain.baseAttackPower}) Arcane damage → ${state.ai.name} gains +2 resources!`, 'ai', state.chain.cardObj);
+      } else if (surge === 'destroyAura') {
+        addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} (> ${state.chain.baseAttackPower}) Arcane damage → Destroy an aura permanent you control!`, 'ai', state.chain.cardObj);
+      } else if (surge === 'returnSigil') {
+        const gy = state.ai.graveyard || [];
+        const sigilIdx = gy.findIndex((c) => (c?.name || '').toLowerCase().includes('sigil'));
+        if (sigilIdx !== -1) {
+          const [sigil] = gy.splice(sigilIdx, 1);
+          state.ai.hand.push(sigil);
+          addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} (> ${state.chain.baseAttackPower}) Arcane damage → returns ${sigil.name} from graveyard to hand!`, 'ai', sigil);
+        } else {
+          addLog(state, `⚡ Surge (${state.chain.cardName}): Dealt ${netDamage} (> ${state.chain.baseAttackPower}) Arcane damage (no Sigil aura in graveyard to return).`, 'ai', state.chain.cardObj);
+        }
       } else if (surge === 'bonusArcane1' || surge === 'bonusArcane2') {
         const extraDmg = surge === 'bonusArcane2' ? 2 : 1;
         state.player.life -= extraDmg;
@@ -7395,6 +7756,9 @@ export function finishAITurn(st) {
   st.ai.playedFromBanishedThisTurn = false;
   st.ai.ampThisTurn = 0;
   st.ai.lightningCardsPlayedThisTurn = 0;
+  st.ai.lastActionElement = '';
+  st.ai.nextActionGoAgain = false;
+  st.ai.playedInstantForNextAttack = false;
 
   if (st.ai.archetypeId === 'warrior') {
     if (!st.ai.dawnbladeHitsThisTurn && (st.ai.dawnbladeCounters || 0) > 0) {

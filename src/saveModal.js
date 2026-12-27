@@ -1,4 +1,4 @@
-import ARCHETYPES from './data/heroes.json';
+import { getPlayerHero } from './data/playerHeroes.js';
 import { ART_LIBRARY } from './data/fallbackArt.js';
 import { escapeAttr } from './cards.js';
 import { restoreMatchFromSave } from './engine.js';
@@ -66,19 +66,22 @@ function renderSaveLoadStatusBanner() {
 }
 
 function renderSlotHeroAvatar(archId, format) {
-  const arch = archId && Object.hasOwn(ARCHETYPES, archId) ? ARCHETYPES[archId] : null;
+  const arch = getPlayerHero(archId);
   if (!arch) {
     return '<div class="w-9 h-11 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-xs shrink-0">⚔️</div>';
   }
   const imgUrl = format === 'sage' ? arch.youngImg : arch.adultImg;
   const displayName = format === 'sage' ? arch.youngName : arch.adultName;
   const artSvg = ART_LIBRARY[arch.heroArt] || ART_LIBRARY.ninja_hero;
-  return `
-    <div class="w-9 h-11 rounded-lg overflow-hidden border border-amber-500/50 bg-slate-950 shrink-0">
-      <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628" loading="lazy" decoding="async"
+  const mediaHtml = imgUrl
+    ? `<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(displayName)}" width="450" height="628" loading="lazy" decoding="async"
         class="w-full h-full object-cover object-top"
         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-      <div class="hidden w-full h-full">${artSvg}</div>
+      <div class="hidden w-full h-full">${artSvg}</div>`
+    : `<div class="w-full h-full">${artSvg}</div>`;
+  return `
+    <div class="w-9 h-11 rounded-lg overflow-hidden border border-amber-500/50 bg-slate-950 shrink-0">
+      ${mediaHtml}
     </div>
   `;
 }
