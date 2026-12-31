@@ -1,4 +1,5 @@
 import ARCHETYPES from './data/heroes.json';
+import { PLAYER_HEROES } from './data/playerHeroes.js';
 import { cloneState, historyStack, setupConfig, state } from './state.js';
 
 export const AUTOSAVE_STORAGE_KEY = 'pitch_and_parry_autosave_v1';
@@ -148,7 +149,7 @@ function normalizeMatchState(rawState) {
   st.winner = st.winner === 'player' || st.winner === 'ai' ? st.winner : null;
 
   // Player defaults
-  st.player.heroId = st.player.heroId && Object.hasOwn(ARCHETYPES, st.player.heroId) ? st.player.heroId : null;
+  st.player.heroId = st.player.heroId && Object.hasOwn(PLAYER_HEROES, st.player.heroId) ? st.player.heroId : null;
   st.player.name = String(st.player.name || 'Your Hero');
   st.player.maxLife = Number.isFinite(st.player.maxLife) ? st.player.maxLife : st.player.life;
   st.player.ap = Number.isFinite(st.player.ap) ? st.player.ap : 1;
@@ -156,6 +157,7 @@ function normalizeMatchState(rawState) {
   st.player.arsenal = !!st.player.arsenal;
   st.player.intimidatedThisTurn = Number.isFinite(st.player.intimidatedThisTurn) ? st.player.intimidatedThisTurn : 0;
   st.player.frostbites = Number.isFinite(st.player.frostbites) ? st.player.frostbites : 0;
+  st.player.frostHexCount = Number.isFinite(st.player.frostHexCount) ? Math.max(0, st.player.frostHexCount) : 0;
   st.player.bloodrots = Number.isFinite(st.player.bloodrots) ? st.player.bloodrots : 0;
   st.player.frailties = Number.isFinite(st.player.frailties) ? st.player.frailties : 0;
   st.player.inertias = Number.isFinite(st.player.inertias) ? st.player.inertias : 0;
@@ -189,7 +191,9 @@ function normalizeMatchState(rawState) {
   st.ai.banished = Array.isArray(st.ai.banished) ? st.ai.banished : [];
   st.ai.intimidated = Array.isArray(st.ai.intimidated) ? st.ai.intimidated : [];
   st.ai.arsenal = st.ai.arsenal && typeof st.ai.arsenal === 'object' ? st.ai.arsenal : null;
+  st.ai.arsenalHasAimCounter = !!st.ai.arsenalHasAimCounter;
   st.ai.arsenalBonusSources = Array.isArray(st.ai.arsenalBonusSources) ? st.ai.arsenalBonusSources : [];
+  st.ai.tempIntellectBonus = Number.isFinite(st.ai.tempIntellectBonus) ? Math.max(0, st.ai.tempIntellectBonus) : 0;
   st.ai.floatingPitch = Number.isFinite(st.ai.floatingPitch) ? st.ai.floatingPitch : 0;
   st.ai.ap = Number.isFinite(st.ai.ap) ? st.ai.ap : 1;
   st.ai.revealedCards = Array.isArray(st.ai.revealedCards) ? st.ai.revealedCards : [];

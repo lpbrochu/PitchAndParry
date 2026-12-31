@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:heroes": "node scripts/audit-heroes.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
